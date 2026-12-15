@@ -42,14 +42,12 @@ public class AuthService {
         User user = new User();
         user.setEmail(request.getEmail());
         user.setPassword(passwordEncoder.encode(request.getPassword()));
-        // The role string is validated by RegisterRequest, so valueOf cannot fail here.
         user.addRole(Role.valueOf(request.getRole().toUpperCase()));
         user = userRepository.save(user);
 
         return toResponse(user.getEmail(), user.getRoles(), user.getUserId());
     }
 
-    /** Throws BadCredentialsException (mapped to 401) for an unknown email or a wrong password. */
     public AuthResponse login(LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
@@ -63,10 +61,6 @@ public class AuthService {
         return new AuthResponse(jwtUtil.generateToken(email, primaryRole), email, primaryRole, roles, userId);
     }
 
-    /**
-     * The single role reported to clients that only understand one: ADMIN, then MENTOR, then STUDENT.
-     * Null if the user has no roles. Never used for authorization, which checks every role.
-     */
     private static String primaryRole(Set<Role> roles) {
         return Stream.of(Role.ADMIN, Role.MENTOR, Role.STUDENT)
                 .filter(roles::contains)

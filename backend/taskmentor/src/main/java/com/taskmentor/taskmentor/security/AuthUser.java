@@ -8,13 +8,8 @@ import org.springframework.security.core.userdetails.UserDetails;
 import java.util.Collection;
 import java.util.Set;
 
-/**
- * The authenticated principal. Controllers receive it with {@code @AuthenticationPrincipal},
- * so they never have to look the user up again by email.
- */
 public record AuthUser(Long userId, String email, String passwordHash, Set<Role> roles) implements UserDetails {
 
-    /** Copies the roles, so later changes to the entity's set cannot alter who this request is. */
     public AuthUser {
         roles = Set.copyOf(roles);
     }
