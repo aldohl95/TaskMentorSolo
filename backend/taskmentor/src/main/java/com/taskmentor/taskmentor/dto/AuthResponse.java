@@ -1,19 +1,24 @@
 package com.taskmentor.taskmentor.dto;
 
+import com.taskmentor.taskmentor.enums.Role;
+
+import java.util.Set;
+
 public class AuthResponse {
     private String token;
     private String email;
     private String role;
+    private Set<Role> roles;
     private Long userId;
 
-    public AuthResponse(String token, String email, String role, Long userId) {
+    public AuthResponse(String token, String email, String role, Set<Role> roles, Long userId) {
         this.token = token;
         this.email = email;
         this.role = role;
+        this.roles = roles;
         this.userId = userId;
     }
 
-    // Getters and Setters
     public String getToken() {
         return token;
     }
@@ -36,6 +41,14 @@ public class AuthResponse {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public Set<Role> getRoles() {
+        return roles;
+    }
+
+    public void setRoles(Set<Role> roles) {
+        this.roles = roles;
     }
 
     public Long getUserId() {

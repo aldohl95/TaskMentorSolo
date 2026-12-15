@@ -3,7 +3,7 @@ package com.taskmentor.taskmentor.service;
 import com.taskmentor.taskmentor.dto.SaveResult;
 import com.taskmentor.taskmentor.dto.StudentProfileRequest;
 import com.taskmentor.taskmentor.dto.StudentProfileResponse;
-import com.taskmentor.taskmentor.enums.AccountType;
+import com.taskmentor.taskmentor.enums.Role;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.StudentProfile;
 import com.taskmentor.taskmentor.model.User;
@@ -58,17 +58,13 @@ public class StudentProfileService {
         return mapToResponse(profile);
     }
 
-    /**
-     * A student profile is private. Only its owner, or a mentor who has been booked by that student,
-     * may read it; everyone else gets 404 so the existence of the profile is not revealed.
-     */
     @Transactional(readOnly = true)
     public StudentProfileResponse getProfileByStudentId(Long studentId, AuthUser viewer) {
         StudentProfile profile = studentProfileRepository.findById(studentId)
                 .orElseThrow(() -> new NotFoundException("Student profile not found"));
 
         boolean isOwner = profile.getUser().getUserId().equals(viewer.userId());
-        boolean isBookedMentor = viewer.role() == AccountType.MENTOR
+        boolean isBookedMentor = viewer.hasRole(Role.MENTOR)
                 && bookingRepository.existsByMentor_User_UserIdAndStudent_StudentId(viewer.userId(), studentId);
 
         if (!isOwner && !isBookedMentor) {
