@@ -1,27 +1,31 @@
 package com.taskmentor.taskmentor.model;
 
-import com.taskmentor.taskmentor.enums.AccountType;
+import com.taskmentor.taskmentor.enums.Role;
 import jakarta.persistence.*;
 
-import java.io.Serializable;
 import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
 
 @Entity
 @Table(name = "users")
 public class User {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "user_id", nullable = false, updatable = false)
     private Long userId;
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(name = "user_roles", joinColumns = @JoinColumn(name = "user_id"))
+    @Enumerated(EnumType.STRING)
+    @Column(name = "role")
+    private Set<Role> roles = new HashSet<>();
+
     @Column(unique = true, nullable = false)
     private String email;
 
     private String password;
-
-    @Enumerated(EnumType.STRING)
-    @Column(name="account_type",nullable = false)
-    private AccountType accountType;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -39,12 +43,12 @@ public class User {
 
     }
 
-    public User(Long userId, String email, String password, AccountType accountType, LocalDateTime createdAt,
+    public User(Long userId, String email, String password, Set<Role> roles, LocalDateTime createdAt,
                 LocalDateTime updatedAt, MentorProfile mentorProfile, StudentProfile studentProfile) {
         this.userId = userId;
         this.email = email;
         this.password = password;
-        this.accountType = accountType;
+        this.roles = roles;
         this.createdAt = createdAt;
         this.updatedAt = updatedAt;
         this.mentorProfile = mentorProfile;
@@ -71,24 +75,28 @@ public class User {
         return password;
     }
 
+    public Set<Role> getRoles() {
+        return roles;
+    }
+
+    public void setRoles(Set<Role> roles) {
+        this.roles = roles;
+    }
+
+    public void addRole(Role role) {
+        roles.add(role);
+    }
+
+    public void removeRole(Role role) {
+        roles.remove(role);
+    }
+
+    public boolean hasRole(Role role) {
+        return roles.contains(role);
+    }
+
     public void setPassword(String password) {
         this.password = password;
-    }
-
-    public AccountType getAccountType() {
-        return accountType;
-    }
-
-    public void setAccountType(AccountType accountType) {
-        this.accountType = accountType;
-    }
-
-    public String getRole(){
-        return accountType.name();
-    }
-
-    public void setRole(String role){
-        this.accountType = AccountType.valueOf(role.toUpperCase());
     }
 
     public LocalDateTime getCreatedAt() {
@@ -139,7 +147,7 @@ public class User {
         return "User{" +
                 "UserId" + userId + '\'' +
                 "E-mail" + email + '\'' +
-                "AccountType" + accountType + '\'' +
+                "Roles" + roles + '\'' +
                 "CreateAt" + createdAt + '\'' +
                 "UpdatedAt" + updatedAt + '\'' +
                 "}";
