@@ -7,7 +7,6 @@ import java.util.Set;
 public class AuthResponse {
     private String token;
     private String email;
-    /** The highest of {@link #roles}; kept for the React app until it supports several roles. */
     private String role;
     private Set<Role> roles;
     private Long userId;
@@ -20,7 +19,6 @@ public class AuthResponse {
         this.userId = userId;
     }
 
-    // Getters and Setters
     public String getToken() {
         return token;
     }

@@ -12,11 +12,6 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
-/**
- * Proves the V2 migration converts EXISTING data, not just an empty database.
- * Builds a throwaway schema, migrates it to V1, inserts users the old way, migrates to the latest
- * version, and checks what happened to them.
- */
 class RolesMigrationTest extends IntegrationTest {
 
     @Value("${spring.datasource.url}")

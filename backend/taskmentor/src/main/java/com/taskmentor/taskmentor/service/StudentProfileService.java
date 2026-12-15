@@ -58,10 +58,6 @@ public class StudentProfileService {
         return mapToResponse(profile);
     }
 
-    /**
-     * A student profile is private. Only its owner, or a mentor who has been booked by that student,
-     * may read it; everyone else gets 404 so the existence of the profile is not revealed.
-     */
     @Transactional(readOnly = true)
     public StudentProfileResponse getProfileByStudentId(Long studentId, AuthUser viewer) {
         StudentProfile profile = studentProfileRepository.findById(studentId)

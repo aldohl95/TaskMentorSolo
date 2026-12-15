@@ -13,10 +13,6 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-/**
- * Slice 2a-1: a user has a SET of roles, stored in {@code user_roles(user_id, role)}.
- * The tests grant roles with plain SQL because the upgrade-request workflow does not exist yet.
- */
 class RolesApiTest extends IntegrationTest {
 
     private static final Map<String, Object> STUDENT_PROFILE = Map.of("firstName", "Sam", "lastName", "Student");
@@ -39,7 +35,6 @@ class RolesApiTest extends IntegrationTest {
         Session student = register("STUDENT");
         Session mentor = register("MENTOR");
 
-        // Register response: look the roles up through login, which must agree.
         doPost("/api/auth/login", null, Map.of("email", student.email(), "password", "password123"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles.length()").value(1))
