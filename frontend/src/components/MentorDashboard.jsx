@@ -3,6 +3,7 @@ import mentorService from '../services/mentorService';
 import taskService from '../services/taskService';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
+import AvailabilityTab from './AvailabilityTab';
 
 function MentorDashboard() {
   const [activeTab, setActiveTab] = useState('profile');
@@ -171,7 +172,7 @@ function MentorDashboard() {
     <div>
       {/* Tabs */}
       <div className="border-b border-gray-200 mb-6">
-        <nav className="-mb-px flex space-x-8">
+        <nav className="-mb-px flex space-x-8 overflow-x-auto">
           <button
             onClick={() => setActiveTab('profile')}
             className={`${
@@ -191,6 +192,19 @@ function MentorDashboard() {
             } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
           >
             My Tasks
+          </button>
+          <button
+            onClick={() => {
+              setMessage({ type: '', text: '' });
+              setActiveTab('availability');
+            }}
+            className={`${
+              activeTab === 'availability'
+                ? 'border-indigo-500 text-indigo-600'
+                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
+            } whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm`}
+          >
+            Availability
           </button>
           <button
             onClick={() => setActiveTab('bookings')}
@@ -441,6 +455,8 @@ function MentorDashboard() {
           </div>
         </div>
       )}
+
+      {activeTab === 'availability' && <AvailabilityTab />}
 
       {/* Bookings Tab */}
       {activeTab === 'bookings' && (

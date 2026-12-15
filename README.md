@@ -102,6 +102,7 @@ Edit `.env` and set:
 | `JWT_SECRET` | **yes** | Token signing key, at least 32 bytes. Generate with `openssl rand -base64 64` |
 | `JWT_EXPIRATION_MS` | no | Token lifetime in ms (default 24h) |
 | `SHOW_SQL` | no | Log SQL statements (default `false`) |
+| `CAMPUS_TIMEZONE` | no | Timezone for published slots (default `America/Los_Angeles`) |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
