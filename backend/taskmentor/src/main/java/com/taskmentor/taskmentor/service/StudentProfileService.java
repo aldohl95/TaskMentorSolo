@@ -3,7 +3,7 @@ package com.taskmentor.taskmentor.service;
 import com.taskmentor.taskmentor.dto.SaveResult;
 import com.taskmentor.taskmentor.dto.StudentProfileRequest;
 import com.taskmentor.taskmentor.dto.StudentProfileResponse;
-import com.taskmentor.taskmentor.enums.AccountType;
+import com.taskmentor.taskmentor.enums.Role;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.StudentProfile;
 import com.taskmentor.taskmentor.model.User;
@@ -68,7 +68,7 @@ public class StudentProfileService {
                 .orElseThrow(() -> new NotFoundException("Student profile not found"));
 
         boolean isOwner = profile.getUser().getUserId().equals(viewer.userId());
-        boolean isBookedMentor = viewer.role() == AccountType.MENTOR
+        boolean isBookedMentor = viewer.hasRole(Role.MENTOR)
                 && bookingRepository.existsByMentor_User_UserIdAndStudent_StudentId(viewer.userId(), studentId);
 
         if (!isOwner && !isBookedMentor) {
