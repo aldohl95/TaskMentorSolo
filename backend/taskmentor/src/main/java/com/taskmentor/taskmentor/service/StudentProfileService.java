@@ -65,7 +65,7 @@ public class StudentProfileService {
 
         boolean isOwner = profile.getUser().getUserId().equals(viewer.userId());
         boolean isBookedMentor = viewer.hasRole(Role.MENTOR)
-                && bookingRepository.existsByMentor_User_UserIdAndStudent_StudentId(viewer.userId(), studentId);
+                && bookingRepository.existsBySlot_Mentor_User_UserIdAndStudent_StudentId(viewer.userId(), studentId);
 
         if (!isOwner && !isBookedMentor) {
             throw new NotFoundException("Student profile not found");

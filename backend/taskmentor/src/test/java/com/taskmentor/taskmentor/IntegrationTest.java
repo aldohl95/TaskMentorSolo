@@ -7,6 +7,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -15,10 +16,11 @@ import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 import org.testcontainers.containers.PostgreSQLContainer;
 
-import java.time.LocalDateTime;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -37,7 +39,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public abstract class IntegrationTest {
 
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
-    private static final AtomicInteger SLOT_COUNTER = new AtomicInteger();
 
     static {
         POSTGRES.start();
@@ -55,6 +56,9 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected ObjectMapper objectMapper;
+
+    @Autowired
+    private JdbcTemplate fixtures;
 
     public record Session(String token, long userId, String email) {
     }
@@ -126,18 +130,30 @@ public abstract class IntegrationTest {
                 .andExpect(status().isCreated())).get("taskId").asLong();
     }
 
-    /** A unique future slot, so tests never collide on the same mentor/time. */
-    protected String uniqueFutureSlot() {
-        return LocalDateTime.now().plusDays(7).withNano(0).withSecond(0)
-                .plusMinutes(SLOT_COUNTER.incrementAndGet()).toString();
+    protected long createSlot(Mentor mentor, Duration untilStart, String mode, int capacity) {
+        return createSlot(mentor, Instant.now().plus(untilStart), mode, capacity);
     }
 
-    protected Map<String, Object> bookingRequest(long mentorId, long taskId, String proposedDate) {
-        return Map.of("mentorId", mentorId, "taskId", taskId, "proposedDate", proposedDate, "studentMsg", "Hello!");
+    protected long createSlot(Mentor mentor, Instant startsAt, String mode, int capacity) {
+        boolean online = mode.equals("ONLINE");
+        String building = online ? null : "Baker Hall";
+        String room = online ? null : "204";
+        String link = online ? "https://meet.example.com/abc" : null;
+        Long ruleId = fixtures.queryForObject("""
+                INSERT INTO availability_rules (mentor_id, day_of_week, start_time, end_time, start_date, end_date,
+                    slot_minutes, capacity, mode, building, room, meeting_link, created_at)
+                VALUES (?, 'MONDAY', '09:00', '09:30', '2026-01-05', '2026-01-05', 30, ?, ?, ?, ?, ?, now())
+                RETURNING rule_id""", Long.class, mentor.mentorId(), capacity, mode, building, room, link);
+        return fixtures.queryForObject("""
+                INSERT INTO slots (rule_id, mentor_id, starts_at, ends_at, capacity, status, mode, building, room,
+                    meeting_link)
+                VALUES (?, ?, ?, ?, ?, 'OPEN', ?, ?, ?, ?)
+                RETURNING slot_id""", Long.class, ruleId, mentor.mentorId(), Timestamp.from(startsAt),
+                Timestamp.from(startsAt.plus(Duration.ofMinutes(30))), capacity, mode, building, room, link);
     }
 
-    protected long createBooking(Session student, long mentorId, long taskId) throws Exception {
-        return body(doPost("/api/bookings", student, bookingRequest(mentorId, taskId, uniqueFutureSlot()))
+    protected long createBooking(Session student, long slotId) throws Exception {
+        return body(doPost("/api/bookings", student, Map.of("slotId", slotId))
                 .andExpect(status().isCreated())).get("bookingId").asLong();
     }
 

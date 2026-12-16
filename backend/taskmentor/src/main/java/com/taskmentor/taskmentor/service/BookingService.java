@@ -1,174 +1,203 @@
 package com.taskmentor.taskmentor.service;
 
-import com.taskmentor.taskmentor.dto.*;
-import com.taskmentor.taskmentor.enums.Status;
+import com.taskmentor.taskmentor.dto.BookingRequest;
+import com.taskmentor.taskmentor.dto.BookingResponse;
+import com.taskmentor.taskmentor.dto.MentorProfileResponse;
+import com.taskmentor.taskmentor.dto.OpenSlotResponse;
+import com.taskmentor.taskmentor.dto.StudentProfileResponse;
+import com.taskmentor.taskmentor.dto.TaskResponse;
+import com.taskmentor.taskmentor.enums.BookingStatus;
+import com.taskmentor.taskmentor.enums.SlotStatus;
 import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
-import com.taskmentor.taskmentor.exception.ForbiddenException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.MentorProfile;
+import com.taskmentor.taskmentor.model.Slot;
 import com.taskmentor.taskmentor.model.StudentProfile;
 import com.taskmentor.taskmentor.model.Task;
 import com.taskmentor.taskmentor.repository.BookingRepository;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
+import com.taskmentor.taskmentor.repository.SlotRepository;
 import com.taskmentor.taskmentor.repository.StudentProfileRepository;
 import com.taskmentor.taskmentor.repository.TaskRepository;
-import com.taskmentor.taskmentor.security.AuthUser;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
 import java.util.List;
-import java.util.stream.Collectors;
 
+/** Anything that locks rows here must lock in the order student, slot, booking, or two requests can deadlock. */
 @Service
 public class BookingService {
 
     private final BookingRepository bookingRepository;
+    private final SlotRepository slotRepository;
     private final StudentProfileRepository studentProfileRepository;
     private final MentorProfileRepository mentorProfileRepository;
     private final TaskRepository taskRepository;
+    private final BookingPolicy policy;
+    private final ZoneId campusZone;
 
     public BookingService(BookingRepository bookingRepository,
+                          SlotRepository slotRepository,
                           StudentProfileRepository studentProfileRepository,
                           MentorProfileRepository mentorProfileRepository,
-                          TaskRepository taskRepository) {
+                          TaskRepository taskRepository,
+                          BookingPolicy policy,
+                          @Value("${campus.timezone}") ZoneId campusZone) {
         this.bookingRepository = bookingRepository;
+        this.slotRepository = slotRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.mentorProfileRepository = mentorProfileRepository;
         this.taskRepository = taskRepository;
+        this.policy = policy;
+        this.campusZone = campusZone;
     }
 
-    @Transactional
-    public BookingResponse createBooking(Long userId, BookingRequest request) {
-        StudentProfile student = studentProfileRepository.findByUser_UserId(userId)
-                .orElseThrow(() -> new ConflictException("Complete your student profile before booking a session"));
-
-        MentorProfile mentor = mentorProfileRepository.findById(request.getMentorId())
-                .orElseThrow(() -> new NotFoundException("Mentor not found"));
-
-        Task task = taskRepository.findById(request.getTaskId())
-                .orElseThrow(() -> new NotFoundException("Task not found"));
-
-        if (!task.getMentor().getMentorId().equals(mentor.getMentorId())) {
-            throw new BadRequestException("That task is not offered by this mentor");
-        }
-
-        // Check for double booking
-        List<Booking> conflicts = bookingRepository.findConflictingBookings(mentor, request.getProposedDate());
-        if (!conflicts.isEmpty()) {
-            throw new ConflictException("This time slot is already booked");
-        }
-
-        Booking booking = new Booking();
-        booking.setStudent(student);
-        booking.setMentor(mentor);
-        booking.setTask(task);
-        booking.setProposedDate(request.getProposedDate());
-        booking.setStudentMsg(request.getStudentMsg());
-        booking.setStatus(Status.PENDING);
-
-        booking = bookingRepository.save(booking);
-
-        return mapToResponse(booking);
-    }
-
-    /**
-     * The booking's student may only cancel it; its mentor may set any status. Anyone else gets 404
-     * so the existence of the booking is not revealed. A full state machine comes in Phase 2.
-     */
-    @Transactional
-    public BookingResponse updateBookingStatus(Long bookingId, AuthUser actor, BookingUpdateRequest request) {
-        Booking booking = findVisibleBooking(bookingId, actor);
-
-        boolean isMentor = booking.getMentor().getUser().getUserId().equals(actor.userId());
-        if (!isMentor && request.getStatus() != Status.CANCELLED) {
-            throw new ForbiddenException("Students can only cancel a booking");
-        }
-
-        // Check for double booking when accepting
-        if (request.getStatus() == Status.ACCEPTED) {
-            List<Booking> conflicts = bookingRepository.findConflictingBookings(
-                            booking.getMentor(), booking.getProposedDate()).stream()
-                    .filter(b -> !b.getBookingId().equals(bookingId))
-                    .collect(Collectors.toList());
-            if (!conflicts.isEmpty()) {
-                throw new ConflictException("This time slot is already booked");
-            }
-        }
-
-        booking.setStatus(request.getStatus());
-        if (isMentor) {
-            booking.setMentorResp(request.getMentorResp());
-        }
-
-        return mapToResponse(bookingRepository.save(booking));
-    }
-
-    /** Visible only to the booking's own student and mentor. */
     @Transactional(readOnly = true)
-    public BookingResponse getBooking(Long bookingId, AuthUser viewer) {
-        return mapToResponse(findVisibleBooking(bookingId, viewer));
-    }
-
-    private Booking findVisibleBooking(Long bookingId, AuthUser viewer) {
-        Booking booking = bookingRepository.findById(bookingId)
-                .orElseThrow(() -> new NotFoundException("Booking not found"));
-
-        boolean isStudent = booking.getStudent().getUser().getUserId().equals(viewer.userId());
-        boolean isMentor = booking.getMentor().getUser().getUserId().equals(viewer.userId());
-        if (!isStudent && !isMentor) {
-            throw new NotFoundException("Booking not found");
+    public List<OpenSlotResponse> getBookableSlots(Long mentorId, Long userId) {
+        if (!mentorProfileRepository.existsById(mentorId)) {
+            throw new NotFoundException("Mentor not found");
         }
-        return booking;
+        return slotRepository.findBookable(mentorId, userId, Instant.now()).stream().map(this::toOpenSlot).toList();
     }
 
-    /** A user without a profile cannot have bookings yet, so the list is simply empty. */
+    @Transactional
+    public BookingResponse book(Long userId, BookingRequest request) {
+        StudentProfile student = studentProfileRepository.findByUserIdForUpdate(userId)
+                .orElseThrow(() -> new ConflictException("Complete your student profile before booking a session"));
+        Instant now = Instant.now();
+
+        if (bookingRepository.existsByStudent_StudentIdAndSlot_SlotIdAndStatus(
+                student.getStudentId(), request.slotId(), BookingStatus.BOOKED)) {
+            throw new ConflictException("You already booked this session");
+        }
+        if (bookingRepository.countUpcoming(student.getStudentId(), now) >= policy.maxUpcoming()) {
+            throw new ConflictException("You can have at most " + policy.maxUpcoming() + " upcoming bookings");
+        }
+
+        Slot slot = takeSeat(request.slotId(), now);
+        if (slot.getMentor().getUser().getUserId().equals(userId)) {
+            throw new BadRequestException("You cannot book your own session");
+        }
+        if (bookingRepository.overlapsExisting(student.getStudentId(), slot.getStartsAt(), slot.getEndsAt())) {
+            throw new ConflictException("You already have a booking at that time");
+        }
+
+        Task task = findTask(request.taskId(), slot.getMentor());
+        return toResponse(bookingRepository.save(new Booking(student, slot, task, request.studentMsg(), now)));
+    }
+
+    @Transactional
+    public BookingResponse cancel(Long bookingId, Long userId) {
+        Long slotId = bookingRepository.findSlotIdForStudent(bookingId, userId)
+                .orElseThrow(BookingService::bookingNotFound);
+        Slot slot = slotRepository.findByIdForUpdate(slotId).orElseThrow(BookingService::bookingNotFound);
+        Instant now = Instant.now();
+
+        if (!policy.canCancel(slot, now)
+                && bookingRepository.existsByBookingIdAndStatus(bookingId, BookingStatus.BOOKED)) {
+            throw new ConflictException("It is too late to cancel this booking. Email your mentor instead");
+        }
+        if (bookingRepository.markCancelled(bookingId, now) == 1) {
+            slotRepository.releaseSeat(slotId);
+        }
+        return toResponse(bookingRepository.findWithDetails(bookingId).orElseThrow(BookingService::bookingNotFound));
+    }
+
+    @Transactional(readOnly = true)
+    public BookingResponse getBooking(Long bookingId, Long userId) {
+        return bookingRepository.findWithDetails(bookingId)
+                .filter(booking -> booking.getStudent().getUser().getUserId().equals(userId)
+                        || booking.getSlot().getMentor().getUser().getUserId().equals(userId))
+                .map(this::toResponse)
+                .orElseThrow(BookingService::bookingNotFound);
+    }
+
     @Transactional(readOnly = true)
     public List<BookingResponse> getBookingsForStudent(Long userId) {
-        return studentProfileRepository.findByUser_UserId(userId)
-                .map(student -> toResponses(bookingRepository.findByStudent(student)))
-                .orElseGet(List::of);
+        return bookingRepository.findForStudent(userId).stream().map(this::toResponse).toList();
     }
 
     @Transactional(readOnly = true)
     public List<BookingResponse> getBookingsForMentor(Long userId) {
-        return mentorProfileRepository.findByUser_UserId(userId)
-                .map(mentor -> toResponses(bookingRepository.findByMentor(mentor)))
-                .orElseGet(List::of);
+        return bookingRepository.findForMentor(userId).stream().map(this::toResponse).toList();
     }
 
-    @Transactional(readOnly = true)
-    public List<BookingResponse> getPendingBookingsForMentor(Long userId) {
-        return mentorProfileRepository.findByUser_UserId(userId)
-                .map(mentor -> toResponses(bookingRepository.findByMentorAndStatus(mentor, Status.PENDING)))
-                .orElseGet(List::of);
+    private Slot takeSeat(Long slotId, Instant now) {
+        boolean seatTaken = slotRepository.takeSeat(slotId, now) == 1;
+        Slot slot = slotRepository.findById(slotId).orElseThrow(() -> new NotFoundException("Session not found"));
+        if (seatTaken) {
+            return slot;
+        }
+        if (slot.getStatus() == SlotStatus.CANCELLED) {
+            throw new ConflictException("This session was cancelled");
+        }
+        if (!slot.getStartsAt().isAfter(now)) {
+            throw new ConflictException("This session has already started");
+        }
+        throw new ConflictException("This session is full");
     }
 
-    private List<BookingResponse> toResponses(List<Booking> bookings) {
-        return bookings.stream().map(this::mapToResponse).collect(Collectors.toList());
+    private Task findTask(Long taskId, MentorProfile mentor) {
+        if (taskId == null) {
+            return null;
+        }
+        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NotFoundException("Task not found"));
+        if (!task.getMentor().getMentorId().equals(mentor.getMentorId())) {
+            throw new BadRequestException("That task is not offered by this mentor");
+        }
+        return task;
     }
 
-    private BookingResponse mapToResponse(Booking booking) {
-        StudentProfileResponse studentResponse = mapStudentToResponse(booking.getStudent());
-        MentorProfileResponse mentorResponse = mapMentorToResponse(booking.getMentor());
-        TaskResponse taskResponse = mapTaskToResponse(booking.getTask());
+    private static NotFoundException bookingNotFound() {
+        return new NotFoundException("Booking not found");
+    }
 
+    private OffsetDateTime campusTime(Instant instant) {
+        return instant == null ? null : instant.atZone(campusZone).toOffsetDateTime();
+    }
+
+    private OpenSlotResponse toOpenSlot(Slot slot) {
+        return new OpenSlotResponse(
+                slot.getSlotId(),
+                campusTime(slot.getStartsAt()),
+                campusTime(slot.getEndsAt()),
+                slot.getCapacity() - slot.getBookedCount(),
+                slot.getMode(),
+                slot.getBuilding(),
+                slot.getRoom(),
+                campusTime(policy.cancelUntil(slot)));
+    }
+
+    private BookingResponse toResponse(Booking booking) {
+        Slot slot = booking.getSlot();
+        MentorProfile mentor = slot.getMentor();
+        boolean showContact = booking.getStatus() == BookingStatus.BOOKED && Instant.now().isBefore(slot.getEndsAt());
         return new BookingResponse(
                 booking.getBookingId(),
-                studentResponse,
-                mentorResponse,
-                taskResponse,
-                booking.getProposedDate(),
+                toResponse(booking.getStudent()),
+                toResponse(mentor),
+                booking.getTask() == null ? null : toResponse(booking.getTask()),
+                campusTime(slot.getStartsAt()),
+                campusTime(slot.getEndsAt()),
+                slot.getMode(),
+                slot.getBuilding(),
+                slot.getRoom(),
+                showContact ? slot.getMeetingLink() : null,
+                showContact ? mentor.getUser().getEmail() : null,
                 booking.getStatus(),
                 booking.getStudentMsg(),
-                booking.getMentorResp(),
-                booking.getCreatedAt(),
-                booking.getUpdatedAt()
-        );
+                campusTime(policy.cancelUntil(slot)),
+                campusTime(booking.getCreatedAt()),
+                campusTime(booking.getCancelledAt()));
     }
 
-    private StudentProfileResponse mapStudentToResponse(StudentProfile student) {
+    private static StudentProfileResponse toResponse(StudentProfile student) {
         return new StudentProfileResponse(
                 student.getStudentId(),
                 student.getUser().getUserId(),
@@ -177,11 +206,10 @@ public class BookingService {
                 student.getBio(),
                 student.getMajor(),
                 student.getGradYear(),
-                student.getInterests()
-        );
+                student.getInterests());
     }
 
-    private MentorProfileResponse mapMentorToResponse(MentorProfile mentor) {
+    private static MentorProfileResponse toResponse(MentorProfile mentor) {
         return new MentorProfileResponse(
                 mentor.getMentorId(),
                 mentor.getUser().getUserId(),
@@ -194,18 +222,16 @@ public class BookingService {
                 mentor.getIndustries(),
                 mentor.getExpertise(),
                 mentor.getPhotoUrl(),
-                null // Don't include tasks in booking response
-        );
+                null);
     }
 
-    private TaskResponse mapTaskToResponse(Task task) {
+    private static TaskResponse toResponse(Task task) {
         return new TaskResponse(
                 task.getTaskId(),
                 task.getTitle(),
                 task.getDescription(),
                 task.getDuration(),
                 task.getCategory(),
-                task.getMentor().getMentorId()
-        );
+                task.getMentor().getMentorId());
     }
 }

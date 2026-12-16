@@ -1,0 +1,141 @@
+package com.taskmentor.taskmentor.api;
+
+import com.taskmentor.taskmentor.IntegrationTest;
+import org.junit.jupiter.api.AfterAll;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+
+class BookingConcurrencyTest extends IntegrationTest {
+
+    private static final int ROUNDS = 10;
+    private static final Duration NEXT_WEEK = Duration.ofDays(7);
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(6);
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
+    @AfterAll
+    static void stopPool() {
+        POOL.shutdown();
+    }
+
+    private List<Integer> allAtOnce(List<Callable<Integer>> requests) throws Exception {
+        CyclicBarrier start = new CyclicBarrier(requests.size());
+        List<Future<Integer>> running = new ArrayList<>();
+        for (Callable<Integer> request : requests) {
+            running.add(POOL.submit(() -> {
+                start.await();
+                return request.call();
+            }));
+        }
+        List<Integer> statuses = new ArrayList<>();
+        for (Future<Integer> result : running) {
+            statuses.add(result.get());
+        }
+        Collections.sort(statuses);
+        return statuses;
+    }
+
+    private Callable<Integer> book(Session student, long slotId) {
+        return () -> doPost("/api/bookings", student, Map.of("slotId", slotId)).andReturn().getResponse().getStatus();
+    }
+
+    private Callable<Integer> cancel(Session student, long bookingId) {
+        return () -> doPost("/api/bookings/" + bookingId + "/cancel", student, Map.of())
+                .andReturn().getResponse().getStatus();
+    }
+
+    private void assertBookedCount(int expected, long slotId) {
+        assertEquals(expected, jdbc.queryForObject(
+                "SELECT booked_count FROM slots WHERE slot_id = ?", Integer.class, slotId));
+        assertEquals(expected, jdbc.queryForObject(
+                "SELECT count(*) FROM bookings WHERE slot_id = ? AND status = 'BOOKED'", Integer.class, slotId));
+    }
+
+    @Test
+    void lastSeat_goesToExactlyOneStudent() throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            long slotId = createSlot(mentorWithProfile(), NEXT_WEEK, "IN_PERSON", 2);
+            List<Callable<Integer>> requests = new ArrayList<>();
+            for (int i = 0; i < 6; i++) {
+                requests.add(book(studentWithProfile(), slotId));
+            }
+
+            assertEquals(List.of(201, 201, 409, 409, 409, 409), allAtOnce(requests));
+            assertBookedCount(2, slotId);
+        }
+    }
+
+    @Test
+    void eighthBooking_isGivenOnce_whenTwoSlotsAreBookedAtOnce() throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            Session student = studentWithProfile();
+            Mentor mentor = mentorWithProfile();
+            for (int day = 1; day <= 7; day++) {
+                createBooking(student, createSlot(mentor, Duration.ofDays(day), "IN_PERSON", 1));
+            }
+            long first = createSlot(mentor, Duration.ofDays(8), "IN_PERSON", 1);
+            long second = createSlot(mentor, Duration.ofDays(9), "IN_PERSON", 1);
+
+            assertEquals(List.of(201, 409), allAtOnce(List.of(book(student, first), book(student, second))));
+        }
+    }
+
+    @Test
+    void overlappingSlots_bookedAtOnce_giveOneBooking() throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            Session student = studentWithProfile();
+            Instant start = Instant.now().plus(NEXT_WEEK);
+            long first = createSlot(mentorWithProfile(), start, "IN_PERSON", 1);
+            long second = createSlot(mentorWithProfile(), start.plus(Duration.ofMinutes(15)), "IN_PERSON", 1);
+
+            assertEquals(List.of(201, 409), allAtOnce(List.of(book(student, first), book(student, second))));
+        }
+    }
+
+    @Test
+    void doubleCancel_freesOneSeat() throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            Session student = studentWithProfile();
+            long slotId = createSlot(mentorWithProfile(), NEXT_WEEK, "IN_PERSON", 2);
+            createBooking(studentWithProfile(), slotId);
+            long bookingId = createBooking(student, slotId);
+
+            assertEquals(List.of(200, 200), allAtOnce(List.of(cancel(student, bookingId), cancel(student, bookingId))));
+            assertBookedCount(1, slotId);
+        }
+    }
+
+    @Test
+    void bookingAndCancellingTheSameSlotsAtOnce_neverDeadlocks() throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            Session first = studentWithProfile();
+            Session second = studentWithProfile();
+            Mentor mentor = mentorWithProfile();
+            long slotA = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 2);
+            long slotB = createSlot(mentor, Duration.ofDays(8), "IN_PERSON", 2);
+            long firstOnA = createBooking(first, slotA);
+            long secondOnB = createBooking(second, slotB);
+
+            assertEquals(List.of(200, 200, 201, 201), allAtOnce(List.of(
+                    cancel(first, firstOnA), book(first, slotB), cancel(second, secondOnB), book(second, slotA))));
+            assertBookedCount(1, slotA);
+            assertBookedCount(1, slotB);
+        }
+    }
+}

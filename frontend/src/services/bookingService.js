@@ -1,57 +1,49 @@
 import axios from 'axios';
 import authHeader from '../utils/authHeader';
 
-const API_URL = 'http://localhost:8080/api/bookings';
+const API_URL = 'http://localhost:8080/api';
+
+const getBookableSlots = async (mentorId) => {
+  const response = await axios.get(`${API_URL}/mentors/${mentorId}/slots`, {
+    headers: authHeader()
+  });
+  return response.data;
+};
 
 const createBooking = async (bookingData) => {
-  const response = await axios.post(API_URL, bookingData, {
+  const response = await axios.post(`${API_URL}/bookings`, bookingData, {
     headers: authHeader()
   });
   return response.data;
 };
 
-const updateBookingStatus = async (bookingId, statusData) => {
-  const response = await axios.put(`${API_URL}/${bookingId}`, statusData, {
-    headers: authHeader()
-  });
-  return response.data;
-};
-
-const getBooking = async (bookingId) => {
-  const response = await axios.get(`${API_URL}/${bookingId}`, {
+const cancelBooking = async (bookingId) => {
+  const response = await axios.post(`${API_URL}/bookings/${bookingId}/cancel`, {}, {
     headers: authHeader()
   });
   return response.data;
 };
 
 const getMyBookingsAsStudent = async () => {
-  const response = await axios.get(`${API_URL}/student`, {
+  const response = await axios.get(`${API_URL}/bookings/student`, {
     headers: authHeader()
   });
   return response.data;
 };
 
 const getMyBookingsAsMentor = async () => {
-  const response = await axios.get(`${API_URL}/mentor`, {
-    headers: authHeader()
-  });
-  return response.data;
-};
-
-const getPendingBookingsAsMentor = async () => {
-  const response = await axios.get(`${API_URL}/mentor/pending`, {
+  const response = await axios.get(`${API_URL}/bookings/mentor`, {
     headers: authHeader()
   });
   return response.data;
 };
 
 const bookingService = {
+  getBookableSlots,
   createBooking,
-  updateBookingStatus,
-  getBooking,
+  cancelBooking,
   getMyBookingsAsStudent,
-  getMyBookingsAsMentor,
-  getPendingBookingsAsMentor
+  getMyBookingsAsMentor
 };
 
 export default bookingService;

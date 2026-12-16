@@ -3,6 +3,9 @@ import studentService from '../services/studentService';
 import mentorService from '../services/mentorService';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
+import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
+import BookingCard from './BookingCard';
+import BookSessionDialog from './BookSessionDialog';
 
 function StudentDashboard() {
   const [activeTab, setActiveTab] = useState('profile');
@@ -18,11 +21,6 @@ function StudentDashboard() {
   const [bookings, setBookings] = useState([]);
   const [searchKeyword, setSearchKeyword] = useState('');
   const [selectedMentor, setSelectedMentor] = useState(null);
-  const [bookingForm, setBookingForm] = useState({
-    taskId: '',
-    proposedDate: '',
-    studentMsg: ''
-  });
   const [loading, setLoading] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
@@ -90,48 +88,22 @@ function StudentDashboard() {
     }
   };
 
-  const handleBookingSubmit = async (e) => {
-    e.preventDefault();
-    setLoading(true);
-    setMessage({ type: '', text: '' });
-    try {
-      await bookingService.createBooking({
-        mentorId: selectedMentor.mentorId,
-        taskId: parseInt(bookingForm.taskId),
-        proposedDate: bookingForm.proposedDate,
-        studentMsg: bookingForm.studentMsg
-      });
-      setMessage({ type: 'success', text: 'Booking created successfully!' });
-      setSelectedMentor(null);
-      setBookingForm({ taskId: '', proposedDate: '', studentMsg: '' });
-      loadBookings();
-    } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to create booking') });
-    } finally {
-      setLoading(false);
-    }
+  const handleBooked = () => {
+    setSelectedMentor(null);
+    setMessage({ type: 'success', text: 'Session booked!' });
+    setActiveTab('bookings');
+    loadBookings();
   };
 
   const handleCancelBooking = async (bookingId) => {
     if (!window.confirm('Cancel this booking?')) return;
     try {
-      await bookingService.updateBookingStatus(bookingId, { status: 'CANCELLED' });
+      await bookingService.cancelBooking(bookingId);
       setMessage({ type: 'success', text: 'Booking cancelled' });
-      loadBookings();
     } catch (error) {
       setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to cancel booking') });
     }
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'PENDING': return 'bg-yellow-100 text-yellow-800';
-      case 'ACCEPTED': return 'bg-green-100 text-green-800';
-      case 'DECLINED': return 'bg-red-100 text-red-800';
-      case 'CANCELLED': return 'bg-gray-200 text-gray-600';
-      case 'COMPLETED': return 'bg-blue-100 text-blue-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
+    loadBookings();
   };
 
   return (
@@ -321,111 +293,45 @@ function StudentDashboard() {
             <p className="text-gray-600">No bookings yet. Find a mentor to get started!</p>
           ) : (
             <div className="space-y-4">
-              {bookings.map((booking) => (
-                <div key={booking.bookingId} className="border border-gray-200 rounded-lg p-4">
-                  <div className="flex justify-between items-start mb-2">
-                    <div>
-                      <h3 className="font-bold text-lg">
-                        {booking.mentor.firstName} {booking.mentor.lastName}
-                      </h3>
-                      <p className="text-sm text-gray-600">{booking.task.title}</p>
-                    </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(booking.status)}`}>
-                      {booking.status}
-                    </span>
-                  </div>
-                  <p className="text-sm text-gray-700 mb-2">
-                    <span className="font-semibold">Date:</span> {new Date(booking.proposedDate).toLocaleString()}
-                  </p>
-                  <p className="text-sm text-gray-700 mb-2">
-                    <span className="font-semibold">Duration:</span> {booking.task.duration} minutes
-                  </p>
+              {upcomingFirst(bookings).map((booking) => (
+                <BookingCard key={booking.bookingId} booking={booking} person={booking.mentor}>
                   {booking.studentMsg && (
-                    <p className="text-sm text-gray-700 mb-2">
-                      <span className="font-semibold">Your message:</span> {booking.studentMsg}
+                    <p><span className="font-semibold">Your message:</span> {booking.studentMsg}</p>
+                  )}
+                  {booking.mentorEmail && (
+                    <p>
+                      <span className="font-semibold">Contact:</span>{' '}
+                      <a href={`mailto:${booking.mentorEmail}`} className="text-indigo-600 underline">
+                        {booking.mentorEmail}
+                      </a>
                     </p>
                   )}
-                  {booking.mentorResp && (
-                    <p className="text-sm text-gray-700">
-                      <span className="font-semibold">Mentor response:</span> {booking.mentorResp}
-                    </p>
-                  )}
-                  {(booking.status === 'PENDING' || booking.status === 'ACCEPTED') && (
+                  {bookingState(booking) === 'Booked' && (canStillCancel(booking) ? (
                     <button
                       onClick={() => handleCancelBooking(booking.bookingId)}
-                      className="mt-3 px-3 py-1 text-sm border border-red-300 text-red-700 rounded-md hover:bg-red-50"
+                      className="mt-1 px-3 py-1 text-sm border border-red-300 text-red-700 rounded-md hover:bg-red-50"
                     >
                       Cancel booking
                     </button>
-                  )}
-                </div>
+                  ) : (
+                    <p className="text-gray-500">
+                      It is too late to cancel. If you can&apos;t make it, email your mentor.
+                    </p>
+                  ))}
+                </BookingCard>
               ))}
             </div>
           )}
         </div>
       )}
 
-      {/* Booking Modal */}
       {selectedMentor && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full">
-            <h2 className="text-2xl font-bold mb-4">Book Session with {selectedMentor.firstName}</h2>
-            <form onSubmit={handleBookingSubmit} className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Select Task</label>
-                <select
-                  required
-                  value={bookingForm.taskId}
-                  onChange={(e) => setBookingForm({ ...bookingForm, taskId: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                >
-                  <option value="">Choose a task...</option>
-                  {selectedMentor.tasks?.map((task) => (
-                    <option key={task.taskId} value={task.taskId}>
-                      {task.title} ({task.duration} min)
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Proposed Date & Time</label>
-                <input
-                  type="datetime-local"
-                  required
-                  value={bookingForm.proposedDate}
-                  onChange={(e) => setBookingForm({ ...bookingForm, proposedDate: e.target.value })}
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                />
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Message (Optional)</label>
-                <textarea
-                  rows="3"
-                  value={bookingForm.studentMsg}
-                  onChange={(e) => setBookingForm({ ...bookingForm, studentMsg: e.target.value })}
-                  placeholder="Tell the mentor about your goals..."
-                  className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                />
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() => setSelectedMentor(null)}
-                  className="flex-1 py-2 px-4 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={loading}
-                  className="flex-1 py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
-                >
-                  {loading ? 'Booking...' : 'Book'}
-                </button>
-              </div>
-            </form>
-          </div>
-        </div>
+        <BookSessionDialog
+          key={selectedMentor.mentorId}
+          mentor={selectedMentor}
+          onClose={() => setSelectedMentor(null)}
+          onBooked={handleBooked}
+        />
       )}
     </div>
   );
