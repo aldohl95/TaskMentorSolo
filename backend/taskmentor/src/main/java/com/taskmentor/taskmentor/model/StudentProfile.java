@@ -14,7 +14,7 @@ public class StudentProfile{
     @Column(name = "student_id", nullable = false, updatable = false)
     private Long studentId;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", referencedColumnName = "user_id", unique = true)
     private User user;
 

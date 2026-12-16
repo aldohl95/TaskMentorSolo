@@ -12,7 +12,7 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 > deployment are still to come (see the Roadmap below).
 
 > **About this repository:** TaskMentor began as an idea for a class team project. This repository is a
-> separate, solo implementation, and all of the code in it was written by me, [Tevita Mathias](https://github.com/aldohl95).
+> separate, solo project by [Tevita Mathias](https://github.com/aldohl95).
 
 ---
 

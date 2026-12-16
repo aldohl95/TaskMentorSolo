@@ -18,7 +18,7 @@ public class MentorProfile {
     @Column(name = "mentor_id", nullable = false, updatable = false)
     private Long mentorId;
 
-    @OneToOne
+    @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", referencedColumnName = "user_id", unique = true)
     private User user;
 

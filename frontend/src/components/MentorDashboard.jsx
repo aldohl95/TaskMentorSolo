@@ -4,8 +4,10 @@ import taskService from '../services/taskService';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
 import { upcomingFirst } from '../utils/bookings';
+import { PROFILE_STATUS, statusAfterLoadError } from '../utils/profileStatus';
 import AvailabilityTab from './AvailabilityTab';
 import BookingCard from './BookingCard';
+import ProfileUnavailable from './ProfileUnavailable';
 
 function MentorDashboard() {
   const [activeTab, setActiveTab] = useState('profile');
@@ -30,11 +32,11 @@ function MentorDashboard() {
   const [bookings, setBookings] = useState([]);
   const [editingTask, setEditingTask] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [profileStatus, setProfileStatus] = useState(PROFILE_STATUS.LOADING);
   const [message, setMessage] = useState({ type: '', text: '' });
 
   useEffect(() => {
     loadProfile();
-    loadTasks();
     loadBookings();
   }, []);
 
@@ -53,18 +55,15 @@ function MentorDashboard() {
         photoUrl: data.photoUrl || ''
       });
       setTasks(data.tasks || []);
-    } catch {
-      // Expected for new users: the API returns an error until a profile exists, so keep the empty form.
+      setProfileStatus(PROFILE_STATUS.READY);
+    } catch (error) {
+      setProfileStatus(statusAfterLoadError(error));
     }
   };
 
-  const loadTasks = async () => {
-    try {
-      const data = await taskService.getAllTasks();
-      setTasks(data);
-    } catch (error) {
-      console.error('Error loading tasks:', error);
-    }
+  const retryProfile = () => {
+    setProfileStatus(PROFILE_STATUS.LOADING);
+    loadProfile();
   };
 
   const loadBookings = async () => {
@@ -111,7 +110,6 @@ function MentorDashboard() {
       }
       setTaskForm({ title: '', description: '', duration: '', category: 'RESUME_REVIEW' });
       setEditingTask(null);
-      loadTasks();
       loadProfile();
     } catch (error) {
       setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to save task') });
@@ -125,7 +123,6 @@ function MentorDashboard() {
     try {
       await taskService.deleteTask(taskId);
       setMessage({ type: 'success', text: 'Task deleted successfully!' });
-      loadTasks();
       loadProfile();
     } catch (error) {
       setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to delete task') });
@@ -200,8 +197,12 @@ function MentorDashboard() {
         </div>
       )}
 
+      {(activeTab === 'profile' || activeTab === 'tasks') && profileStatus !== PROFILE_STATUS.READY && (
+        <ProfileUnavailable status={profileStatus} onRetry={retryProfile} />
+      )}
+
       {/* Profile Tab */}
-      {activeTab === 'profile' && (
+      {activeTab === 'profile' && profileStatus === PROFILE_STATUS.READY && (
         <div className="bg-white shadow rounded-lg p-6">
           <h2 className="text-2xl font-bold mb-6">Mentor Profile</h2>
           <form onSubmit={handleProfileSubmit} className="space-y-4">
@@ -314,7 +315,7 @@ function MentorDashboard() {
       )}
 
       {/* Tasks Tab */}
-      {activeTab === 'tasks' && (
+      {activeTab === 'tasks' && profileStatus === PROFILE_STATUS.READY && (
         <div>
           <div className="bg-white shadow rounded-lg p-6 mb-6">
             <h2 className="text-2xl font-bold mb-6">{editingTask ? 'Edit Task' : 'Create New Task'}</h2>
