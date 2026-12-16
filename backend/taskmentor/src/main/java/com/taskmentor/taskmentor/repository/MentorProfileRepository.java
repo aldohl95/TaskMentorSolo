@@ -2,7 +2,9 @@ package com.taskmentor.taskmentor.repository;
 
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.User;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
@@ -16,6 +18,10 @@ public interface MentorProfileRepository extends JpaRepository<MentorProfile, Lo
     Optional<MentorProfile> findByUser(User user);
 
     Optional<MentorProfile> findByUser_UserId(Long userId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM MentorProfile m WHERE m.user.userId = :userId")
+    Optional<MentorProfile> findByUserIdForUpdate(@Param("userId") Long userId);
 
     // Search mentors by various criteria
     @Query("SELECT m FROM MentorProfile m WHERE " +
