@@ -3,7 +3,9 @@ import mentorService from '../services/mentorService';
 import taskService from '../services/taskService';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
+import { upcomingFirst } from '../utils/bookings';
 import AvailabilityTab from './AvailabilityTab';
+import BookingCard from './BookingCard';
 
 function MentorDashboard() {
   const [activeTab, setActiveTab] = useState('profile');
@@ -139,33 +141,6 @@ function MentorDashboard() {
       category: task.category
     });
     setActiveTab('tasks');
-  };
-
-  const handleBookingResponse = async (bookingId, status, response) => {
-    setLoading(true);
-    try {
-      await bookingService.updateBookingStatus(bookingId, {
-        status,
-        mentorResp: response
-      });
-      setMessage({ type: 'success', text: 'Booking updated successfully!' });
-      loadBookings();
-    } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to update booking') });
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const getStatusColor = (status) => {
-    switch (status) {
-      case 'PENDING': return 'bg-yellow-100 text-yellow-800';
-      case 'ACCEPTED': return 'bg-green-100 text-green-800';
-      case 'DECLINED': return 'bg-red-100 text-red-800';
-      case 'CANCELLED': return 'bg-gray-200 text-gray-600';
-      case 'COMPLETED': return 'bg-blue-100 text-blue-800';
-      default: return 'bg-gray-100 text-gray-800';
-    }
   };
 
   return (
@@ -461,82 +436,20 @@ function MentorDashboard() {
       {/* Bookings Tab */}
       {activeTab === 'bookings' && (
         <div className="bg-white shadow rounded-lg p-6">
-          <h2 className="text-2xl font-bold mb-6">Booking Requests</h2>
+          <h2 className="text-2xl font-bold mb-6">Bookings</h2>
           {bookings.length === 0 ? (
             <p className="text-gray-600">No bookings yet.</p>
           ) : (
             <div className="space-y-4">
-              {bookings.map((booking) => (
-                <div key={booking.bookingId} className="border border-gray-200 rounded-lg p-4">
-                  <div className="flex justify-between items-start mb-3">
-                    <div>
-                      <h3 className="font-bold text-lg">
-                        {booking.student.firstName} {booking.student.lastName}
-                      </h3>
-                      <p className="text-sm text-gray-600">{booking.task.title}</p>
-                    </div>
-                    <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(booking.status)}`}>
-                      {booking.status}
-                    </span>
-                  </div>
-                  <div className="space-y-2 mb-3">
-                    <p className="text-sm text-gray-700">
-                      <span className="font-semibold">Date:</span> {new Date(booking.proposedDate).toLocaleString()}
-                    </p>
-                    <p className="text-sm text-gray-700">
-                      <span className="font-semibold">Duration:</span> {booking.task.duration} minutes
-                    </p>
-                    {booking.student.major && (
-                      <p className="text-sm text-gray-700">
-                        <span className="font-semibold">Student Major:</span> {booking.student.major}
-                      </p>
-                    )}
-                    {booking.studentMsg && (
-                      <p className="text-sm text-gray-700">
-                        <span className="font-semibold">Student message:</span> {booking.studentMsg}
-                      </p>
-                    )}
-                    {booking.mentorResp && (
-                      <p className="text-sm text-gray-700">
-                        <span className="font-semibold">Your response:</span> {booking.mentorResp}
-                      </p>
-                    )}
-                  </div>
-                  {booking.status === 'PENDING' && (
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => {
-                          const response = prompt('Enter a message for the student (optional):');
-                          if (response !== null) {
-                            handleBookingResponse(booking.bookingId, 'ACCEPTED', response);
-                          }
-                        }}
-                        className="flex-1 py-2 px-4 bg-green-600 text-white rounded-md hover:bg-green-700"
-                      >
-                        Accept
-                      </button>
-                      <button
-                        onClick={() => {
-                          const response = prompt('Enter a reason for declining (optional):');
-                          if (response !== null) {
-                            handleBookingResponse(booking.bookingId, 'DECLINED', response);
-                          }
-                        }}
-                        className="flex-1 py-2 px-4 bg-red-600 text-white rounded-md hover:bg-red-700"
-                      >
-                        Decline
-                      </button>
-                    </div>
+              {upcomingFirst(bookings).map((booking) => (
+                <BookingCard key={booking.bookingId} booking={booking} person={booking.student}>
+                  {booking.student.major && (
+                    <p><span className="font-semibold">Major:</span> {booking.student.major}</p>
                   )}
-                  {booking.status === 'ACCEPTED' && (
-                    <button
-                      onClick={() => handleBookingResponse(booking.bookingId, 'COMPLETED', booking.mentorResp || '')}
-                      className="w-full py-2 px-4 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                    >
-                      Mark as Completed
-                    </button>
+                  {booking.studentMsg && (
+                    <p><span className="font-semibold">Message:</span> {booking.studentMsg}</p>
                   )}
-                </div>
+                </BookingCard>
               ))}
             </div>
           )}

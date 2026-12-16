@@ -4,8 +4,10 @@ import com.taskmentor.taskmentor.IntegrationTest;
 import org.junit.jupiter.api.Test;
 
 import java.util.HashMap;
+import java.time.Duration;
 import java.util.Map;
 
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -59,17 +61,13 @@ class FieldLengthApiTest extends IntegrationTest {
     }
 
     @Test
-    void booking_acceptsTheMaximumStudentMessageAndMentorResponse() throws Exception {
-        Session student = studentWithProfile();
-        Mentor mentor = mentorWithProfile();
-        long taskId = createTask(mentor.session());
+    void booking_acceptsTheMaximumStudentMessage() throws Exception {
+        long slotId = createSlot(mentorWithProfile(), Duration.ofDays(7), "IN_PERSON", 2);
 
-        long bookingId = body(doPost("/api/bookings", student, Map.of(
-                "mentorId", mentor.mentorId(), "taskId", taskId,
-                "proposedDate", uniqueFutureSlot(), "studentMsg", chars(1000)))
-                .andExpect(status().isCreated())).get("bookingId").asLong();
-
-        doPut("/api/bookings/" + bookingId, mentor.session(), Map.of("status", "ACCEPTED", "mentorResp", chars(1000)))
-                .andExpect(status().isOk());
+        doPost("/api/bookings", studentWithProfile(), Map.of("slotId", slotId, "studentMsg", chars(1000)))
+                .andExpect(status().isCreated());
+        doPost("/api/bookings", studentWithProfile(), Map.of("slotId", slotId, "studentMsg", chars(1001)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.studentMsg").exists());
     }
 }

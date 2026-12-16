@@ -1,44 +1,53 @@
 package com.taskmentor.taskmentor.repository;
 
-import com.taskmentor.taskmentor.enums.Status;
+import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.model.Booking;
-import com.taskmentor.taskmentor.model.MentorProfile;
-import com.taskmentor.taskmentor.model.StudentProfile;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
-import java.time.LocalDateTime;
+import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 
-@Repository
 public interface BookingRepository extends JpaRepository<Booking, Long> {
 
-    /** True if the mentor (identified by their user id) has ever been booked by this student. */
-    boolean existsByMentor_User_UserIdAndStudent_StudentId(Long mentorUserId, Long studentId);
+    String WITH_DETAILS = "SELECT b FROM Booking b JOIN FETCH b.student st JOIN FETCH st.user "
+            + "JOIN FETCH b.slot s JOIN FETCH s.mentor m JOIN FETCH m.user LEFT JOIN FETCH b.task ";
 
-    List<Booking> findByStudent(StudentProfile student);
+    boolean existsBySlot_Mentor_User_UserIdAndStudent_StudentId(Long mentorUserId, Long studentId);
 
-    List<Booking> findByMentor(MentorProfile mentor);
+    boolean existsByStudent_StudentIdAndSlot_SlotIdAndStatus(Long studentId, Long slotId, BookingStatus status);
 
-    List<Booking> findByStatus(Status status);
+    boolean existsByBookingIdAndStatus(Long bookingId, BookingStatus status);
 
-    List<Booking> findByStudentAndStatus(StudentProfile student, Status status);
+    @Query(WITH_DETAILS + "WHERE b.bookingId = :bookingId")
+    Optional<Booking> findWithDetails(@Param("bookingId") Long bookingId);
 
-    List<Booking> findByMentorAndStatus(MentorProfile mentor, Status status);
+    @Query(WITH_DETAILS + "WHERE st.user.userId = :userId ORDER BY s.startsAt, b.bookingId")
+    List<Booking> findForStudent(@Param("userId") Long userId);
 
-    // Check for double booking
-    @Query("SELECT b FROM Booking b WHERE b.mentor = :mentor AND b.status = 'ACCEPTED' " +
-            "AND b.proposedDate = :proposedDate")
-    List<Booking> findConflictingBookings(@Param("mentor") MentorProfile mentor,
-                                          @Param("proposedDate") LocalDateTime proposedDate);
+    @Query(WITH_DETAILS + "WHERE m.user.userId = :userId ORDER BY s.startsAt, b.bookingId")
+    List<Booking> findForMentor(@Param("userId") Long userId);
 
-    // Get all bookings for a mentor within a date range
-    @Query("SELECT b FROM Booking b WHERE b.mentor = :mentor " +
-            "AND b.proposedDate BETWEEN :startDate AND :endDate " +
-            "ORDER BY b.proposedDate ASC")
-    List<Booking> findByMentorAndDateRange(@Param("mentor") MentorProfile mentor,
-                                           @Param("startDate") LocalDateTime startDate,
-                                           @Param("endDate") LocalDateTime endDate);
+    @Query("SELECT b.slot.slotId FROM Booking b WHERE b.bookingId = :bookingId AND b.student.user.userId = :userId")
+    Optional<Long> findSlotIdForStudent(@Param("bookingId") Long bookingId, @Param("userId") Long userId);
+
+    @Query("SELECT COUNT(b) FROM Booking b WHERE b.student.studentId = :studentId "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED AND b.slot.endsAt > :now")
+    long countUpcoming(@Param("studentId") Long studentId, @Param("now") Instant now);
+
+    @Query("SELECT COUNT(b) > 0 FROM Booking b WHERE b.student.studentId = :studentId "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED "
+            + "AND b.slot.startsAt < :endsAt AND b.slot.endsAt > :startsAt")
+    boolean overlapsExisting(@Param("studentId") Long studentId,
+                             @Param("startsAt") Instant startsAt,
+                             @Param("endsAt") Instant endsAt);
+
+    @Modifying
+    @Query("UPDATE Booking b SET b.status = com.taskmentor.taskmentor.enums.BookingStatus.CANCELLED, "
+            + "b.cancelledAt = :now WHERE b.bookingId = :bookingId "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
+    int markCancelled(@Param("bookingId") Long bookingId, @Param("now") Instant now);
 }

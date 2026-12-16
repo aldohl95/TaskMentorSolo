@@ -3,176 +3,296 @@ package com.taskmentor.taskmentor.api;
 import com.taskmentor.taskmentor.IntegrationTest;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.ResultActions;
 
-import java.time.LocalDateTime;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.endsWith;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class BookingApiTest extends IntegrationTest {
 
+    private static final Duration NEXT_WEEK = Duration.ofDays(7);
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
     private Session student;
     private Mentor mentor;
-    private long taskId;
 
     @BeforeEach
     void fixtures() throws Exception {
         student = studentWithProfile();
         mentor = mentorWithProfile();
-        taskId = createTask(mentor.session());
     }
 
-    private long book(String slot) throws Exception {
-        return body(doPost("/api/bookings", student, bookingRequest(mentor.mentorId(), taskId, slot))
-                .andExpect(status().isCreated())).get("bookingId").asLong();
+    private ResultActions book(Session as, long slotId) throws Exception {
+        return doPost("/api/bookings", as, Map.of("slotId", slotId));
+    }
+
+    private ResultActions cancel(Session as, long bookingId) throws Exception {
+        return doPost("/api/bookings/" + bookingId + "/cancel", as, Map.of());
+    }
+
+    private int bookedCount(long slotId) {
+        return jdbc.queryForObject("SELECT booked_count FROM slots WHERE slot_id = ?", Integer.class, slotId);
+    }
+
+    private void startSlotIn(long slotId, Duration untilStart) {
+        Instant start = Instant.now().plus(untilStart);
+        jdbc.update("UPDATE slots SET starts_at = ?, ends_at = ? WHERE slot_id = ?",
+                Timestamp.from(start), Timestamp.from(start.plus(Duration.ofMinutes(30))), slotId);
     }
 
     @Test
-    void createBooking_returns201WithLocationAndStartsPending() throws Exception {
-        var result = doPost("/api/bookings", student, bookingRequest(mentor.mentorId(), taskId, uniqueFutureSlot()))
+    void book_confirmsImmediatelyAndRevealsContactDetails() throws Exception {
+        long slotId = createSlot(mentor, NEXT_WEEK, "ONLINE", 1);
+        long taskId = createTask(mentor.session());
+
+        ResultActions result = doPost("/api/bookings", student,
+                Map.of("slotId", slotId, "taskId", taskId, "studentMsg", "Hello!"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.status").value("PENDING"));
+                .andExpect(jsonPath("$.status").value("BOOKED"))
+                .andExpect(jsonPath("$.task.taskId").value(taskId))
+                .andExpect(jsonPath("$.studentMsg").value("Hello!"))
+                .andExpect(jsonPath("$.meetingLink").value("https://meet.example.com/abc"))
+                .andExpect(jsonPath("$.mentorEmail").value(mentor.session().email()));
 
-        long bookingId = body(result).get("bookingId").asLong();
-        result.andExpect(header().string("Location", endsWith("/api/bookings/" + bookingId)));
+        result.andExpect(header().string("Location",
+                endsWith("/api/bookings/" + body(result).get("bookingId").asLong())));
+        assertEquals(1, bookedCount(slotId));
     }
 
     @Test
-    void createBooking_asAMentor_returns403() throws Exception {
-        doPost("/api/bookings", mentor.session(), bookingRequest(mentor.mentorId(), taskId, uniqueFutureSlot()))
-                .andExpect(status().isForbidden());
+    void book_withoutATask_isAllowed() throws Exception {
+        book(student, createSlot(mentor, NEXT_WEEK, "IN_PERSON", 1))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.task").isEmpty())
+                .andExpect(jsonPath("$.room").value("204"));
     }
 
     @Test
-    void createBooking_beforeSavingAStudentProfile_returns409() throws Exception {
-        doPost("/api/bookings", register("STUDENT"), bookingRequest(mentor.mentorId(), taskId, uniqueFutureSlot()))
-                .andExpect(status().isConflict());
-    }
+    void book_invalidRequests_areRejectedAndKeepTheSeatFree() throws Exception {
+        long slotId = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 1);
+        long otherMentorsTask = createTask(mentorWithProfile().session());
 
-    @Test
-    void createBooking_inThePast_returns400() throws Exception {
-        String past = LocalDateTime.now().minusDays(1).withNano(0).toString();
-        doPost("/api/bookings", student, bookingRequest(mentor.mentorId(), taskId, past))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.proposedDate").value("Proposed date must be in the future"));
-    }
-
-    @Test
-    void createBooking_forATaskThatBelongsToAnotherMentor_returns400() throws Exception {
-        Mentor other = mentorWithProfile();
-        doPost("/api/bookings", student, bookingRequest(other.mentorId(), taskId, uniqueFutureSlot()))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.detail").value("That task is not offered by this mentor"));
-    }
-
-    @Test
-    void createBooking_forUnknownTaskOrMentor_returns404() throws Exception {
-        doPost("/api/bookings", student, bookingRequest(mentor.mentorId(), 999999, uniqueFutureSlot()))
-                .andExpect(status().isNotFound());
-        doPost("/api/bookings", student, bookingRequest(999999, taskId, uniqueFutureSlot()))
-                .andExpect(status().isNotFound());
-    }
-
-    @Test
-    void createBooking_missingFields_returns400() throws Exception {
         doPost("/api/bookings", student, Map.of("studentMsg", "hi"))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.mentorId").exists())
-                .andExpect(jsonPath("$.errors.taskId").exists())
-                .andExpect(jsonPath("$.errors.proposedDate").exists());
+                .andExpect(jsonPath("$.errors.slotId").exists());
+        doPost("/api/bookings", student, Map.of("slotId", slotId, "taskId", otherMentorsTask))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("That task is not offered by this mentor"));
+        doPost("/api/bookings", student, Map.of("slotId", slotId, "taskId", 999999)).andExpect(status().isNotFound());
+        book(student, 999999).andExpect(status().isNotFound());
+        book(null, slotId).andExpect(status().isUnauthorized());
+        book(mentor.session(), slotId).andExpect(status().isForbidden());
+        book(register("STUDENT"), slotId).andExpect(status().isConflict());
+
+        assertEquals(0, bookedCount(slotId));
     }
 
     @Test
-    void acceptingASecondBookingForTheSameSlot_returns409() throws Exception {
-        String slot = uniqueFutureSlot();
-        long first = book(slot);
-        long second = book(slot);
+    void book_aFullStartedOrCancelledSlot_returns409() throws Exception {
+        long full = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 1);
+        createBooking(studentWithProfile(), full);
+        long started = createSlot(mentor, Duration.ofMinutes(-5), "IN_PERSON", 1);
+        long cancelled = createSlot(mentor, Duration.ofDays(8), "IN_PERSON", 1);
+        jdbc.update("UPDATE slots SET status = 'CANCELLED' WHERE slot_id = ?", cancelled);
 
-        doPut("/api/bookings/" + first, mentor.session(), Map.of("status", "ACCEPTED")).andExpect(status().isOk());
-        doPut("/api/bookings/" + second, mentor.session(), Map.of("status", "ACCEPTED"))
-                .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("This time slot is already booked"));
+        book(student, full).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("This session is full"));
+        book(student, started).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("This session has already started"));
+        book(student, cancelled).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("This session was cancelled"));
     }
 
-    // ---- who may see and change a booking ---------------------------------------------------
+    @Test
+    void book_isAllowedRightUpToTheStart() throws Exception {
+        book(student, createSlot(mentor, Duration.ofMinutes(1), "IN_PERSON", 1)).andExpect(status().isCreated());
+    }
+
+    @Test
+    void book_theSameSlotTwice_returns409() throws Exception {
+        long slotId = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 3);
+        createBooking(student, slotId);
+
+        book(student, slotId).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("You already booked this session"));
+        assertEquals(1, bookedCount(slotId));
+    }
+
+    @Test
+    void book_overlappingTimes_returns409_butBackToBackIsAllowed() throws Exception {
+        Instant start = Instant.now().plus(NEXT_WEEK);
+        createBooking(student, createSlot(mentor, start, "IN_PERSON", 1));
+        long overlapping = createSlot(mentorWithProfile(), start.plus(Duration.ofMinutes(15)), "IN_PERSON", 1);
+        long backToBack = createSlot(mentorWithProfile(), start.plus(Duration.ofMinutes(30)), "IN_PERSON", 1);
+
+        book(student, overlapping).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("You already have a booking at that time"));
+        assertEquals(0, bookedCount(overlapping));
+        book(student, backToBack).andExpect(status().isCreated());
+    }
+
+    @Test
+    void book_aNinthUpcomingSession_returns409_untilOneIsOverOrCancelled() throws Exception {
+        long firstSlot = createSlot(mentor, Duration.ofDays(1), "IN_PERSON", 1);
+        createBooking(student, firstSlot);
+        long lastBooking = 0;
+        for (int day = 2; day <= 8; day++) {
+            lastBooking = createBooking(student, createSlot(mentor, Duration.ofDays(day), "IN_PERSON", 1));
+        }
+        long ninth = createSlot(mentor, Duration.ofDays(9), "IN_PERSON", 1);
+        long tenth = createSlot(mentor, Duration.ofDays(10), "IN_PERSON", 1);
+
+        book(student, ninth).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("You can have at most 8 upcoming bookings"));
+
+        startSlotIn(firstSlot, Duration.ofHours(-2));
+        book(student, ninth).andExpect(status().isCreated());
+        book(student, tenth).andExpect(status().isConflict());
+
+        cancel(student, lastBooking).andExpect(status().isOk());
+        book(student, tenth).andExpect(status().isCreated());
+    }
+
+    @Test
+    void userWithBothRoles_isNotOfferedAndCannotBookTheirOwnSlot() throws Exception {
+        jdbc.update("INSERT INTO user_roles (user_id, role) VALUES (?, 'STUDENT')", mentor.session().userId());
+        doPut("/api/students/profile", mentor.session(), Map.of("firstName", "Mia", "lastName", "Mentor"))
+                .andExpect(status().isCreated());
+        long slotId = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 1);
+
+        String url = "/api/mentors/" + mentor.mentorId() + "/slots";
+        doGet(url, mentor.session()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        doGet(url, student).andExpect(jsonPath("$.length()").value(1));
+        book(mentor.session(), slotId).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.detail").value("You cannot book your own session"));
+        assertEquals(0, bookedCount(slotId));
+    }
+
+    @Test
+    void cancel_freesTheSeatOnceAndHidesContactDetails() throws Exception {
+        long slotId = createSlot(mentor, NEXT_WEEK, "ONLINE", 2);
+        createBooking(studentWithProfile(), slotId);
+        long bookingId = createBooking(student, slotId);
+
+        for (int attempt = 0; attempt < 2; attempt++) {
+            cancel(student, bookingId).andExpect(status().isOk())
+                    .andExpect(jsonPath("$.status").value("CANCELLED"))
+                    .andExpect(jsonPath("$.cancelledAt").isNotEmpty())
+                    .andExpect(jsonPath("$.meetingLink").isEmpty())
+                    .andExpect(jsonPath("$.mentorEmail").isEmpty());
+            assertEquals(1, bookedCount(slotId));
+        }
+        doGet("/api/bookings/mentor", mentor.session()).andExpect(jsonPath("$.length()").value(2));
+        book(student, slotId).andExpect(status().isCreated());
+    }
+
+    @Test
+    void contactDetails_areHiddenOnceTheSessionEnds() throws Exception {
+        long slotId = createSlot(mentor, NEXT_WEEK, "ONLINE", 1);
+        String url = "/api/bookings/" + createBooking(student, slotId);
+
+        startSlotIn(slotId, Duration.ofMinutes(-29));
+        doGet(url, student).andExpect(status().isOk())
+                .andExpect(jsonPath("$.meetingLink").isNotEmpty())
+                .andExpect(jsonPath("$.mentorEmail").isNotEmpty());
+
+        startSlotIn(slotId, Duration.ofMinutes(-31));
+        doGet(url, student).andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value("BOOKED"))
+                .andExpect(jsonPath("$.meetingLink").isEmpty())
+                .andExpect(jsonPath("$.mentorEmail").isEmpty());
+        doGet("/api/bookings/student", student)
+                .andExpect(jsonPath("$[0].meetingLink").isEmpty())
+                .andExpect(jsonPath("$[0].mentorEmail").isEmpty());
+    }
+
+    @Test
+    void cancel_needsTwoHoursInPersonAndOneHourOnline() throws Exception {
+        Map<String, Duration> notice = Map.of("IN_PERSON", Duration.ofHours(2), "ONLINE", Duration.ofHours(1));
+        for (String mode : notice.keySet()) {
+            Duration limit = notice.get(mode);
+            Session someone = studentWithProfile();
+            long slotId = createSlot(mentorWithProfile(), limit.minusMinutes(1), mode, 1);
+            long bookingId = createBooking(someone, slotId);
+
+            cancel(someone, bookingId).andExpect(status().isConflict())
+                    .andExpect(jsonPath("$.detail")
+                            .value("It is too late to cancel this booking. Email your mentor instead"));
+            assertEquals(1, bookedCount(slotId));
+
+            startSlotIn(slotId, limit.plusMinutes(1));
+            cancel(someone, bookingId).andExpect(status().isOk());
+            assertEquals(0, bookedCount(slotId));
+        }
+    }
+
+    @Test
+    void cancel_isOnlyForTheBookingsStudent() throws Exception {
+        long bookingId = createBooking(student, createSlot(mentor, NEXT_WEEK, "IN_PERSON", 1));
+
+        cancel(studentWithProfile(), bookingId).andExpect(status().isNotFound());
+        cancel(mentor.session(), bookingId).andExpect(status().isForbidden());
+        cancel(null, bookingId).andExpect(status().isUnauthorized());
+        cancel(student, 999999).andExpect(status().isNotFound());
+    }
 
     @Test
     void getBooking_isVisibleToItsStudentAndMentorOnly() throws Exception {
-        String url = "/api/bookings/" + book(uniqueFutureSlot());
+        String url = "/api/bookings/" + createBooking(student, createSlot(mentor, NEXT_WEEK, "IN_PERSON", 1));
 
         doGet(url, student).andExpect(status().isOk());
         doGet(url, mentor.session()).andExpect(status().isOk());
-
-        // Regression (IDOR): any logged-in user used to be able to read any booking by its id.
-        // Other users get 404 so the booking's existence is not revealed.
         doGet(url, studentWithProfile()).andExpect(status().isNotFound());
         doGet(url, mentorWithProfile().session()).andExpect(status().isNotFound());
         doGet(url, null).andExpect(status().isUnauthorized());
+        doGet("/api/bookings/999999", student).andExpect(status().isNotFound());
     }
 
     @Test
-    void updateBooking_byAnUnrelatedUser_returns404() throws Exception {
-        String url = "/api/bookings/" + book(uniqueFutureSlot());
-
-        doPut(url, mentorWithProfile().session(), Map.of("status", "ACCEPTED")).andExpect(status().isNotFound());
-        doPut(url, studentWithProfile(), Map.of("status", "CANCELLED")).andExpect(status().isNotFound());
-    }
-
-    @Test
-    void mentor_canAcceptAndRespond() throws Exception {
-        String url = "/api/bookings/" + book(uniqueFutureSlot());
-
-        doPut(url, mentor.session(), Map.of("status", "ACCEPTED", "mentorResp", "See you then"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("ACCEPTED"))
-                .andExpect(jsonPath("$.mentorResp").value("See you then"));
-    }
-
-    @Test
-    void student_canCancelTheirBooking() throws Exception {
-        String url = "/api/bookings/" + book(uniqueFutureSlot());
-
-        doPut(url, student, Map.of("status", "CANCELLED"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELLED"));
-    }
-
-    @Test
-    void student_cannotAcceptOrCompleteTheirOwnBooking() throws Exception {
-        String url = "/api/bookings/" + book(uniqueFutureSlot());
-
-        doPut(url, student, Map.of("status", "ACCEPTED")).andExpect(status().isForbidden());
-        doPut(url, student, Map.of("status", "COMPLETED")).andExpect(status().isForbidden());
-    }
-
-    @Test
-    void student_cannotWriteAMentorResponse() throws Exception {
-        String url = "/api/bookings/" + book(uniqueFutureSlot());
-
-        doPut(url, student, Map.of("status", "CANCELLED", "mentorResp", "forged reply")).andExpect(status().isOk())
-                .andExpect(jsonPath("$.mentorResp").doesNotExist());
-    }
-
-    // ---- lists -------------------------------------------------------------------------------
-
-    @Test
-    void bookingLists_areScopedToTheCallersRole() throws Exception {
-        book(uniqueFutureSlot());
+    void bookingLists_areScopedToTheCallerAndRole() throws Exception {
+        createBooking(student, createSlot(mentor, NEXT_WEEK, "IN_PERSON", 1));
 
         doGet("/api/bookings/student", student).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
-        doGet("/api/bookings/mentor", mentor.session()).andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1));
-        doGet("/api/bookings/mentor/pending", mentor.session()).andExpect(status().isOk());
+        doGet("/api/bookings/mentor", mentor.session()).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        doGet("/api/bookings/student", studentWithProfile()).andExpect(jsonPath("$.length()").value(0));
+        doGet("/api/bookings/mentor", mentorWithProfile().session()).andExpect(jsonPath("$.length()").value(0));
 
         doGet("/api/bookings/student", mentor.session()).andExpect(status().isForbidden());
         doGet("/api/bookings/mentor", student).andExpect(status().isForbidden());
-        doGet("/api/bookings/mentor/pending", student).andExpect(status().isForbidden());
     }
 
     @Test
-    void unknownBooking_returns404() throws Exception {
-        doGet("/api/bookings/999999", student).andExpect(status().isNotFound());
+    void bookableSlots_listOnlyWhatTheStudentCanBook_withoutTheLinkOrEmail() throws Exception {
+        long open = createSlot(mentor, NEXT_WEEK, "ONLINE", 3);
+        createBooking(studentWithProfile(), open);
+        createBooking(student, createSlot(mentor, Duration.ofDays(8), "IN_PERSON", 2));
+        createBooking(studentWithProfile(), createSlot(mentor, Duration.ofDays(9), "IN_PERSON", 1));
+        createSlot(mentor, Duration.ofMinutes(-5), "IN_PERSON", 1);
+        String url = "/api/mentors/" + mentor.mentorId() + "/slots";
+
+        doGet(url, student).andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].slotId").value(open))
+                .andExpect(jsonPath("$[0].seatsLeft").value(2))
+                .andExpect(jsonPath("$[0].cancelUntil").isNotEmpty())
+                .andExpect(jsonPath("$[0].meetingLink").doesNotExist())
+                .andExpect(jsonPath("$[0].mentorEmail").doesNotExist());
+
+        doGet(url, null).andExpect(status().isUnauthorized());
+        doGet(url, mentor.session()).andExpect(status().isForbidden());
+        doGet("/api/mentors/999999/slots", student).andExpect(status().isNotFound());
     }
 }

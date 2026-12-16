@@ -3,6 +3,7 @@ package com.taskmentor.taskmentor.api;
 import com.taskmentor.taskmentor.IntegrationTest;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -90,8 +91,7 @@ class ProfileApiTest extends IntegrationTest {
         String url = "/api/students/" + studentId + "/profile";
 
         Mentor bookedMentor = mentorWithProfile();
-        long taskId = createTask(bookedMentor.session());
-        createBooking(owner, bookedMentor.mentorId(), taskId);
+        createBooking(owner, createSlot(bookedMentor, Duration.ofDays(7), "IN_PERSON", 1));
 
         doGet(url, owner).andExpect(status().isOk());
         doGet(url, bookedMentor.session()).andExpect(status().isOk());

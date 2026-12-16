@@ -8,7 +8,7 @@ Instead of an open-ended "will you be my mentor?", mentors publish a **task menu
 services (for example *Resume Review, 30 min*) and students book exactly the help they need.
 
 > **Status:** work in progress, being prepared for a pilot with a community college career center.
-> Core accounts, profiles, task menus, search, and booking work today; scheduling, notifications, and
+> Core accounts, profiles, task menus, search, availability, and booking work today; notifications and
 > deployment are still to come (see the Roadmap below).
 
 > **About this repository:** TaskMentor began as an idea for a class team project. This repository is a
@@ -25,8 +25,13 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Task menu:** mentors create, edit, and delete tasks with a title, description, duration (15-180 min), and
   category (resume review, mock interview, career advice).
 - **Mentor search:** students search the mentor directory by keyword (the API also filters by industry and expertise).
-- **Booking:** students request a task at a proposed time; the mentor accepts, declines, or completes it, and
-  the student can cancel. Two bookings at the same start time cannot both be accepted.
+- **Availability:** mentors publish weekly hours, in person or online, split into slots with a seat limit.
+- **Booking:** students pick an open slot and are confirmed immediately. Simultaneous requests cannot overfill a slot,
+  and a student cannot hold overlapping bookings or more than 8 upcoming ones.
+- **Cancelling:** students can cancel until 2 hours before an in-person session or 1 hour before an online one, and are
+  warned when a booking is already past that point.
+- **Private contact details:** the mentor's email and meeting link are shown only to students with an active booking,
+  and are hidden once the session ends.
 - **Clear API errors:** consistent status codes and error format (see API conventions below).
 
 ## 🧰 Tech stack
@@ -46,7 +51,8 @@ frontend/             React single-page app
 ## 🗺️ Roadmap
 
 Done:
-- [x] Authentication, profiles, task menus, mentor search, booking requests
+- [x] Authentication, profiles, task menus, mentor search
+- [x] Weekly availability with in-person or online slots, instant booking, and seat limits
 - [x] Secrets kept out of source control; the API refuses to start without a strong JWT secret
 - [x] Correct HTTP status codes, role and ownership checks, and an automated API test suite
 - [x] Versioned database migrations (Flyway) and a one-command local database (Docker Compose)
@@ -54,8 +60,7 @@ Done:
 
 Next:
 - [ ] Peer tutoring: students request tutor status (approved by an admin), pick their subjects and course numbers
-- [ ] Tutor availability: online or in-person blocks with a hall and room, one-on-one or group capacity, and drop-in hours
-- [ ] Instant booking in a single campus timezone, with seat limits and double-booking prevented by the database itself
+- [ ] Moving, shortening, and cancelling published slots, and drop-in hours
 - [ ] Tutored-hours reporting: the tutor logs hours, the student confirms, and an admin settles disputes; tutors and admins can export reports
 - [ ] Email and calendar-invite notifications and reminders
 - [ ] Mentor approval, college-email sign-up, password reset, and rate limiting
@@ -103,6 +108,9 @@ Edit `.env` and set:
 | `JWT_EXPIRATION_MS` | no | Token lifetime in ms (default 24h) |
 | `SHOW_SQL` | no | Log SQL statements (default `false`) |
 | `CAMPUS_TIMEZONE` | no | Timezone for published slots (default `America/Los_Angeles`) |
+| `BOOKING_MAX_UPCOMING` | no | Upcoming bookings one student can hold (default `8`) |
+| `BOOKING_CANCEL_NOTICE_IN_PERSON` | no | Notice needed to cancel an in-person booking (default `2h`) |
+| `BOOKING_CANCEL_NOTICE_ONLINE` | no | Notice needed to cancel an online booking (default `1h`) |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
@@ -149,11 +157,14 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 | `401` | Missing, invalid, or expired token; wrong email or password |
 | `403` | Logged in, but the role or ownership does not allow it (e.g. a student creating a task) |
 | `404` | Not found, or hidden from you (other people's bookings and student profiles) |
-| `409` | Conflicts with current state: duplicate email, time slot already booked, profile not completed yet |
+| `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed yet |
 
 Profiles are saved with `PUT /api/students/profile` and `PUT /api/mentors/profile` (201 the first time,
-200 afterwards). A student may read their own bookings and cancel them; only the booking's mentor can
-accept, decline, or complete it.
+200 afterwards).
+
+Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, book one with `POST /api/bookings`, and
+cancel with `POST /api/bookings/{bookingId}/cancel`. Repeating a cancel is safe: it returns the cancelled booking and
+frees the seat only once.
 
 ## 🗄️ Database migrations
 

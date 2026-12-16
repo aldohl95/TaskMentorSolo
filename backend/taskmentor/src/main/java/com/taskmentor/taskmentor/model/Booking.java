@@ -1,159 +1,95 @@
 package com.taskmentor.taskmentor.model;
 
+import com.taskmentor.taskmentor.enums.BookingStatus;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
 
-import com.taskmentor.taskmentor.enums.Status;
-import jakarta.persistence.*;
-
-import java.time.LocalDateTime;
+import java.time.Instant;
 
 @Entity
 @Table(name = "bookings")
 public class Booking {
 
     @Id
-    @Column(name = "booking_id")
     @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "booking_id")
     private Long bookingId;
 
-    @ManyToOne
-    @JoinColumn(name ="student_id", nullable = false )
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "student_id", nullable = false)
     private StudentProfile student;
 
-    @ManyToOne
-    @JoinColumn(name = "mentor_id", nullable = false)
-    private MentorProfile mentor;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "slot_id", nullable = false)
+    private Slot slot;
 
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "task_id", nullable = false)
+    @JoinColumn(name = "task_id")
     private Task task;
 
-    @Column(name = "proposed_date")
-    private LocalDateTime proposedDate;
-
     @Enumerated(EnumType.STRING)
-    @Column(name = "status", nullable = false)
-    private Status status;
+    @Column(nullable = false)
+    private BookingStatus status;
 
     @Column(name = "student_msg")
     private String studentMsg;
 
-    @Column(name = "mentor_resp")
-    private String mentorResp;
+    @Column(name = "created_at", nullable = false)
+    private Instant createdAt;
 
-    @Column(name = "created_at")
-    private LocalDateTime createdAt;
+    @Column(name = "cancelled_at")
+    private Instant cancelledAt;
 
-    @Column(name = "updated_at")
-    private LocalDateTime updatedAt;
-
-    public Booking(){
-
+    protected Booking() {
     }
 
-    public Booking(Long bookingId, StudentProfile student, MentorProfile mentor, Task task,
-                   LocalDateTime proposedDate, Status status, String studentMsg, String mentorResp,
-                   LocalDateTime createdAt, LocalDateTime updatedAt) {
-        this.bookingId = bookingId;
+    public Booking(StudentProfile student, Slot slot, Task task, String studentMsg, Instant createdAt) {
         this.student = student;
-        this.mentor = mentor;
+        this.slot = slot;
         this.task = task;
-        this.proposedDate = proposedDate;
-        this.status = status;
         this.studentMsg = studentMsg;
-        this.mentorResp = mentorResp;
         this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
+        this.status = BookingStatus.BOOKED;
     }
 
     public Long getBookingId() {
         return bookingId;
     }
 
-    public void setBookingId(Long bookingId) {
-        this.bookingId = bookingId;
-    }
-
     public StudentProfile getStudent() {
         return student;
     }
 
-    public void setStudent(StudentProfile student) {
-        this.student = student;
-    }
-
-    public MentorProfile getMentor() {
-        return mentor;
-    }
-
-    public void setMentor(MentorProfile mentor) {
-        this.mentor = mentor;
+    public Slot getSlot() {
+        return slot;
     }
 
     public Task getTask() {
         return task;
     }
 
-    public void setTask(Task task) {
-        this.task = task;
-    }
-
-    public LocalDateTime getProposedDate() {
-        return proposedDate;
-    }
-
-    public void setProposedDate(LocalDateTime proposedDate) {
-        this.proposedDate = proposedDate;
-    }
-
-    public Status getStatus() {
+    public BookingStatus getStatus() {
         return status;
-    }
-
-    public void setStatus(Status status) {
-        this.status = status;
     }
 
     public String getStudentMsg() {
         return studentMsg;
     }
 
-    public void setStudentMsg(String studentMsg) {
-        this.studentMsg = studentMsg;
-    }
-
-    public String getMentorResp() {
-        return mentorResp;
-    }
-
-    public void setMentorResp(String mentorResp) {
-        this.mentorResp = mentorResp;
-    }
-
-    public LocalDateTime getCreatedAt() {
+    public Instant getCreatedAt() {
         return createdAt;
     }
 
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
+    public Instant getCancelledAt() {
+        return cancelledAt;
     }
-
-    public LocalDateTime getUpdatedAt() {
-        return updatedAt;
-    }
-
-    public void setUpdatedAt(LocalDateTime updatedAt) {
-        this.updatedAt = updatedAt;
-    }
-
-    @PrePersist
-    protected void onCreate() {
-        createdAt = LocalDateTime.now();
-        updatedAt = LocalDateTime.now();
-    }
-
-    @PreUpdate
-    protected void onUpdate() {
-        updatedAt = LocalDateTime.now();
-    }
-
 }
