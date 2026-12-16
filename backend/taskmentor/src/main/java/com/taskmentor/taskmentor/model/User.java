@@ -33,26 +33,8 @@ public class User {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
-    private MentorProfile mentorProfile;
-
-    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
-    private StudentProfile studentProfile;
-
     public User () {
 
-    }
-
-    public User(Long userId, String email, String password, Set<Role> roles, LocalDateTime createdAt,
-                LocalDateTime updatedAt, MentorProfile mentorProfile, StudentProfile studentProfile) {
-        this.userId = userId;
-        this.email = email;
-        this.password = password;
-        this.roles = roles;
-        this.createdAt = createdAt;
-        this.updatedAt = updatedAt;
-        this.mentorProfile = mentorProfile;
-        this.studentProfile = studentProfile;
     }
 
     public Long getUserId() {
@@ -113,22 +95,6 @@ public class User {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
-    }
-
-    public MentorProfile getMentorProfile() {
-        return mentorProfile;
-    }
-
-    public void setMentorProfile(MentorProfile mentorProfile) {
-        this.mentorProfile = mentorProfile;
-    }
-
-    public StudentProfile getStudentProfile() {
-        return studentProfile;
-    }
-
-    public void setStudentProfile(StudentProfile studentProfile) {
-        this.studentProfile = studentProfile;
     }
 
     @PrePersist

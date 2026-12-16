@@ -45,21 +45,13 @@ const getTasksByCategory = async (category) => {
   return response.data;
 };
 
-const getAllTasks = async () => {
-  const response = await axios.get(API_URL, {
-    headers: authHeader()
-  });
-  return response.data;
-};
-
 const taskService = {
   createTask,
   updateTask,
   deleteTask,
   getTask,
   getTasksByMentor,
-  getTasksByCategory,
-  getAllTasks
+  getTasksByCategory
 };
 
 export default taskService;

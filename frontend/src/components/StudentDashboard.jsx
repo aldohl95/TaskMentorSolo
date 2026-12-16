@@ -4,8 +4,10 @@ import mentorService from '../services/mentorService';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
 import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
+import { PROFILE_STATUS, statusAfterLoadError } from '../utils/profileStatus';
 import BookingCard from './BookingCard';
 import BookSessionDialog from './BookSessionDialog';
+import ProfileUnavailable from './ProfileUnavailable';
 
 function StudentDashboard() {
   const [activeTab, setActiveTab] = useState('profile');
@@ -22,6 +24,7 @@ function StudentDashboard() {
   const [searchKeyword, setSearchKeyword] = useState('');
   const [selectedMentor, setSelectedMentor] = useState(null);
   const [loading, setLoading] = useState(false);
+  const [profileStatus, setProfileStatus] = useState(PROFILE_STATUS.LOADING);
   const [message, setMessage] = useState({ type: '', text: '' });
 
   useEffect(() => {
@@ -41,9 +44,15 @@ function StudentDashboard() {
         gradYear: data.gradYear || '',
         interests: data.interests || ''
       });
-    } catch {
-      // Expected for new users: the API returns an error until a profile exists, so keep the empty form.
+      setProfileStatus(PROFILE_STATUS.READY);
+    } catch (error) {
+      setProfileStatus(statusAfterLoadError(error));
     }
+  };
+
+  const retryProfile = () => {
+    setProfileStatus(PROFILE_STATUS.LOADING);
+    loadProfile();
   };
 
   const loadMentors = async () => {
@@ -150,8 +159,12 @@ function StudentDashboard() {
         </div>
       )}
 
+      {activeTab === 'profile' && profileStatus !== PROFILE_STATUS.READY && (
+        <ProfileUnavailable status={profileStatus} onRetry={retryProfile} />
+      )}
+
       {/* Profile Tab */}
-      {activeTab === 'profile' && (
+      {activeTab === 'profile' && profileStatus === PROFILE_STATUS.READY && (
         <div className="bg-white shadow rounded-lg p-6">
           <h2 className="text-2xl font-bold mb-6">Student Profile</h2>
           <form onSubmit={handleProfileSubmit} className="space-y-4">
