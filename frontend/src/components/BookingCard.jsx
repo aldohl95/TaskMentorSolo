@@ -1,5 +1,5 @@
 import { campusDate, campusTimeRange } from '../utils/campusTime';
-import { bookingState } from '../utils/bookings';
+import { bookingState, cancelledByText } from '../utils/bookings';
 
 const STATE_COLORS = {
   Booked: 'bg-green-100 text-green-800',
@@ -7,8 +7,9 @@ const STATE_COLORS = {
   Past: 'bg-blue-100 text-blue-800'
 };
 
-function BookingCard({ booking, person, children }) {
+function BookingCard({ booking, person, viewer, children }) {
   const state = bookingState(booking);
+  const cancelledBy = cancelledByText(booking, viewer);
   return (
     <div className="border border-gray-200 rounded-lg p-4">
       <div className="flex justify-between items-start mb-2">
@@ -35,6 +36,12 @@ function BookingCard({ booking, person, children }) {
             </>
           )}
         </p>
+        {cancelledBy && (
+          <p>
+            <span className="font-semibold">{cancelledBy}</span>
+            {booking.cancelReason && <>: {booking.cancelReason}</>}
+          </p>
+        )}
         {children}
       </div>
     </div>

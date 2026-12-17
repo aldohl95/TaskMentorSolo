@@ -30,7 +30,7 @@ function Field({ label, children }) {
   );
 }
 
-function AvailabilityTab() {
+function AvailabilityTab({ onSessionCancelled }) {
   const [form, setForm] = useState(EMPTY_FORM);
   const [slots, setSlots] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -68,6 +68,20 @@ function AvailabilityTab() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const handleCancelSession = async (slot) => {
+    const reason = window.prompt('Cancel this session? Tell your students why. They will see your reason.', '');
+    if (reason === null) return;
+    setMessage({ type: '', text: '' });
+    try {
+      await availabilityService.cancelSession(slot.slotId, reason.trim());
+      setMessage({ type: 'success', text: 'Session cancelled. Its bookings were cancelled too.' });
+      onSessionCancelled?.();
+    } catch (error) {
+      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to cancel the session') });
+    }
+    await loadSlots();
   };
 
   const inPerson = form.mode === 'IN_PERSON';
@@ -160,7 +174,19 @@ function AvailabilityTab() {
                   <li key={slot.slotId} className="px-4 py-2 flex flex-wrap justify-between gap-x-4 text-sm text-gray-700">
                     <span className="font-medium">{campusTimeRange(slot.startsAt, slot.endsAt)}</span>
                     <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
-                    <span>{slot.bookedCount} of {slot.capacity} booked</span>
+                    {slot.status === 'CANCELLED' ? (
+                      <span className="text-gray-500">Cancelled</span>
+                    ) : (
+                      <span className="flex gap-4">
+                        <span>{slot.bookedCount} of {slot.capacity} booked</span>
+                        <button
+                          onClick={() => handleCancelSession(slot)}
+                          className="text-red-700 underline hover:text-red-800"
+                        >
+                          Cancel session
+                        </button>
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>

@@ -432,7 +432,7 @@ function MentorDashboard() {
         </div>
       )}
 
-      {activeTab === 'availability' && <AvailabilityTab />}
+      {activeTab === 'availability' && <AvailabilityTab onSessionCancelled={loadBookings} />}
 
       {/* Bookings Tab */}
       {activeTab === 'bookings' && (
@@ -443,12 +443,20 @@ function MentorDashboard() {
           ) : (
             <div className="space-y-4">
               {upcomingFirst(bookings).map((booking) => (
-                <BookingCard key={booking.bookingId} booking={booking} person={booking.student}>
+                <BookingCard key={booking.bookingId} booking={booking} person={booking.student} viewer="MENTOR">
                   {booking.student.major && (
                     <p><span className="font-semibold">Major:</span> {booking.student.major}</p>
                   )}
                   {booking.studentMsg && (
                     <p><span className="font-semibold">Message:</span> {booking.studentMsg}</p>
+                  )}
+                  {booking.studentEmail && (
+                    <p>
+                      <span className="font-semibold">Contact:</span>{' '}
+                      <a href={`mailto:${booking.studentEmail}`} className="text-indigo-600 underline">
+                        {booking.studentEmail}
+                      </a>
+                    </p>
                   )}
                 </BookingCard>
               ))}

@@ -17,8 +17,8 @@ const createBooking = async (bookingData) => {
   return response.data;
 };
 
-const cancelBooking = async (bookingId) => {
-  const response = await axios.post(`${API_URL}/bookings/${bookingId}/cancel`, {}, {
+const cancelBooking = async (bookingId, reason) => {
+  const response = await axios.post(`${API_URL}/bookings/${bookingId}/cancel`, reason ? { reason } : {}, {
     headers: authHeader()
   });
   return response.data;

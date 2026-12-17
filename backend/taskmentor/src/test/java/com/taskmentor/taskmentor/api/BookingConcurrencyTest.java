@@ -19,6 +19,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookingConcurrencyTest extends IntegrationTest {
 
@@ -136,6 +137,26 @@ class BookingConcurrencyTest extends IntegrationTest {
                     cancel(first, firstOnA), book(first, slotB), cancel(second, secondOnB), book(second, slotA))));
             assertBookedCount(1, slotA);
             assertBookedCount(1, slotB);
+        }
+    }
+
+    @Test
+    void mentorCancellingWhileStudentsBookAndCancel_neverDeadlocks_andLeavesNoSeatTaken() throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            Session leaving = studentWithProfile();
+            Session joining = studentWithProfile();
+            long slotId = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 3);
+            long leavingBooking = createBooking(leaving, slotId);
+            Callable<Integer> mentorCancels = () -> doPost("/api/availability/slots/" + slotId + "/cancel",
+                    mentor.session(), Map.of("reason", "I am ill")).andReturn().getResponse().getStatus();
+
+            List<Integer> statuses = allAtOnce(List.of(
+                    mentorCancels, cancel(leaving, leavingBooking), book(joining, slotId)));
+
+            assertEquals(List.of(200, 200), statuses.subList(0, 2));
+            assertTrue(List.of(201, 409).contains(statuses.get(2)), "booking got " + statuses.get(2));
+            assertBookedCount(0, slotId);
         }
     }
 }

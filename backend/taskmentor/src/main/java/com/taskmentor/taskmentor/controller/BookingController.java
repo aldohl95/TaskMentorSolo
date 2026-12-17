@@ -1,5 +1,6 @@
 package com.taskmentor.taskmentor.controller;
 
+import com.taskmentor.taskmentor.dto.BookingCancelRequest;
 import com.taskmentor.taskmentor.dto.BookingRequest;
 import com.taskmentor.taskmentor.dto.BookingResponse;
 import com.taskmentor.taskmentor.dto.OpenSlotResponse;
@@ -48,8 +49,10 @@ public class BookingController {
 
     @PostMapping("/bookings/{bookingId}/cancel")
     @PreAuthorize("hasRole('STUDENT')")
-    public BookingResponse cancel(@PathVariable Long bookingId, @AuthenticationPrincipal AuthUser me) {
-        return bookingService.cancel(bookingId, me.userId());
+    public BookingResponse cancel(@PathVariable Long bookingId,
+                                  @Valid @RequestBody(required = false) BookingCancelRequest request,
+                                  @AuthenticationPrincipal AuthUser me) {
+        return bookingService.cancel(bookingId, me.userId(), request == null ? null : request.reason());
     }
 
     @GetMapping("/bookings/{bookingId}")

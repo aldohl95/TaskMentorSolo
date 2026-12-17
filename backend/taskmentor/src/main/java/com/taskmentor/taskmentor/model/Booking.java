@@ -1,6 +1,7 @@
 package com.taskmentor.taskmentor.model;
 
 import com.taskmentor.taskmentor.enums.BookingStatus;
+import com.taskmentor.taskmentor.enums.CancelledBy;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -49,6 +50,13 @@ public class Booking {
     @Column(name = "cancelled_at")
     private Instant cancelledAt;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "cancelled_by")
+    private CancelledBy cancelledBy;
+
+    @Column(name = "cancel_reason")
+    private String cancelReason;
+
     protected Booking() {
     }
 
@@ -91,5 +99,13 @@ public class Booking {
 
     public Instant getCancelledAt() {
         return cancelledAt;
+    }
+
+    public CancelledBy getCancelledBy() {
+        return cancelledBy;
+    }
+
+    public String getCancelReason() {
+        return cancelReason;
     }
 }
