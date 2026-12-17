@@ -5,7 +5,7 @@ import getErrorMessage from '../utils/errorMessage';
 
 function Login() {
   const navigate = useNavigate();
-  const { login } = useAuth();
+  const { login, sessionExpired } = useAuth();
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -47,6 +47,11 @@ function Login() {
           </p>
         </div>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
+          {sessionExpired && !error && (
+            <div role="status" className="bg-yellow-50 border border-yellow-400 text-yellow-900 px-4 py-3 rounded">
+              Your session expired. Please sign in again.
+            </div>
+          )}
           {error && (
             <div className="bg-red-50 border border-red-400 text-red-700 px-4 py-3 rounded relative">
               {error}

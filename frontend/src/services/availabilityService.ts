@@ -1,34 +1,17 @@
-import axios from 'axios';
-import authHeader from '../utils/authHeader';
-import type { AvailabilityRuleRequest, AvailabilityRuleResponse, SlotResponse } from '../types/api.ts';
-
-const API_URL = 'http://localhost:8080/api/availability';
-
-const publish = async (rule: AvailabilityRuleRequest) => {
-  const response = await axios.post<AvailabilityRuleResponse>(API_URL, rule, {
-    headers: authHeader()
-  });
-  return response.data;
-};
-
-const getMyUpcomingSlots = async () => {
-  const response = await axios.get<SlotResponse[]>(`${API_URL}/slots`, {
-    headers: authHeader()
-  });
-  return response.data;
-};
-
-const cancelSession = async (slotId: number, reason: string) => {
-  const response = await axios.post<SlotResponse>(`${API_URL}/slots/${slotId}/cancel`, { reason }, {
-    headers: authHeader()
-  });
-  return response.data;
-};
+import { z } from 'zod';
+import { api } from '../api/client.ts';
+import {
+  AvailabilityRuleResponseSchema,
+  SlotResponseSchema,
+  type AvailabilityRuleRequest,
+  type SlotId
+} from '../api/schemas.ts';
 
 const availabilityService = {
-  publish,
-  getMyUpcomingSlots,
-  cancelSession
+  publish: (rule: AvailabilityRuleRequest) => api.post('/availability', rule, AvailabilityRuleResponseSchema),
+  getMyUpcomingSlots: () => api.get('/availability/slots', z.array(SlotResponseSchema)),
+  cancelSession: (slotId: SlotId, reason: string) =>
+    api.post(`/availability/slots/${slotId}/cancel`, { reason }, SlotResponseSchema)
 };
 
 export default availabilityService;

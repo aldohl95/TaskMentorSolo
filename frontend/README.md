@@ -4,7 +4,7 @@ TypeScript + React 19 + Vite + Tailwind CSS. See the [root README](../README.md)
 
 ```bash
 npm install
-npm run dev     # http://localhost:5173 (expects the API on http://localhost:8080)
+npm run dev     # http://localhost:5173, forwarding /api to the API on http://localhost:8080
 npm run lint    # type check, then ESLint
 npm test
 npm run build

@@ -6,7 +6,7 @@ import getErrorMessage from '../utils/errorMessage';
 import type { Notice } from '../utils/notice';
 import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
 import { PROFILE_STATUS, statusAfterLoadError, type ProfileStatus } from '../utils/profileStatus';
-import type { BookingResponse, MentorProfileResponse, StudentProfileRequest } from '../types/api.ts';
+import type { BookingId, BookingResponse, MentorProfileResponse, StudentProfileRequest } from '../api/schemas.ts';
 import BookingCard from './BookingCard';
 import BookSessionDialog from './BookSessionDialog';
 import ProfileUnavailable from './ProfileUnavailable';
@@ -106,7 +106,7 @@ function StudentDashboard() {
     loadBookings();
   };
 
-  const handleCancelBooking = async (bookingId: number) => {
+  const handleCancelBooking = async (bookingId: BookingId) => {
     const reason = window.prompt('Cancel this booking? You can tell your mentor why (optional).', '');
     if (reason === null) return;
     try {

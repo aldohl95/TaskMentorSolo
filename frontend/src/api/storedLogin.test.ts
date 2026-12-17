@@ -19,7 +19,7 @@ const fakeStorage: Storage = {
 };
 globalThis.localStorage = fakeStorage;
 
-const { default: authService } = await import('./authService.ts');
+const { readLogin } = await import('./session.ts');
 
 const b64url = (obj: object) =>
   btoa(JSON.stringify(obj)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
@@ -31,33 +31,33 @@ beforeEach(() => store.clear());
 test('returns the stored user while the token is valid', () => {
   const user = { token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7 };
   localStorage.setItem('user', JSON.stringify(user));
-  assert.deepEqual(authService.getCurrentUser(), user);
+  assert.deepEqual(readLogin(), user);
 });
 
 // Regression: an expired token used to look "logged in" until an API call failed.
 test('clears and ignores an expired token', () => {
   localStorage.setItem('user', JSON.stringify({ token: fakeToken(nowSeconds() - 60) }));
-  assert.equal(authService.getCurrentUser(), null);
+  assert.equal(readLogin(), null);
   assert.equal(localStorage.getItem('user'), null);
 });
 
 test('clears corrupt storage instead of throwing', () => {
   localStorage.setItem('user', '{not json');
-  assert.equal(authService.getCurrentUser(), null);
+  assert.equal(readLogin(), null);
   assert.equal(localStorage.getItem('user'), null);
 });
 
 test('treats a malformed token as logged out', () => {
   localStorage.setItem('user', JSON.stringify({ token: 'not-a-jwt' }));
-  assert.equal(authService.getCurrentUser(), null);
+  assert.equal(readLogin(), null);
 });
 
 test('treats a stored user without the fields the app needs as logged out', () => {
   localStorage.setItem('user', JSON.stringify({ token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'OWNER' }));
-  assert.equal(authService.getCurrentUser(), null);
+  assert.equal(readLogin(), null);
   assert.equal(localStorage.getItem('user'), null);
 });
 
 test('returns null when nobody is logged in', () => {
-  assert.equal(authService.getCurrentUser(), null);
+  assert.equal(readLogin(), null);
 });

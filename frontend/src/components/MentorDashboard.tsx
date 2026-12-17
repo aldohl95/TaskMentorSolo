@@ -6,7 +6,7 @@ import getErrorMessage from '../utils/errorMessage';
 import type { Notice } from '../utils/notice';
 import { upcomingFirst } from '../utils/bookings';
 import { PROFILE_STATUS, statusAfterLoadError, type ProfileStatus } from '../utils/profileStatus';
-import { isCategory, type BookingResponse, type Category, type MentorProfileRequest, type TaskResponse } from '../types/api.ts';
+import { isCategory, type BookingResponse, type Category, type MentorProfileRequest, type TaskId, type TaskResponse } from '../api/schemas.ts';
 import AvailabilityTab from './AvailabilityTab';
 import BookingCard from './BookingCard';
 import ProfileUnavailable from './ProfileUnavailable';
@@ -120,7 +120,7 @@ function MentorDashboard() {
     }
   };
 
-  const handleDeleteTask = async (taskId: number) => {
+  const handleDeleteTask = async (taskId: TaskId) => {
     if (!window.confirm('Are you sure you want to delete this task?')) return;
     try {
       await taskService.deleteTask(taskId);
