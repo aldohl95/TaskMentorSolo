@@ -20,10 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 
-/**
- * The only way to change seat counts or booking status, so a slot's booked count always matches its active bookings.
- * Rows are locked in the order mentor, student, slot, booking (many slots lowest ID first), or two requests can deadlock.
- */
 @Component
 public class SlotBookings {
 
@@ -31,20 +27,20 @@ public class SlotBookings {
     private final SlotRepository slotRepository;
     private final StudentProfileRepository studentProfileRepository;
     private final TaskRepository taskRepository;
-    private final SeatQueries seatQueries;
+    private final SlotBookingQueries queries;
     private final BookingPolicy policy;
 
     SlotBookings(BookingRepository bookingRepository,
                  SlotRepository slotRepository,
                  StudentProfileRepository studentProfileRepository,
                  TaskRepository taskRepository,
-                 SeatQueries seatQueries,
+                 SlotBookingQueries queries,
                  BookingPolicy policy) {
         this.bookingRepository = bookingRepository;
         this.slotRepository = slotRepository;
         this.studentProfileRepository = studentProfileRepository;
         this.taskRepository = taskRepository;
-        this.seatQueries = seatQueries;
+        this.queries = queries;
         this.policy = policy;
     }
 
@@ -83,14 +79,14 @@ public class SlotBookings {
                 && bookingRepository.existsByBookingIdAndStatus(bookingId, BookingStatus.BOOKED)) {
             throw new ConflictException("It is too late to cancel this booking. Email your mentor instead");
         }
-        if (seatQueries.markCancelled(bookingId, now)) {
-            seatQueries.releaseSeat(slotId);
+        if (queries.markCancelled(bookingId, now)) {
+            queries.releaseSeat(slotId);
         }
         return bookingRepository.findWithDetails(bookingId).orElseThrow(SlotBookings::bookingNotFound);
     }
 
     private Slot takeSeat(Long slotId, Instant now) {
-        boolean seatTaken = seatQueries.takeSeat(slotId, now);
+        boolean seatTaken = queries.takeSeat(slotId, now);
         Slot slot = slotRepository.findById(slotId).orElseThrow(() -> new NotFoundException("Session not found"));
         if (seatTaken) {
             return slot;

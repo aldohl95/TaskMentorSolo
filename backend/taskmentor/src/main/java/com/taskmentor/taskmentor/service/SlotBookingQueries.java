@@ -6,11 +6,11 @@ import org.springframework.stereotype.Repository;
 import java.time.Instant;
 
 @Repository
-class SeatQueries {
+class SlotBookingQueries {
 
     private final EntityManager entityManager;
 
-    SeatQueries(EntityManager entityManager) {
+    SlotBookingQueries(EntityManager entityManager) {
         this.entityManager = entityManager;
     }
 
