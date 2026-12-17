@@ -4,7 +4,6 @@ import com.taskmentor.taskmentor.model.Slot;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -26,13 +25,4 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Slot s WHERE s.slotId = :slotId")
     Optional<Slot> findByIdForUpdate(@Param("slotId") Long slotId);
-
-    @Modifying
-    @Query("UPDATE Slot s SET s.bookedCount = s.bookedCount + 1 WHERE s.slotId = :slotId AND s.startsAt > :now "
-            + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN AND s.bookedCount < s.capacity")
-    int takeSeat(@Param("slotId") Long slotId, @Param("now") Instant now);
-
-    @Modifying
-    @Query("UPDATE Slot s SET s.bookedCount = s.bookedCount - 1 WHERE s.slotId = :slotId")
-    void releaseSeat(@Param("slotId") Long slotId);
 }
