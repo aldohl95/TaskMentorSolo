@@ -40,7 +40,7 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 |---|---|
 | Backend | Java 21, Spring Boot 3.5, Spring Security (JWT with jjwt), Spring Data JPA |
 | Database | PostgreSQL, Flyway migrations |
-| Frontend | React 19, Vite, Tailwind CSS 4, React Router, Axios |
+| Frontend | TypeScript, React 19, Vite, Tailwind CSS 4, React Router, Axios |
 | Testing | JUnit 5, Spring MockMvc, Testcontainers (real PostgreSQL), Node's built-in test runner |
 
 ```
@@ -70,7 +70,7 @@ Next:
 
 ## 💻 How to Run
 
-**Prerequisites:** Java 21+, Node.js 22+, and either a local PostgreSQL 16+ or Docker (Docker is also needed to run the backend tests).
+**Prerequisites:** Java 21+, Node.js 24+, and either a local PostgreSQL 16+ or Docker (Docker is also needed to run the backend tests).
 
 ### 1. Clone the repository
 ```bash
