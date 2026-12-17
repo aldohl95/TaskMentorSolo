@@ -17,9 +17,17 @@ const getMyUpcomingSlots = async () => {
   return response.data;
 };
 
+const cancelSession = async (slotId, reason) => {
+  const response = await axios.post(`${API_URL}/slots/${slotId}/cancel`, { reason }, {
+    headers: authHeader()
+  });
+  return response.data;
+};
+
 const availabilityService = {
   publish,
-  getMyUpcomingSlots
+  getMyUpcomingSlots,
+  cancelSession
 };
 
 export default availabilityService;

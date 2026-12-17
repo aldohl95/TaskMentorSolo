@@ -2,14 +2,21 @@ package com.taskmentor.taskmentor.api;
 
 import com.taskmentor.taskmentor.IntegrationTest;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
+import java.sql.Timestamp;
 import java.time.Duration;
+import java.time.Instant;
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 class ProfileApiTest extends IntegrationTest {
+
+    @Autowired
+    private JdbcTemplate jdbc;
 
     @Test
     void saveStudentProfile_returns201FirstTimeThen200AndUpdatesInPlace() throws Exception {
@@ -100,5 +107,32 @@ class ProfileApiTest extends IntegrationTest {
         doGet(url, studentWithProfile()).andExpect(status().isNotFound());
         doGet(url, mentorWithProfile().session()).andExpect(status().isNotFound());
         doGet(url, null).andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void mentors_keepProfileAccessForPastSessions_butLoseItWhenTheBookingIsCancelled() throws Exception {
+        Session student = studentWithProfile();
+        String url = "/api/students/" + body(doGet("/api/students/profile", student)).get("studentId").asLong()
+                + "/profile";
+
+        Mentor taught = mentorWithProfile();
+        long pastSlot = createSlot(taught, Duration.ofDays(7), "IN_PERSON", 1);
+        createBooking(student, pastSlot);
+        Instant lastWeek = Instant.now().minus(Duration.ofDays(7));
+        jdbc.update("UPDATE slots SET starts_at = ?, ends_at = ? WHERE slot_id = ?",
+                Timestamp.from(lastWeek), Timestamp.from(lastWeek.plus(Duration.ofMinutes(30))), pastSlot);
+        doGet(url, taught.session()).andExpect(status().isOk());
+
+        Mentor droppedByStudent = mentorWithProfile();
+        long dropped = createBooking(student, createSlot(droppedByStudent, Duration.ofDays(8), "IN_PERSON", 1));
+        doPost("/api/bookings/" + dropped + "/cancel", student, Map.of()).andExpect(status().isOk());
+        doGet(url, droppedByStudent.session()).andExpect(status().isNotFound());
+
+        Mentor cancelledSession = mentorWithProfile();
+        long slotId = createSlot(cancelledSession, Duration.ofDays(9), "IN_PERSON", 1);
+        createBooking(student, slotId);
+        doPost("/api/availability/slots/" + slotId + "/cancel", cancelledSession.session(),
+                Map.of("reason", "I am ill")).andExpect(status().isOk());
+        doGet(url, cancelledSession.session()).andExpect(status().isNotFound());
     }
 }

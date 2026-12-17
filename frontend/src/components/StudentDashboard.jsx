@@ -105,9 +105,10 @@ function StudentDashboard() {
   };
 
   const handleCancelBooking = async (bookingId) => {
-    if (!window.confirm('Cancel this booking?')) return;
+    const reason = window.prompt('Cancel this booking? You can tell your mentor why (optional).', '');
+    if (reason === null) return;
     try {
-      await bookingService.cancelBooking(bookingId);
+      await bookingService.cancelBooking(bookingId, reason.trim());
       setMessage({ type: 'success', text: 'Booking cancelled' });
     } catch (error) {
       setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to cancel booking') });
@@ -307,7 +308,7 @@ function StudentDashboard() {
           ) : (
             <div className="space-y-4">
               {upcomingFirst(bookings).map((booking) => (
-                <BookingCard key={booking.bookingId} booking={booking} person={booking.mentor}>
+                <BookingCard key={booking.bookingId} booking={booking} person={booking.mentor} viewer="STUDENT">
                   {booking.studentMsg && (
                     <p><span className="font-semibold">Your message:</span> {booking.studentMsg}</p>
                   )}

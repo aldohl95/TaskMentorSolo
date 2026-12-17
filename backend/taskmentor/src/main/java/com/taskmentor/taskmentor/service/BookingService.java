@@ -63,17 +63,20 @@ public class BookingService {
     }
 
     @Transactional
-    public BookingResponse cancel(Long bookingId, Long userId) {
-        return toResponse(slotBookings.cancel(bookingId, userId, Instant.now()));
+    public BookingResponse cancel(Long bookingId, Long userId, String reason) {
+        return toResponse(slotBookings.cancel(bookingId, userId, reason, Instant.now()));
     }
 
     @Transactional(readOnly = true)
     public BookingResponse getBooking(Long bookingId, Long userId) {
-        return bookingRepository.findWithDetails(bookingId)
-                .filter(booking -> booking.getStudent().getUser().getUserId().equals(userId)
-                        || booking.getSlot().getMentor().getUser().getUserId().equals(userId))
-                .map(this::toResponse)
-                .orElseThrow(BookingService::bookingNotFound);
+        Booking booking = bookingRepository.findWithDetails(bookingId).orElseThrow(BookingService::bookingNotFound);
+        if (booking.getStudent().getUser().getUserId().equals(userId)) {
+            return toResponse(booking);
+        }
+        if (booking.getSlot().getMentor().getUser().getUserId().equals(userId)) {
+            return toMentorView(booking);
+        }
+        throw bookingNotFound();
     }
 
     @Transactional(readOnly = true)
@@ -83,7 +86,7 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<BookingResponse> getBookingsForMentor(Long userId) {
-        return bookingRepository.findForMentor(userId).stream().map(this::toResponse).toList();
+        return bookingRepository.findForMentor(userId).stream().map(this::toMentorView).toList();
     }
 
     private static NotFoundException bookingNotFound() {
@@ -106,13 +109,21 @@ public class BookingService {
                 campusTime(policy.cancelUntil(slot)));
     }
 
+    private BookingResponse toMentorView(Booking booking) {
+        return toResponse(booking, booking.getStatus() == BookingStatus.CANCELLED);
+    }
+
     private BookingResponse toResponse(Booking booking) {
+        return toResponse(booking, false);
+    }
+
+    private BookingResponse toResponse(Booking booking, boolean studentNameOnly) {
         Slot slot = booking.getSlot();
         MentorProfile mentor = slot.getMentor();
         boolean showContact = booking.getStatus() == BookingStatus.BOOKED && Instant.now().isBefore(slot.getEndsAt());
         return new BookingResponse(
                 booking.getBookingId(),
-                toResponse(booking.getStudent()),
+                studentNameOnly ? nameOnly(booking.getStudent()) : toResponse(booking.getStudent()),
                 toResponse(mentor),
                 booking.getTask() == null ? null : toResponse(booking.getTask()),
                 campusTime(slot.getStartsAt()),
@@ -122,11 +133,19 @@ public class BookingService {
                 slot.getRoom(),
                 showContact ? slot.getMeetingLink() : null,
                 showContact ? mentor.getUser().getEmail() : null,
+                showContact ? booking.getStudent().getUser().getEmail() : null,
                 booking.getStatus(),
                 booking.getStudentMsg(),
                 campusTime(policy.cancelUntil(slot)),
                 campusTime(booking.getCreatedAt()),
-                campusTime(booking.getCancelledAt()));
+                campusTime(booking.getCancelledAt()),
+                booking.getCancelledBy(),
+                booking.getCancelReason());
+    }
+
+    private static StudentProfileResponse nameOnly(StudentProfile student) {
+        return new StudentProfileResponse(null, null, student.getFirstName(), student.getLastName(),
+                null, null, null, null);
     }
 
     private static StudentProfileResponse toResponse(StudentProfile student) {

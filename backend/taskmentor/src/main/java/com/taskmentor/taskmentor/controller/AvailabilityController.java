@@ -2,6 +2,7 @@ package com.taskmentor.taskmentor.controller;
 
 import com.taskmentor.taskmentor.dto.AvailabilityRuleRequest;
 import com.taskmentor.taskmentor.dto.AvailabilityRuleResponse;
+import com.taskmentor.taskmentor.dto.SessionCancelRequest;
 import com.taskmentor.taskmentor.dto.SlotResponse;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.AvailabilityService;
@@ -29,6 +30,12 @@ public class AvailabilityController {
     public AvailabilityRuleResponse publish(@Valid @RequestBody AvailabilityRuleRequest request,
                                             @AuthenticationPrincipal AuthUser me) {
         return availabilityService.publish(me.userId(), request);
+    }
+
+    @PostMapping("/slots/{slotId}/cancel")
+    public SlotResponse cancelSession(@PathVariable Long slotId, @Valid @RequestBody SessionCancelRequest request,
+                                      @AuthenticationPrincipal AuthUser me) {
+        return availabilityService.cancelSession(me.userId(), slotId, request);
     }
 
     @GetMapping("/slots")

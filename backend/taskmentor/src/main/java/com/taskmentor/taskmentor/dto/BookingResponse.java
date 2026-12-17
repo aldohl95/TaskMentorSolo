@@ -1,6 +1,7 @@
 package com.taskmentor.taskmentor.dto;
 
 import com.taskmentor.taskmentor.enums.BookingStatus;
+import com.taskmentor.taskmentor.enums.CancelledBy;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 
 import java.time.OffsetDateTime;
@@ -17,9 +18,12 @@ public record BookingResponse(
         String room,
         String meetingLink,
         String mentorEmail,
+        String studentEmail,
         BookingStatus status,
         String studentMsg,
         OffsetDateTime cancelUntil,
         OffsetDateTime createdAt,
-        OffsetDateTime cancelledAt) {
+        OffsetDateTime cancelledAt,
+        CancelledBy cancelledBy,
+        String cancelReason) {
 }

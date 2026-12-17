@@ -2,6 +2,7 @@ package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.AvailabilityRuleRequest;
 import com.taskmentor.taskmentor.dto.AvailabilityRuleResponse;
+import com.taskmentor.taskmentor.dto.SessionCancelRequest;
 import com.taskmentor.taskmentor.dto.SlotResponse;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.exception.BadRequestException;
@@ -31,15 +32,18 @@ public class AvailabilityService {
     private final AvailabilityRuleRepository ruleRepository;
     private final SlotRepository slotRepository;
     private final MentorProfileRepository mentorProfileRepository;
+    private final SlotBookings slotBookings;
     private final ZoneId campusZone;
 
     public AvailabilityService(AvailabilityRuleRepository ruleRepository,
                                SlotRepository slotRepository,
                                MentorProfileRepository mentorProfileRepository,
+                               SlotBookings slotBookings,
                                @Value("${campus.timezone}") ZoneId campusZone) {
         this.ruleRepository = ruleRepository;
         this.slotRepository = slotRepository;
         this.mentorProfileRepository = mentorProfileRepository;
+        this.slotBookings = slotBookings;
         this.campusZone = campusZone;
     }
 
@@ -64,6 +68,11 @@ public class AvailabilityService {
     @Transactional(readOnly = true)
     public List<SlotResponse> getUpcomingSlots(Long userId) {
         return toResponses(slotRepository.findByMentor_User_UserIdAndEndsAtAfterOrderByStartsAt(userId, Instant.now()));
+    }
+
+    @Transactional
+    public SlotResponse cancelSession(Long userId, Long slotId, SessionCancelRequest request) {
+        return toResponse(slotBookings.cancelSessions(userId, List.of(slotId), request.reason(), Instant.now()).get(0));
     }
 
     private List<Slot> saveWithoutOverlap(List<Slot> slots) {

@@ -2,20 +2,21 @@ package com.taskmentor.taskmentor.repository;
 
 import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.model.Booking;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 
-public interface BookingRepository extends JpaRepository<Booking, Long> {
+public interface BookingRepository extends Repository<Booking, Long> {
 
     String WITH_DETAILS = "SELECT b FROM Booking b JOIN FETCH b.student st JOIN FETCH st.user "
             + "JOIN FETCH b.slot s JOIN FETCH s.mentor m JOIN FETCH m.user LEFT JOIN FETCH b.task ";
 
-    boolean existsBySlot_Mentor_User_UserIdAndStudent_StudentId(Long mentorUserId, Long studentId);
+    boolean existsBySlot_Mentor_User_UserIdAndStudent_StudentIdAndStatus(Long mentorUserId, Long studentId,
+                                                                        BookingStatus status);
 
     boolean existsByStudent_StudentIdAndSlot_SlotIdAndStatus(Long studentId, Long slotId, BookingStatus status);
 

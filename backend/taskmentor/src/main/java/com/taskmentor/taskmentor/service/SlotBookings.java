@@ -12,13 +12,17 @@ import com.taskmentor.taskmentor.model.Slot;
 import com.taskmentor.taskmentor.model.StudentProfile;
 import com.taskmentor.taskmentor.model.Task;
 import com.taskmentor.taskmentor.repository.BookingRepository;
+import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
 import com.taskmentor.taskmentor.repository.StudentProfileRepository;
 import com.taskmentor.taskmentor.repository.TaskRepository;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Duration;
 import java.time.Instant;
+import java.util.Collection;
+import java.util.List;
 
 @Component
 public class SlotBookings {
@@ -26,6 +30,7 @@ public class SlotBookings {
     private final BookingRepository bookingRepository;
     private final SlotRepository slotRepository;
     private final StudentProfileRepository studentProfileRepository;
+    private final MentorProfileRepository mentorProfileRepository;
     private final TaskRepository taskRepository;
     private final SlotBookingQueries queries;
     private final BookingPolicy policy;
@@ -33,12 +38,14 @@ public class SlotBookings {
     SlotBookings(BookingRepository bookingRepository,
                  SlotRepository slotRepository,
                  StudentProfileRepository studentProfileRepository,
+                 MentorProfileRepository mentorProfileRepository,
                  TaskRepository taskRepository,
                  SlotBookingQueries queries,
                  BookingPolicy policy) {
         this.bookingRepository = bookingRepository;
         this.slotRepository = slotRepository;
         this.studentProfileRepository = studentProfileRepository;
+        this.mentorProfileRepository = mentorProfileRepository;
         this.taskRepository = taskRepository;
         this.queries = queries;
         this.policy = policy;
@@ -46,8 +53,7 @@ public class SlotBookings {
 
     @Transactional
     public Booking book(Long studentUserId, BookingRequest request, Instant now) {
-        StudentProfile student = studentProfileRepository.findByUserIdForUpdate(studentUserId)
-                .orElseThrow(() -> new ConflictException("Complete your student profile before booking a session"));
+        StudentProfile student = lockStudent(studentUserId);
 
         if (bookingRepository.existsByStudent_StudentIdAndSlot_SlotIdAndStatus(
                 student.getStudentId(), request.slotId(), BookingStatus.BOOKED)) {
@@ -66,23 +72,70 @@ public class SlotBookings {
         }
 
         Task task = findTask(request.taskId(), slot.getMentor());
-        return bookingRepository.save(new Booking(student, slot, task, request.studentMsg(), now));
+        return queries.insert(new Booking(student, slot, task, request.studentMsg(), now));
     }
 
     @Transactional
-    public Booking cancel(Long bookingId, Long studentUserId, Instant now) {
+    public Booking cancel(Long bookingId, Long studentUserId, String reason, Instant now) {
         Long slotId = bookingRepository.findSlotIdForStudent(bookingId, studentUserId)
                 .orElseThrow(SlotBookings::bookingNotFound);
-        Slot slot = slotRepository.findByIdForUpdate(slotId).orElseThrow(SlotBookings::bookingNotFound);
+        Slot slot = lockSlots(List.of(slotId)).get(0);
 
         if (!policy.canCancel(slot, now)
                 && bookingRepository.existsByBookingIdAndStatus(bookingId, BookingStatus.BOOKED)) {
             throw new ConflictException("It is too late to cancel this booking. Email your mentor instead");
         }
-        if (queries.markCancelled(bookingId, now)) {
+        if (queries.markCancelled(bookingId, reason == null || reason.isBlank() ? null : reason, now)) {
             queries.releaseSeat(slotId);
         }
         return bookingRepository.findWithDetails(bookingId).orElseThrow(SlotBookings::bookingNotFound);
+    }
+
+    @Transactional
+    public List<Slot> cancelSessions(Long mentorUserId, Collection<Long> slotIds, String reason, Instant now) {
+        MentorProfile mentor = lockMentor(mentorUserId);
+        List<Slot> slots = lockSlots(slotIds);
+        if (slots.stream().anyMatch(slot -> !slot.getMentor().getMentorId().equals(mentor.getMentorId()))) {
+            throw sessionNotFound();
+        }
+        List<Slot> open = slots.stream().filter(slot -> slot.getStatus() == SlotStatus.OPEN).toList();
+        open.forEach(slot -> requireMentorCanCancel(slot, now));
+        open.forEach(slot -> queries.cancelSession(slot, reason, now));
+        return slots;
+    }
+
+    private MentorProfile lockMentor(Long userId) {
+        return mentorProfileRepository.findByUserIdForUpdate(userId).orElseThrow(SlotBookings::sessionNotFound);
+    }
+
+    private StudentProfile lockStudent(Long userId) {
+        return studentProfileRepository.findByUserIdForUpdate(userId)
+                .orElseThrow(() -> new ConflictException("Complete your student profile before booking a session"));
+    }
+
+    private List<Slot> lockSlots(Collection<Long> slotIds) {
+        return slotIds.stream().sorted()
+                .map(slotId -> slotRepository.findByIdForUpdate(slotId).orElseThrow(SlotBookings::sessionNotFound))
+                .toList();
+    }
+
+    private void requireMentorCanCancel(Slot slot, Instant now) {
+        if (!slot.getStartsAt().isAfter(now)) {
+            throw new ConflictException("This session has already started");
+        }
+        if (!policy.mentorCanCancel(slot, now)) {
+            throw new ConflictException("Sessions can be cancelled up to " + describe(policy.mentorCancelNotice())
+                    + " before they start. Email your students instead");
+        }
+    }
+
+    private static String describe(Duration duration) {
+        long minutes = duration.toMinutes();
+        if (minutes % 60 != 0) {
+            return minutes + (minutes == 1 ? " minute" : " minutes");
+        }
+        long hours = minutes / 60;
+        return hours + (hours == 1 ? " hour" : " hours");
     }
 
     private Slot takeSeat(Long slotId, Instant now) {
@@ -109,6 +162,10 @@ public class SlotBookings {
             throw new BadRequestException("That task is not offered by this mentor");
         }
         return task;
+    }
+
+    private static NotFoundException sessionNotFound() {
+        return new NotFoundException("Session not found");
     }
 
     private static NotFoundException bookingNotFound() {

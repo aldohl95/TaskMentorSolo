@@ -14,6 +14,7 @@ import java.util.Map;
 
 import static org.hamcrest.Matchers.endsWith;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -199,6 +200,30 @@ class BookingApiTest extends IntegrationTest {
     }
 
     @Test
+    void cancel_savesTheStudentAsCanceller_withAnOptionalReason() throws Exception {
+        long withReason = createBooking(student, createSlot(mentor, NEXT_WEEK, "ONLINE", 1));
+        long withoutBody = createBooking(student, createSlot(mentor, Duration.ofDays(8), "ONLINE", 1));
+
+        doPost("/api/bookings/" + withReason + "/cancel", student, Map.of("reason", "Exam moved"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cancelledBy").value("STUDENT"))
+                .andExpect(jsonPath("$.cancelReason").value("Exam moved"));
+        doGet("/api/bookings/" + withReason, mentor.session())
+                .andExpect(jsonPath("$.cancelledBy").value("STUDENT"))
+                .andExpect(jsonPath("$.cancelReason").value("Exam moved"));
+        mockMvc.perform(post("/api/bookings/" + withoutBody + "/cancel")
+                        .header("Authorization", "Bearer " + student.token()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.cancelledBy").value("STUDENT"))
+                .andExpect(jsonPath("$.cancelReason").isEmpty());
+
+        long tooLong = createBooking(student, createSlot(mentor, Duration.ofDays(9), "ONLINE", 1));
+        doPost("/api/bookings/" + tooLong + "/cancel", student, Map.of("reason", "x".repeat(501)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors.reason").exists());
+    }
+
+    @Test
     void contactDetails_areHiddenOnceTheSessionEnds() throws Exception {
         long slotId = createSlot(mentor, NEXT_WEEK, "ONLINE", 1);
         String url = "/api/bookings/" + createBooking(student, slotId);
@@ -216,6 +241,45 @@ class BookingApiTest extends IntegrationTest {
         doGet("/api/bookings/student", student)
                 .andExpect(jsonPath("$[0].meetingLink").isEmpty())
                 .andExpect(jsonPath("$[0].mentorEmail").isEmpty());
+    }
+
+    @Test
+    void mentor_seesTheStudentsEmail_onlyWhileTheBookingIsActiveAndNotOver() throws Exception {
+        long slotId = createSlot(mentor, NEXT_WEEK, "ONLINE", 1);
+        String url = "/api/bookings/" + createBooking(student, slotId);
+        doGet(url, mentor.session()).andExpect(jsonPath("$.studentEmail").value(student.email()));
+        doGet("/api/bookings/mentor", mentor.session())
+                .andExpect(jsonPath("$[0].studentEmail").value(student.email()));
+
+        startSlotIn(slotId, Duration.ofMinutes(-31));
+        doGet(url, mentor.session()).andExpect(jsonPath("$.studentEmail").isEmpty());
+
+        long cancelledSlot = createSlot(mentor, Duration.ofDays(8), "ONLINE", 1);
+        long cancelled = createBooking(student, cancelledSlot);
+        cancel(student, cancelled).andExpect(status().isOk());
+        doGet("/api/bookings/" + cancelled, mentor.session()).andExpect(jsonPath("$.studentEmail").isEmpty());
+    }
+
+    @Test
+    void mentor_seesOnlyTheStudentsName_onACancelledBooking() throws Exception {
+        doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student",
+                "bio", "Loves databases", "major", "Computer Science")).andExpect(status().isOk());
+        long active = createBooking(student, createSlot(mentor, NEXT_WEEK, "ONLINE", 1));
+        long cancelled = createBooking(student, createSlot(mentor, Duration.ofDays(8), "ONLINE", 1));
+        cancel(student, cancelled).andExpect(status().isOk());
+
+        doGet("/api/bookings/" + active, mentor.session())
+                .andExpect(jsonPath("$.student.bio").value("Loves databases"));
+        doGet("/api/bookings/" + cancelled, mentor.session())
+                .andExpect(jsonPath("$.student.firstName").value("Sam"))
+                .andExpect(jsonPath("$.student.lastName").value("Student"))
+                .andExpect(jsonPath("$.student.bio").isEmpty())
+                .andExpect(jsonPath("$.student.major").isEmpty())
+                .andExpect(jsonPath("$.startsAt").isNotEmpty());
+        doGet("/api/bookings/mentor", mentor.session())
+                .andExpect(jsonPath("$[1].student.firstName").value("Sam"))
+                .andExpect(jsonPath("$[1].student.bio").isEmpty());
+        doGet("/api/bookings/" + cancelled, student).andExpect(jsonPath("$.student.bio").value("Loves databases"));
     }
 
     @Test
