@@ -1,9 +1,10 @@
 import axios from 'axios';
+import type { AuthResponse, Role } from '../types/api.ts';
 
 const API_URL = 'http://localhost:8080/api/auth';
 
-const register = async (email, password, role) => {
-  const response = await axios.post(`${API_URL}/register`, {
+const register = async (email: string, password: string, role: Role): Promise<AuthResponse> => {
+  const response = await axios.post<AuthResponse>(`${API_URL}/register`, {
     email,
     password,
     role
@@ -14,8 +15,8 @@ const register = async (email, password, role) => {
   return response.data;
 };
 
-const login = async (email, password) => {
-  const response = await axios.post(`${API_URL}/login`, {
+const login = async (email: string, password: string): Promise<AuthResponse> => {
+  const response = await axios.post<AuthResponse>(`${API_URL}/login`, {
     email,
     password
   });
@@ -29,7 +30,7 @@ const logout = () => {
   localStorage.removeItem('user');
 };
 
-const isTokenExpired = (token) => {
+const isTokenExpired = (token: string) => {
   try {
     const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
     return typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
@@ -39,9 +40,9 @@ const isTokenExpired = (token) => {
 };
 
 // Returns the stored user, or null if storage is empty, corrupt, or the token has expired.
-const getCurrentUser = () => {
+const getCurrentUser = (): AuthResponse | null => {
   try {
-    const user = JSON.parse(localStorage.getItem('user'));
+    const user = JSON.parse(localStorage.getItem('user') ?? 'null') as AuthResponse | null;
     if (!user?.token || isTokenExpired(user.token)) {
       localStorage.removeItem('user');
       return null;

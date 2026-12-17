@@ -49,7 +49,7 @@ jobs:
 
       - uses: actions/setup-node@v7
         with:
-          node-version: 22 # `npm test` uses a glob, which needs Node 21+
+          node-version: 24 # `npm test` runs .ts test files directly, which needs Node 23.6+
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 

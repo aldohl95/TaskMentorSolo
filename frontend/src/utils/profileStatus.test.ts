@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { PROFILE_STATUS, statusAfterLoadError } from './profileStatus.js';
+import { PROFILE_STATUS, statusAfterLoadError } from './profileStatus.ts';
 
 test('a 404 means a new user, so the empty form is ready to fill in', () => {
   assert.equal(statusAfterLoadError({ response: { status: 404 } }), PROFILE_STATUS.READY);

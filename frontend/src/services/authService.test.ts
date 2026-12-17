@@ -2,18 +2,22 @@ import { test, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
 // Minimal in-memory localStorage so the service can run under Node.
-const store = new Map();
+const store = new Map<string, string>();
 globalThis.localStorage = {
-  getItem: (k) => (store.has(k) ? store.get(k) : null),
-  setItem: (k, v) => store.set(k, String(v)),
-  removeItem: (k) => store.delete(k),
-};
+  getItem: (k: string) => store.get(k) ?? null,
+  setItem: (k: string, v: string) => {
+    store.set(k, String(v));
+  },
+  removeItem: (k: string) => {
+    store.delete(k);
+  },
+} as Storage;
 
-const { default: authService } = await import('./authService.js');
+const { default: authService } = await import('./authService.ts');
 
-const b64url = (obj) =>
+const b64url = (obj: object) =>
   btoa(JSON.stringify(obj)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-const fakeToken = (exp) => `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@b.edu', exp })}.signature`;
+const fakeToken = (exp: number) => `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@b.edu', exp })}.signature`;
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 
 beforeEach(() => store.clear());

@@ -1,17 +1,18 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type FormEvent } from 'react';
 import studentService from '../services/studentService';
 import mentorService from '../services/mentorService';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
 import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
-import { PROFILE_STATUS, statusAfterLoadError } from '../utils/profileStatus';
+import { PROFILE_STATUS, statusAfterLoadError, type ProfileStatus } from '../utils/profileStatus';
+import type { BookingResponse, MentorProfileResponse, StudentProfileRequest } from '../types/api.ts';
 import BookingCard from './BookingCard';
 import BookSessionDialog from './BookSessionDialog';
 import ProfileUnavailable from './ProfileUnavailable';
 
 function StudentDashboard() {
   const [activeTab, setActiveTab] = useState('profile');
-  const [profileForm, setProfileForm] = useState({
+  const [profileForm, setProfileForm] = useState<StudentProfileRequest>({
     firstName: '',
     lastName: '',
     bio: '',
@@ -19,12 +20,12 @@ function StudentDashboard() {
     gradYear: '',
     interests: ''
   });
-  const [mentors, setMentors] = useState([]);
-  const [bookings, setBookings] = useState([]);
+  const [mentors, setMentors] = useState<MentorProfileResponse[]>([]);
+  const [bookings, setBookings] = useState<BookingResponse[]>([]);
   const [searchKeyword, setSearchKeyword] = useState('');
-  const [selectedMentor, setSelectedMentor] = useState(null);
+  const [selectedMentor, setSelectedMentor] = useState<MentorProfileResponse | null>(null);
   const [loading, setLoading] = useState(false);
-  const [profileStatus, setProfileStatus] = useState(PROFILE_STATUS.LOADING);
+  const [profileStatus, setProfileStatus] = useState<ProfileStatus>(PROFILE_STATUS.LOADING);
   const [message, setMessage] = useState({ type: '', text: '' });
 
   useEffect(() => {
@@ -73,7 +74,7 @@ function StudentDashboard() {
     }
   };
 
-  const handleProfileSubmit = async (e) => {
+  const handleProfileSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
     setMessage({ type: '', text: '' });
@@ -104,7 +105,7 @@ function StudentDashboard() {
     loadBookings();
   };
 
-  const handleCancelBooking = async (bookingId) => {
+  const handleCancelBooking = async (bookingId: number) => {
     const reason = window.prompt('Cancel this booking? You can tell your mentor why (optional).', '');
     if (reason === null) return;
     try {
@@ -194,7 +195,7 @@ function StudentDashboard() {
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
               <textarea
-                rows="3"
+                rows={3}
                 value={profileForm.bio}
                 onChange={(e) => setProfileForm({ ...profileForm, bio: e.target.value })}
                 className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"

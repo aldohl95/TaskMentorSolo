@@ -1,15 +1,22 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
 import { canStillCancel } from '../utils/bookings';
+import type { MentorProfileResponse, OpenSlotResponse } from '../types/api.ts';
 
 const INPUT_CLASS =
   'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500';
 
-function BookSessionDialog({ mentor, onClose, onBooked }) {
-  const [slots, setSlots] = useState(null);
-  const [selected, setSelected] = useState(null);
+interface BookSessionDialogProps {
+  mentor: MentorProfileResponse;
+  onClose: () => void;
+  onBooked: () => void;
+}
+
+function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps) {
+  const [slots, setSlots] = useState<OpenSlotResponse[] | null>(null);
+  const [selected, setSelected] = useState<OpenSlotResponse | null>(null);
   const [taskId, setTaskId] = useState('');
   const [studentMsg, setStudentMsg] = useState('');
   const [saving, setSaving] = useState(false);
@@ -26,8 +33,9 @@ function BookSessionDialog({ mentor, onClose, onBooked }) {
     };
   }, [mentor.mentorId, failedAttempts]);
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    if (!selected) return;
     setSaving(true);
     setError('');
     try {
@@ -87,7 +95,7 @@ function BookSessionDialog({ mentor, onClose, onBooked }) {
             </div>
           </fieldset>
 
-          {mentor.tasks?.length > 0 && (
+          {mentor.tasks && mentor.tasks.length > 0 && (
             <label className="block text-sm font-medium text-gray-700">
               <span className="block mb-1">Task (optional)</span>
               <select value={taskId} onChange={(e) => setTaskId(e.target.value)} className={INPUT_CLASS}>
@@ -102,8 +110,8 @@ function BookSessionDialog({ mentor, onClose, onBooked }) {
           <label className="block text-sm font-medium text-gray-700">
             <span className="block mb-1">Message (optional)</span>
             <textarea
-              rows="3"
-              maxLength="1000"
+              rows={3}
+              maxLength={1000}
               value={studentMsg}
               onChange={(e) => setStudentMsg(e.target.value)}
               placeholder="Tell the mentor what you need help with..."

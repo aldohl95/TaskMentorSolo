@@ -5,6 +5,7 @@ import MentorDashboard from '../components/MentorDashboard';
 function Dashboard() {
   // ProtectedRoute guarantees a user here; logging out re-renders the route and redirects.
   const { user, logout } = useAuth();
+  if (!user) return null;
 
   return (
     <div className="min-h-screen bg-gray-50">

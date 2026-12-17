@@ -1,6 +1,6 @@
-import { PROFILE_STATUS } from '../utils/profileStatus';
+import { PROFILE_STATUS, type ProfileStatus } from '../utils/profileStatus';
 
-function ProfileUnavailable({ status, onRetry }) {
+function ProfileUnavailable({ status, onRetry }: { status: ProfileStatus; onRetry: () => void }) {
   return (
     <div className="bg-white shadow rounded-lg p-6">
       {status === PROFILE_STATUS.LOADING ? (

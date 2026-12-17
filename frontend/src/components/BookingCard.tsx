@@ -1,13 +1,22 @@
 import { campusDate, campusTimeRange } from '../utils/campusTime';
-import { bookingState, cancelledByText } from '../utils/bookings';
+import type { ReactNode } from 'react';
+import { bookingState, cancelledByText, type BookingState, type Viewer } from '../utils/bookings';
+import type { BookingResponse } from '../types/api.ts';
 
-const STATE_COLORS = {
+const STATE_COLORS: Record<BookingState, string> = {
   Booked: 'bg-green-100 text-green-800',
   Cancelled: 'bg-gray-200 text-gray-600',
   Past: 'bg-blue-100 text-blue-800'
 };
 
-function BookingCard({ booking, person, viewer, children }) {
+interface BookingCardProps {
+  booking: BookingResponse;
+  person: { firstName: string; lastName: string };
+  viewer: Viewer;
+  children?: ReactNode;
+}
+
+function BookingCard({ booking, person, viewer, children }: BookingCardProps) {
   const state = bookingState(booking);
   const cancelledBy = cancelledByText(booking, viewer);
   return (

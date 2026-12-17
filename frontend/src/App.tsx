@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 import Register from './pages/Register';
 import Login from './pages/Login';
@@ -6,7 +7,7 @@ import AuthProvider from './auth/AuthProvider';
 import ProtectedRoute from './auth/ProtectedRoute';
 import useAuth from './auth/useAuth';
 
-function PublicOnly({ children }) {
+function PublicOnly({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   return user ? <Navigate to="/dashboard" replace /> : children;
 }

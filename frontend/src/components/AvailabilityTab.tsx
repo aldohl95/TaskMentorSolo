@@ -1,13 +1,28 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import availabilityService from '../services/availabilityService';
 import getErrorMessage from '../utils/errorMessage';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
+import type { DayOfWeek, MeetingMode, SlotResponse } from '../types/api.ts';
 
-const DAYS = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
+const DAYS: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const INPUT_CLASS =
   'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500';
 
-const EMPTY_FORM = {
+interface RuleForm {
+  dayOfWeek: DayOfWeek;
+  startTime: string;
+  endTime: string;
+  startDate: string;
+  endDate: string;
+  slotMinutes: string;
+  capacity: string;
+  mode: MeetingMode;
+  building: string;
+  room: string;
+  meetingLink: string;
+}
+
+const EMPTY_FORM: RuleForm = {
   dayOfWeek: 'MONDAY',
   startTime: '',
   endTime: '',
@@ -21,7 +36,7 @@ const EMPTY_FORM = {
   meetingLink: ''
 };
 
-function Field({ label, children }) {
+function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block text-sm font-medium text-gray-700">
       <span className="block mb-1">{label}</span>
@@ -30,9 +45,9 @@ function Field({ label, children }) {
   );
 }
 
-function AvailabilityTab({ onSessionCancelled }) {
-  const [form, setForm] = useState(EMPTY_FORM);
-  const [slots, setSlots] = useState(null);
+function AvailabilityTab({ onSessionCancelled }: { onSessionCancelled?: () => void }) {
+  const [form, setForm] = useState<RuleForm>(EMPTY_FORM);
+  const [slots, setSlots] = useState<SlotResponse[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState({ type: '', text: '' });
 
@@ -48,9 +63,10 @@ function AvailabilityTab({ onSessionCancelled }) {
     loadSlots();
   }, []);
 
-  const update = (e) => setForm({ ...form, [e.target.name]: e.target.value });
+  const update = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+    setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = async (e) => {
+  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
     setMessage({ type: '', text: '' });
@@ -70,7 +86,7 @@ function AvailabilityTab({ onSessionCancelled }) {
     }
   };
 
-  const handleCancelSession = async (slot) => {
+  const handleCancelSession = async (slot: SlotResponse) => {
     const reason = window.prompt('Cancel this session? Tell your students why. They will see your reason.', '');
     if (reason === null) return;
     setMessage({ type: '', text: '' });
@@ -124,10 +140,10 @@ function AvailabilityTab({ onSessionCancelled }) {
               <input type="date" name="endDate" required min={form.startDate} value={form.endDate} onChange={update} className={INPUT_CLASS} />
             </Field>
             <Field label="Slot length (minutes) *">
-              <input type="number" name="slotMinutes" required min="15" max="180" value={form.slotMinutes} onChange={update} className={INPUT_CLASS} />
+              <input type="number" name="slotMinutes" required min={15} max={180} value={form.slotMinutes} onChange={update} className={INPUT_CLASS} />
             </Field>
             <Field label="Students per slot *">
-              <input type="number" name="capacity" required min="1" max="50" value={form.capacity} onChange={update} className={INPUT_CLASS} />
+              <input type="number" name="capacity" required min={1} max={50} value={form.capacity} onChange={update} className={INPUT_CLASS} />
             </Field>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -140,15 +156,15 @@ function AvailabilityTab({ onSessionCancelled }) {
             {inPerson ? (
               <>
                 <Field label="Hall *">
-                  <input name="building" required maxLength="100" value={form.building} onChange={update} className={INPUT_CLASS} />
+                  <input name="building" required maxLength={100} value={form.building} onChange={update} className={INPUT_CLASS} />
                 </Field>
                 <Field label="Room *">
-                  <input name="room" required maxLength="50" value={form.room} onChange={update} className={INPUT_CLASS} />
+                  <input name="room" required maxLength={50} value={form.room} onChange={update} className={INPUT_CLASS} />
                 </Field>
               </>
             ) : (
               <Field label="Meeting link *">
-                <input type="url" name="meetingLink" required maxLength="500" value={form.meetingLink} onChange={update} className={INPUT_CLASS} />
+                <input type="url" name="meetingLink" required maxLength={500} value={form.meetingLink} onChange={update} className={INPUT_CLASS} />
               </Field>
             )}
           </div>

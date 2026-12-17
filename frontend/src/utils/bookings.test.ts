@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bookingState, canStillCancel, cancelledByText, upcomingFirst } from './bookings.js';
+import { bookingState, canStillCancel, cancelledByText, upcomingFirst } from './bookings.ts';
 
 const NOON = Date.parse('2027-01-12T12:00:00-08:00');
 
@@ -24,8 +24,8 @@ test('lists upcoming bookings soonest first, then past ones most recent first', 
 });
 
 test('says who cancelled, from the viewer\'s side', () => {
-  const byStudent = { status: 'CANCELLED', cancelledBy: 'STUDENT' };
-  const byMentor = { status: 'CANCELLED', cancelledBy: 'MENTOR' };
+  const byStudent = { status: 'CANCELLED', cancelledBy: 'STUDENT' } as const;
+  const byMentor = { status: 'CANCELLED', cancelledBy: 'MENTOR' } as const;
   assert.equal(cancelledByText(byStudent, 'STUDENT'), 'Cancelled by you');
   assert.equal(cancelledByText(byMentor, 'STUDENT'), 'Cancelled by your mentor');
   assert.equal(cancelledByText(byStudent, 'MENTOR'), 'Cancelled by the student');

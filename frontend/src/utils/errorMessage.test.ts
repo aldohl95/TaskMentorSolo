@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import getErrorMessage from './errorMessage.js';
+import getErrorMessage from './errorMessage.ts';
 
-const httpError = (data) => ({ response: { data } });
+const httpError = (data: unknown) => ({ response: { data } });
 
 test('returns plain string bodies as-is', () => {
   assert.equal(getErrorMessage(httpError('Email already registered')), 'Email already registered');

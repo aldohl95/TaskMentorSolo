@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import process from 'node:process';
-import { campusDate, campusTimeRange, groupByCampusDate } from './campusTime.js';
+import { campusDate, campusTimeRange, groupByCampusDate } from './campusTime.ts';
 
 test('shows the campus clock time whatever timezone the browser is in', () => {
   const original = process.env.TZ;
