@@ -3,7 +3,6 @@ package com.taskmentor.taskmentor.repository;
 import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.model.Booking;
 import org.springframework.data.jpa.repository.JpaRepository;
-import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -44,10 +43,4 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     boolean overlapsExisting(@Param("studentId") Long studentId,
                              @Param("startsAt") Instant startsAt,
                              @Param("endsAt") Instant endsAt);
-
-    @Modifying
-    @Query("UPDATE Booking b SET b.status = com.taskmentor.taskmentor.enums.BookingStatus.CANCELLED, "
-            + "b.cancelledAt = :now WHERE b.bookingId = :bookingId "
-            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
-    int markCancelled(@Param("bookingId") Long bookingId, @Param("now") Instant now);
 }
