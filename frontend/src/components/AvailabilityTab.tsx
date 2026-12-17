@@ -3,7 +3,7 @@ import availabilityService from '../services/availabilityService';
 import getErrorMessage from '../utils/errorMessage';
 import type { Notice } from '../utils/notice';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
-import type { DayOfWeek, MeetingMode, SlotResponse } from '../types/api.ts';
+import type { DayOfWeek, MeetingMode, SlotResponse } from '../api/schemas.ts';
 
 const DAYS: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const INPUT_CLASS =

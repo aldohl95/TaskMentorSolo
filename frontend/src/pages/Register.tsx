@@ -2,7 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
 import getErrorMessage from '../utils/errorMessage';
-import type { Role } from '../types/api.ts';
+import type { Role } from '../api/schemas.ts';
 
 function Register() {
   const navigate = useNavigate();

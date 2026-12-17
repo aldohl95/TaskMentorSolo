@@ -3,7 +3,7 @@ import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
 import { canStillCancel } from '../utils/bookings';
-import type { MentorProfileResponse, OpenSlotResponse } from '../types/api.ts';
+import type { MentorProfileResponse, OpenSlotResponse } from '../api/schemas.ts';
 
 const INPUT_CLASS =
   'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500';
@@ -52,7 +52,7 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
     try {
       await bookingService.createBooking({
         slotId: selected.slotId,
-        taskId: taskId ? Number(taskId) : null,
+        taskId: mentor.tasks?.find((task) => String(task.taskId) === taskId)?.taskId ?? null,
         studentMsg: studentMsg.trim() || null
       });
       onBooked();

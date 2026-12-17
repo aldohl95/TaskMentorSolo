@@ -1,4 +1,4 @@
-import type { BookingResponse, CancelledBy } from '../types/api.ts';
+import type { BookingResponse, CancelledBy } from '../api/schemas.ts';
 
 export type BookingState = 'Booked' | 'Cancelled' | 'Past';
 export type Viewer = 'STUDENT' | 'MENTOR';

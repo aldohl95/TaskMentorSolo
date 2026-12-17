@@ -1,0 +1,192 @@
+import { z } from 'zod';
+
+const id = <Brand extends string>() => z.number().int().brand<Brand>();
+
+export const UserIdSchema = id<'UserId'>();
+export const StudentIdSchema = id<'StudentId'>();
+export const MentorIdSchema = id<'MentorId'>();
+export const TaskIdSchema = id<'TaskId'>();
+export const SlotIdSchema = id<'SlotId'>();
+export const BookingIdSchema = id<'BookingId'>();
+export const RuleIdSchema = id<'RuleId'>();
+
+export type UserId = z.infer<typeof UserIdSchema>;
+export type StudentId = z.infer<typeof StudentIdSchema>;
+export type MentorId = z.infer<typeof MentorIdSchema>;
+export type TaskId = z.infer<typeof TaskIdSchema>;
+export type SlotId = z.infer<typeof SlotIdSchema>;
+export type BookingId = z.infer<typeof BookingIdSchema>;
+
+export const RoleSchema = z.enum(['STUDENT', 'MENTOR', 'ADMIN']);
+export const CategorySchema = z.enum(['RESUME_REVIEW', 'MOCK_INTERVIEW', 'CAREER_ADVICE']);
+export const MeetingModeSchema = z.enum(['ONLINE', 'IN_PERSON']);
+export const SlotStatusSchema = z.enum(['OPEN', 'CANCELLED']);
+export const BookingStatusSchema = z.enum(['BOOKED', 'CANCELLED']);
+export const CancelledBySchema = z.enum(['STUDENT', 'MENTOR']);
+export const DayOfWeekSchema = z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
+
+export type Role = z.infer<typeof RoleSchema>;
+export type Category = z.infer<typeof CategorySchema>;
+export type MeetingMode = z.infer<typeof MeetingModeSchema>;
+export type BookingStatus = z.infer<typeof BookingStatusSchema>;
+export type CancelledBy = z.infer<typeof CancelledBySchema>;
+export type DayOfWeek = z.infer<typeof DayOfWeekSchema>;
+
+export const isCategory = (value: unknown): value is Category => CategorySchema.safeParse(value).success;
+
+export const AuthResponseSchema = z.object({
+  token: z.string().min(1),
+  email: z.string(),
+  role: RoleSchema,
+  roles: z.array(RoleSchema),
+  userId: UserIdSchema
+});
+
+export const TaskResponseSchema = z.object({
+  taskId: TaskIdSchema,
+  title: z.string(),
+  description: z.string(),
+  duration: z.number(),
+  category: CategorySchema,
+  mentorId: MentorIdSchema
+});
+
+export const MentorProfileResponseSchema = z.object({
+  mentorId: MentorIdSchema,
+  userId: UserIdSchema,
+  firstName: z.string(),
+  lastName: z.string(),
+  bio: z.string().nullable(),
+  roleTitle: z.string(),
+  company: z.string(),
+  yrsExp: z.string().nullable(),
+  industries: z.string().nullable(),
+  expertise: z.string().nullable(),
+  photoUrl: z.string().nullable(),
+  tasks: z.array(TaskResponseSchema).nullable()
+});
+
+export const StudentProfileResponseSchema = z.object({
+  studentId: StudentIdSchema.nullable(),
+  userId: UserIdSchema.nullable(),
+  firstName: z.string(),
+  lastName: z.string(),
+  bio: z.string().nullable(),
+  major: z.string().nullable(),
+  gradYear: z.number().nullable(),
+  interests: z.string().nullable()
+});
+
+export const SlotResponseSchema = z.object({
+  slotId: SlotIdSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  capacity: z.number(),
+  bookedCount: z.number(),
+  status: SlotStatusSchema,
+  mode: MeetingModeSchema,
+  building: z.string().nullable(),
+  room: z.string().nullable(),
+  meetingLink: z.string().nullable()
+});
+
+export const OpenSlotResponseSchema = z.object({
+  slotId: SlotIdSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  seatsLeft: z.number(),
+  mode: MeetingModeSchema,
+  building: z.string().nullable(),
+  room: z.string().nullable(),
+  cancelUntil: z.string()
+});
+
+export const AvailabilityRuleResponseSchema = z.object({
+  ruleId: RuleIdSchema,
+  slots: z.array(SlotResponseSchema)
+});
+
+export const BookingResponseSchema = z.object({
+  bookingId: BookingIdSchema,
+  student: StudentProfileResponseSchema,
+  mentor: MentorProfileResponseSchema,
+  task: TaskResponseSchema.nullable(),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  mode: MeetingModeSchema,
+  building: z.string().nullable(),
+  room: z.string().nullable(),
+  meetingLink: z.string().nullable(),
+  mentorEmail: z.string().nullable(),
+  studentEmail: z.string().nullable(),
+  status: BookingStatusSchema,
+  studentMsg: z.string().nullable(),
+  cancelUntil: z.string(),
+  createdAt: z.string(),
+  cancelledAt: z.string().nullable(),
+  cancelledBy: CancelledBySchema.nullable(),
+  cancelReason: z.string().nullable()
+});
+
+export type AuthResponse = z.infer<typeof AuthResponseSchema>;
+export type TaskResponse = z.infer<typeof TaskResponseSchema>;
+export type MentorProfileResponse = z.infer<typeof MentorProfileResponseSchema>;
+export type StudentProfileResponse = z.infer<typeof StudentProfileResponseSchema>;
+export type SlotResponse = z.infer<typeof SlotResponseSchema>;
+export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;
+export type AvailabilityRuleResponse = z.infer<typeof AvailabilityRuleResponseSchema>;
+export type BookingResponse = z.infer<typeof BookingResponseSchema>;
+
+export interface TaskRequest {
+  title: string;
+  description: string;
+  duration: number;
+  category: Category;
+}
+
+export interface MentorProfileRequest {
+  firstName: string;
+  lastName: string;
+  bio: string;
+  roleTitle: string;
+  company: string;
+  yrsExp: string;
+  industries: string;
+  expertise: string;
+  photoUrl: string;
+}
+
+export interface StudentProfileRequest {
+  firstName: string;
+  lastName: string;
+  bio: string;
+  major: string;
+  gradYear: number | string;
+  interests: string;
+}
+
+export interface AvailabilityRuleRequest {
+  dayOfWeek: DayOfWeek;
+  startTime: string;
+  endTime: string;
+  startDate: string;
+  endDate: string;
+  slotMinutes: number;
+  capacity: number;
+  mode: MeetingMode;
+  building: string;
+  room: string;
+  meetingLink: string;
+}
+
+export interface BookingRequest {
+  slotId: SlotId;
+  taskId: TaskId | null;
+  studentMsg: string | null;
+}
+
+export interface MentorSearchParams {
+  keyword?: string;
+  industry?: string;
+  expertise?: string;
+}

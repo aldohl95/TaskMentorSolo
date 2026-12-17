@@ -111,6 +111,8 @@ Edit `.env` and set:
 | `BOOKING_MAX_UPCOMING` | no | Upcoming bookings one student can hold (default `8`) |
 | `BOOKING_CANCEL_NOTICE_IN_PERSON` | no | Notice needed to cancel an in-person booking (default `2h`) |
 | `BOOKING_CANCEL_NOTICE_ONLINE` | no | Notice needed to cancel an online booking (default `1h`) |
+| `BOOKING_MENTOR_CANCEL_NOTICE` | no | Notice a mentor needs to cancel a session (default `1h`) |
+| `ALLOWED_ORIGINS` | no | Comma-separated sites a browser may call the API from (default `http://localhost:5173,http://localhost:3000`). Not needed when the site and API share an address |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
@@ -124,6 +126,9 @@ cd frontend
 npm install
 npm run dev                 # http://localhost:5173
 ```
+
+The frontend calls the API at `/api` on its own address. In development, Vite forwards `/api` to `http://localhost:8080`.
+When deployed, whatever serves the site must route `/api` to the backend.
 
 ### 4. Checks
 ```bash

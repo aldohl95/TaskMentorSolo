@@ -1,7 +1,7 @@
 import { campusDate, campusTimeRange } from '../utils/campusTime';
 import type { ReactNode } from 'react';
 import { bookingState, cancelledByText, type BookingState, type Viewer } from '../utils/bookings';
-import type { BookingResponse } from '../types/api.ts';
+import type { BookingResponse } from '../api/schemas.ts';
 
 const STATE_COLORS: Record<BookingState, string> = {
   Booked: 'bg-green-100 text-green-800',
