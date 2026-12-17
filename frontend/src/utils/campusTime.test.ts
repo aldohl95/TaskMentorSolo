@@ -10,7 +10,7 @@ test('shows the campus clock time whatever timezone the browser is in', () => {
       process.env.TZ = zone;
       assert.equal(campusDate('2027-01-12T14:00:00-08:00'), 'Tuesday, Jan 12, 2027');
       assert.equal(
-        campusTimeRange('2027-01-12T14:00:00-08:00', '2027-01-12T14:30:00-08:00').replace(/\s/g, ' '),
+        campusTimeRange({ startsAt: '2027-01-12T14:00:00-08:00', endsAt: '2027-01-12T14:30:00-08:00' }).replace(/\s/g, ' '),
         '2:00 PM to 2:30 PM'
       );
     }

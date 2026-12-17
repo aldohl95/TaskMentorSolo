@@ -3,6 +3,7 @@ import studentService from '../services/studentService';
 import mentorService from '../services/mentorService';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
+import type { Notice } from '../utils/notice';
 import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
 import { PROFILE_STATUS, statusAfterLoadError, type ProfileStatus } from '../utils/profileStatus';
 import type { BookingResponse, MentorProfileResponse, StudentProfileRequest } from '../types/api.ts';
@@ -26,7 +27,7 @@ function StudentDashboard() {
   const [selectedMentor, setSelectedMentor] = useState<MentorProfileResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>(PROFILE_STATUS.LOADING);
-  const [message, setMessage] = useState({ type: '', text: '' });
+  const [message, setMessage] = useState<Notice>(null);
 
   useEffect(() => {
     loadProfile();
@@ -77,13 +78,13 @@ function StudentDashboard() {
   const handleProfileSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    setMessage({ type: '', text: '' });
+    setMessage(null);
     try {
       await studentService.createOrUpdateProfile(profileForm);
-      setMessage({ type: 'success', text: 'Profile updated successfully!' });
+      setMessage({ kind: 'success', text: 'Profile updated successfully!' });
       loadProfile();
     } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to update profile') });
+      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to update profile') });
     } finally {
       setLoading(false);
     }
@@ -100,7 +101,7 @@ function StudentDashboard() {
 
   const handleBooked = () => {
     setSelectedMentor(null);
-    setMessage({ type: 'success', text: 'Session booked!' });
+    setMessage({ kind: 'success', text: 'Session booked!' });
     setActiveTab('bookings');
     loadBookings();
   };
@@ -110,9 +111,9 @@ function StudentDashboard() {
     if (reason === null) return;
     try {
       await bookingService.cancelBooking(bookingId, reason.trim());
-      setMessage({ type: 'success', text: 'Booking cancelled' });
+      setMessage({ kind: 'success', text: 'Booking cancelled' });
     } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to cancel booking') });
+      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to cancel booking') });
     }
     loadBookings();
   };
@@ -155,8 +156,8 @@ function StudentDashboard() {
         </nav>
       </div>
 
-      {message.text && (
-        <div className={`mb-4 p-4 rounded ${message.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+      {message && (
+        <div className={`mb-4 p-4 rounded ${message.kind === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
           {message.text}
         </div>
       )}

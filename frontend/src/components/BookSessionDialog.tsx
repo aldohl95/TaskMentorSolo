@@ -8,6 +8,11 @@ import type { MentorProfileResponse, OpenSlotResponse } from '../types/api.ts';
 const INPUT_CLASS =
   'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500';
 
+type OpenTimes =
+  | { kind: 'loading' }
+  | { kind: 'failed' }
+  | { kind: 'ready'; slots: OpenSlotResponse[] };
+
 interface BookSessionDialogProps {
   mentor: MentorProfileResponse;
   onClose: () => void;
@@ -15,7 +20,7 @@ interface BookSessionDialogProps {
 }
 
 function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps) {
-  const [slots, setSlots] = useState<OpenSlotResponse[] | null>(null);
+  const [openTimes, setOpenTimes] = useState<OpenTimes>({ kind: 'loading' });
   const [selected, setSelected] = useState<OpenSlotResponse | null>(null);
   const [taskId, setTaskId] = useState('');
   const [studentMsg, setStudentMsg] = useState('');
@@ -26,8 +31,14 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
   useEffect(() => {
     let current = true;
     bookingService.getBookableSlots(mentor.mentorId)
-      .then((open) => current && setSlots(open))
-      .catch((err) => current && setError(getErrorMessage(err, 'Failed to load open times')));
+      .then((slots) => {
+        if (current) setOpenTimes({ kind: 'ready', slots });
+      })
+      .catch((err) => {
+        if (!current) return;
+        setOpenTimes((previous) => (previous.kind === 'ready' ? previous : { kind: 'failed' }));
+        setError(getErrorMessage(err, 'Failed to load open times'));
+      });
     return () => {
       current = false;
     };
@@ -68,10 +79,12 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
         <form onSubmit={handleSubmit} className="space-y-4">
           <fieldset>
             <legend className="text-sm font-medium text-gray-700 mb-1">Open times</legend>
-            {slots === null && !error && <p className="text-sm text-gray-600">Loading...</p>}
-            {slots?.length === 0 && <p className="text-sm text-gray-600">No open times right now.</p>}
+            {openTimes.kind === 'loading' && <p className="text-sm text-gray-600">Loading...</p>}
+            {openTimes.kind === 'ready' && openTimes.slots.length === 0 && (
+              <p className="text-sm text-gray-600">No open times right now.</p>
+            )}
             <div className="max-h-64 overflow-y-auto space-y-3">
-              {groupByCampusDate(slots || []).map((day) => (
+              {groupByCampusDate(openTimes.kind === 'ready' ? openTimes.slots : []).map((day) => (
                 <div key={day[0].slotId}>
                   <h3 className="text-sm font-semibold text-gray-900 mb-1">{campusDate(day[0].startsAt)}</h3>
                   {day.map((slot) => (
@@ -83,7 +96,7 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
                         checked={selected?.slotId === slot.slotId}
                         onChange={() => setSelected(slot)}
                       />
-                      <span className="font-medium">{campusTimeRange(slot.startsAt, slot.endsAt)}</span>
+                      <span className="font-medium">{campusTimeRange(slot)}</span>
                       <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
                       <span className="ml-auto text-gray-500">
                         {slot.seatsLeft} {slot.seatsLeft === 1 ? 'seat' : 'seats'} left

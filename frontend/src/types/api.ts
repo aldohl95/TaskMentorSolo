@@ -1,9 +1,15 @@
-export type Role = 'STUDENT' | 'MENTOR' | 'ADMIN';
+export const ROLES = ['STUDENT', 'MENTOR', 'ADMIN'] as const;
+export type Role = (typeof ROLES)[number];
+export const isRole = (value: unknown): value is Role => ROLES.some((role) => role === value);
+
 export type MeetingMode = 'ONLINE' | 'IN_PERSON';
 export type SlotStatus = 'OPEN' | 'CANCELLED';
 export type BookingStatus = 'BOOKED' | 'CANCELLED';
 export type CancelledBy = 'STUDENT' | 'MENTOR';
-export type Category = 'RESUME_REVIEW' | 'MOCK_INTERVIEW' | 'CAREER_ADVICE';
+export const CATEGORIES = ['RESUME_REVIEW', 'MOCK_INTERVIEW', 'CAREER_ADVICE'] as const;
+export type Category = (typeof CATEGORIES)[number];
+export const isCategory = (value: unknown): value is Category => CATEGORIES.some((category) => category === value);
+
 export type DayOfWeek = 'MONDAY' | 'TUESDAY' | 'WEDNESDAY' | 'THURSDAY' | 'FRIDAY' | 'SATURDAY' | 'SUNDAY';
 
 export interface AuthResponse {

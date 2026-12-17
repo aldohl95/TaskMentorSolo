@@ -26,7 +26,7 @@ function Login() {
     setLoading(true);
 
     try {
-      await login(formData.email, formData.password);
+      await login({ email: formData.email, password: formData.password });
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, 'Invalid email or password'));

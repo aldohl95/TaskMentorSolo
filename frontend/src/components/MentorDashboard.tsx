@@ -3,9 +3,10 @@ import mentorService from '../services/mentorService';
 import taskService from '../services/taskService';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
+import type { Notice } from '../utils/notice';
 import { upcomingFirst } from '../utils/bookings';
 import { PROFILE_STATUS, statusAfterLoadError, type ProfileStatus } from '../utils/profileStatus';
-import type { BookingResponse, Category, MentorProfileRequest, TaskResponse } from '../types/api.ts';
+import { isCategory, type BookingResponse, type Category, type MentorProfileRequest, type TaskResponse } from '../types/api.ts';
 import AvailabilityTab from './AvailabilityTab';
 import BookingCard from './BookingCard';
 import ProfileUnavailable from './ProfileUnavailable';
@@ -34,7 +35,7 @@ function MentorDashboard() {
   const [editingTask, setEditingTask] = useState<TaskResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [profileStatus, setProfileStatus] = useState<ProfileStatus>(PROFILE_STATUS.LOADING);
-  const [message, setMessage] = useState({ type: '', text: '' });
+  const [message, setMessage] = useState<Notice>(null);
 
   useEffect(() => {
     loadProfile();
@@ -79,13 +80,13 @@ function MentorDashboard() {
   const handleProfileSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    setMessage({ type: '', text: '' });
+    setMessage(null);
     try {
       await mentorService.createOrUpdateProfile(profileForm);
-      setMessage({ type: 'success', text: 'Profile updated successfully!' });
+      setMessage({ kind: 'success', text: 'Profile updated successfully!' });
       loadProfile();
     } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to update profile') });
+      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to update profile') });
     } finally {
       setLoading(false);
     }
@@ -94,26 +95,26 @@ function MentorDashboard() {
   const handleTaskSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setLoading(true);
-    setMessage({ type: '', text: '' });
+    setMessage(null);
     try {
       if (editingTask) {
         await taskService.updateTask(editingTask.taskId, {
           ...taskForm,
           duration: parseInt(taskForm.duration)
         });
-        setMessage({ type: 'success', text: 'Task updated successfully!' });
+        setMessage({ kind: 'success', text: 'Task updated successfully!' });
       } else {
         await taskService.createTask({
           ...taskForm,
           duration: parseInt(taskForm.duration)
         });
-        setMessage({ type: 'success', text: 'Task created successfully!' });
+        setMessage({ kind: 'success', text: 'Task created successfully!' });
       }
       setTaskForm({ title: '', description: '', duration: '', category: 'RESUME_REVIEW' });
       setEditingTask(null);
       loadProfile();
     } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to save task') });
+      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to save task') });
     } finally {
       setLoading(false);
     }
@@ -123,10 +124,10 @@ function MentorDashboard() {
     if (!window.confirm('Are you sure you want to delete this task?')) return;
     try {
       await taskService.deleteTask(taskId);
-      setMessage({ type: 'success', text: 'Task deleted successfully!' });
+      setMessage({ kind: 'success', text: 'Task deleted successfully!' });
       loadProfile();
     } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to delete task') });
+      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to delete task') });
     }
   };
 
@@ -168,7 +169,7 @@ function MentorDashboard() {
           </button>
           <button
             onClick={() => {
-              setMessage({ type: '', text: '' });
+              setMessage(null);
               setActiveTab('availability');
             }}
             className={`${
@@ -192,8 +193,8 @@ function MentorDashboard() {
         </nav>
       </div>
 
-      {message.text && (
-        <div className={`mb-4 p-4 rounded ${message.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
+      {message && (
+        <div className={`mb-4 p-4 rounded ${message.kind === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}>
           {message.text}
         </div>
       )}
@@ -360,7 +361,10 @@ function MentorDashboard() {
                   <select
                     required
                     value={taskForm.category}
-                    onChange={(e) => setTaskForm({ ...taskForm, category: e.target.value as Category })}
+                    onChange={(e) => {
+                      const category = e.target.value;
+                      if (isCategory(category)) setTaskForm({ ...taskForm, category });
+                    }}
                     className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                   >
                     <option value="RESUME_REVIEW">Resume Review</option>

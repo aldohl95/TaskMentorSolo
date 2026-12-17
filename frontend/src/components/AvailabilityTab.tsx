@@ -1,6 +1,7 @@
 import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
 import availabilityService from '../services/availabilityService';
 import getErrorMessage from '../utils/errorMessage';
+import type { Notice } from '../utils/notice';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
 import type { DayOfWeek, MeetingMode, SlotResponse } from '../types/api.ts';
 
@@ -49,13 +50,13 @@ function AvailabilityTab({ onSessionCancelled }: { onSessionCancelled?: () => vo
   const [form, setForm] = useState<RuleForm>(EMPTY_FORM);
   const [slots, setSlots] = useState<SlotResponse[] | null>(null);
   const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState({ type: '', text: '' });
+  const [message, setMessage] = useState<Notice>(null);
 
   const loadSlots = async () => {
     try {
       setSlots(await availabilityService.getMyUpcomingSlots());
     } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to load your slots') });
+      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to load your slots') });
     }
   };
 
@@ -69,18 +70,18 @@ function AvailabilityTab({ onSessionCancelled }: { onSessionCancelled?: () => vo
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setSaving(true);
-    setMessage({ type: '', text: '' });
+    setMessage(null);
     try {
       const published = await availabilityService.publish({
         ...form,
         slotMinutes: Number(form.slotMinutes),
         capacity: Number(form.capacity)
       });
-      setMessage({ type: 'success', text: `Published ${published.slots.length} slots.` });
+      setMessage({ kind: 'success', text: `Published ${published.slots.length} slots.` });
       setForm(EMPTY_FORM);
       await loadSlots();
     } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to publish availability') });
+      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to publish availability') });
     } finally {
       setSaving(false);
     }
@@ -89,13 +90,13 @@ function AvailabilityTab({ onSessionCancelled }: { onSessionCancelled?: () => vo
   const handleCancelSession = async (slot: SlotResponse) => {
     const reason = window.prompt('Cancel this session? Tell your students why. They will see your reason.', '');
     if (reason === null) return;
-    setMessage({ type: '', text: '' });
+    setMessage(null);
     try {
       await availabilityService.cancelSession(slot.slotId, reason.trim());
-      setMessage({ type: 'success', text: 'Session cancelled. Its bookings were cancelled too.' });
+      setMessage({ kind: 'success', text: 'Session cancelled. Its bookings were cancelled too.' });
       onSessionCancelled?.();
     } catch (error) {
-      setMessage({ type: 'error', text: getErrorMessage(error, 'Failed to cancel the session') });
+      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to cancel the session') });
     }
     await loadSlots();
   };
@@ -104,10 +105,10 @@ function AvailabilityTab({ onSessionCancelled }: { onSessionCancelled?: () => vo
 
   return (
     <div>
-      {message.text && (
+      {message && (
         <div
           role="status"
-          className={`mb-4 p-4 rounded ${message.type === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}
+          className={`mb-4 p-4 rounded ${message.kind === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}
         >
           {message.text}
         </div>
@@ -188,7 +189,7 @@ function AvailabilityTab({ onSessionCancelled }: { onSessionCancelled?: () => vo
               <ul className="divide-y divide-gray-200 border border-gray-200 rounded-lg">
                 {day.map((slot) => (
                   <li key={slot.slotId} className="px-4 py-2 flex flex-wrap justify-between gap-x-4 text-sm text-gray-700">
-                    <span className="font-medium">{campusTimeRange(slot.startsAt, slot.endsAt)}</span>
+                    <span className="font-medium">{campusTimeRange(slot)}</span>
                     <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
                     {slot.status === 'CANCELLED' ? (
                       <span className="text-gray-500">Cancelled</span>

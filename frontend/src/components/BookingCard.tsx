@@ -31,7 +31,7 @@ function BookingCard({ booking, person, viewer, children }: BookingCardProps) {
       <div className="space-y-2 text-sm text-gray-700">
         <p>
           <span className="font-semibold">When:</span> {campusDate(booking.startsAt)},{' '}
-          {campusTimeRange(booking.startsAt, booking.endsAt)}
+          {campusTimeRange(booking)}
         </p>
         <p>
           <span className="font-semibold">Where:</span>{' '}

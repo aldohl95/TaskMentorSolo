@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState, type ReactNode } from 'react';
 import authService from '../services/authService';
 import { AuthContext } from './authContext';
+import type { Credentials } from '../services/authService';
 import type { Role } from '../types/api.ts';
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
@@ -8,14 +9,14 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   // logged in. Reading it in a useEffect caused a redirect to /login on refresh.
   const [user, setUser] = useState(() => authService.getCurrentUser());
 
-  const login = useCallback(async (email: string, password: string) => {
-    const loggedIn = await authService.login(email, password);
+  const login = useCallback(async (credentials: Credentials) => {
+    const loggedIn = await authService.login(credentials);
     setUser(loggedIn);
     return loggedIn;
   }, []);
 
-  const register = useCallback(async (email: string, password: string, role: Role) => {
-    const registered = await authService.register(email, password, role);
+  const register = useCallback(async (details: Credentials & { role: Role }) => {
+    const registered = await authService.register(details);
     setUser(registered);
     return registered;
   }, []);

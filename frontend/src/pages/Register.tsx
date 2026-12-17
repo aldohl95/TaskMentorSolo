@@ -40,7 +40,7 @@ function Register() {
     setLoading(true);
 
     try {
-      await register(formData.email, formData.password, formData.role);
+      await register({ email: formData.email, password: formData.password, role: formData.role });
       navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, 'Registration failed'));
