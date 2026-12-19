@@ -118,6 +118,16 @@ public class SlotBookings {
         return bookingRepository.findAllWithDetails(bookingIds);
     }
 
+    @Transactional
+    public List<Booking> cancelForTask(Long taskId, CancelledBy cancelledBy, String reason, Instant now) {
+        lockTask(taskId);
+        Instant after = cancelledBy == CancelledBy.MENTOR ? now.plus(policy.mentorCancelNotice()) : now;
+        List<Long> slotIds = slotIds(lockBookedForTask(taskId, after));
+        List<Long> bookingIds = bookingRepository.findBookedIdsForTask(slotIds, taskId);
+        queries.cancelBookings(bookingIds, slotIds, cancelledBy, reason, now);
+        return bookingRepository.findAllWithDetails(bookingIds);
+    }
+
     private static List<Long> slotIds(List<Slot> slots) {
         return slots.stream().map(Slot::getSlotId).toList();
     }
@@ -143,6 +153,10 @@ public class SlotBookings {
 
     private List<Slot> lockOpenNotStarted(Long mentorId, Instant now) {
         return slotRepository.findOpenNotStartedForUpdate(mentorId, now);
+    }
+
+    private List<Slot> lockBookedForTask(Long taskId, Instant after) {
+        return slotRepository.findBookedForTaskForUpdate(taskId, after);
     }
 
     private void requireMentorCanCancel(Slot slot, Instant now) {

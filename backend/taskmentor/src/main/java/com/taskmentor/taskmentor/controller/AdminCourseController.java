@@ -3,6 +3,7 @@ package com.taskmentor.taskmentor.controller;
 import com.taskmentor.taskmentor.dto.AdminCourseResponse;
 import com.taskmentor.taskmentor.dto.CourseReasonRequest;
 import com.taskmentor.taskmentor.dto.CourseResponse;
+import com.taskmentor.taskmentor.dto.WithdrawnCourseResponse;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.CourseService;
 import jakarta.validation.Valid;
@@ -42,5 +43,11 @@ public class AdminCourseController {
     public CourseResponse refuse(@PathVariable Long courseId, @Valid @RequestBody CourseReasonRequest request,
                                  @AuthenticationPrincipal AuthUser me) {
         return courseService.refuse(courseId, request.reason(), me.userId());
+    }
+
+    @PostMapping("/{courseId}/withdraw")
+    public WithdrawnCourseResponse withdraw(@PathVariable Long courseId, @Valid @RequestBody CourseReasonRequest request,
+                                            @AuthenticationPrincipal AuthUser me) {
+        return courseService.withdraw(courseId, request.reason(), me.userId());
     }
 }

@@ -130,9 +130,29 @@ public class MentorCourse {
         recordReview(adminId, now);
     }
 
+    public void withdraw(String why, Long adminId, Instant now) {
+        if (status != CourseStatus.DROPPED) {
+            requireApproved();
+        }
+        status = CourseStatus.WITHDRAWN;
+        reason = why;
+        recordReview(adminId, now);
+    }
+
+    public void drop() {
+        requireApproved();
+        status = CourseStatus.DROPPED;
+    }
+
     private void requireWaiting() {
         if (status != CourseStatus.WAITING) {
             throw new ConflictException("This request is no longer waiting");
+        }
+    }
+
+    private void requireApproved() {
+        if (status != CourseStatus.APPROVED) {
+            throw new ConflictException("This course is not approved");
         }
     }
 

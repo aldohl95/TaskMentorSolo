@@ -2,6 +2,8 @@ package com.taskmentor.taskmentor.controller;
 
 import com.taskmentor.taskmentor.dto.CourseRequest;
 import com.taskmentor.taskmentor.dto.CourseResponse;
+import com.taskmentor.taskmentor.dto.DropCourseRequest;
+import com.taskmentor.taskmentor.dto.DroppedCourseResponse;
 import com.taskmentor.taskmentor.dto.OwnCourseResponse;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.CourseService;
@@ -46,5 +48,11 @@ public class MentorCourseController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancelRequest(@PathVariable Long courseId, @AuthenticationPrincipal AuthUser me) {
         courseService.cancelRequest(me.userId(), courseId);
+    }
+
+    @PostMapping("/{courseId}/drop")
+    public DroppedCourseResponse drop(@PathVariable Long courseId, @Valid @RequestBody DropCourseRequest request,
+                                      @AuthenticationPrincipal AuthUser me) {
+        return courseService.drop(me.userId(), courseId, request);
     }
 }

@@ -37,6 +37,14 @@ public interface BookingRepository extends Repository<Booking, Long> {
             + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
     List<Long> findBookedIds(@Param("slotIds") Collection<Long> slotIds);
 
+    @Query("SELECT b.bookingId FROM Booking b WHERE b.slot.slotId IN :slotIds AND b.task.taskId = :taskId "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
+    List<Long> findBookedIdsForTask(@Param("slotIds") Collection<Long> slotIds, @Param("taskId") Long taskId);
+
+    @Query("SELECT COUNT(b) FROM Booking b WHERE b.task.taskId = :taskId AND b.slot.startsAt > :now "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
+    long countUpcomingForTask(@Param("taskId") Long taskId, @Param("now") Instant now);
+
     @Query(WITH_DETAILS + "WHERE b.bookingId IN :bookingIds ORDER BY s.startsAt, b.bookingId")
     List<Booking> findAllWithDetails(@Param("bookingIds") Collection<Long> bookingIds);
 

@@ -1,26 +1,35 @@
 package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.AdminCourseResponse;
+import com.taskmentor.taskmentor.dto.CancelledBookingResponse;
 import com.taskmentor.taskmentor.dto.CourseRequest;
 import com.taskmentor.taskmentor.dto.CourseResponse;
+import com.taskmentor.taskmentor.dto.DropCourseRequest;
+import com.taskmentor.taskmentor.dto.DroppedCourseResponse;
 import com.taskmentor.taskmentor.dto.MentorProfileResponse;
 import com.taskmentor.taskmentor.dto.OwnCourseResponse;
+import com.taskmentor.taskmentor.dto.WithdrawnCourseResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
+import com.taskmentor.taskmentor.enums.CancelledBy;
 import com.taskmentor.taskmentor.enums.CourseStatus;
 import com.taskmentor.taskmentor.exception.ConflictException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
+import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.MentorCourse;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.Subject;
 import com.taskmentor.taskmentor.model.Task;
+import com.taskmentor.taskmentor.repository.BookingRepository;
 import com.taskmentor.taskmentor.repository.MentorCourseRepository;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SubjectRepository;
 import com.taskmentor.taskmentor.repository.TaskRepository;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
@@ -32,15 +41,24 @@ public class CourseService {
     private final MentorProfileRepository mentorProfileRepository;
     private final SubjectRepository subjectRepository;
     private final TaskRepository taskRepository;
+    private final BookingRepository bookingRepository;
+    private final SlotBookings slotBookings;
+    private final ZoneId campusZone;
 
     public CourseService(MentorCourseRepository courseRepository,
                          MentorProfileRepository mentorProfileRepository,
                          SubjectRepository subjectRepository,
-                         TaskRepository taskRepository) {
+                         TaskRepository taskRepository,
+                         BookingRepository bookingRepository,
+                         SlotBookings slotBookings,
+                         @Value("${campus.timezone}") ZoneId campusZone) {
         this.courseRepository = courseRepository;
         this.mentorProfileRepository = mentorProfileRepository;
         this.subjectRepository = subjectRepository;
         this.taskRepository = taskRepository;
+        this.bookingRepository = bookingRepository;
+        this.slotBookings = slotBookings;
+        this.campusZone = campusZone;
     }
 
     @Transactional(readOnly = true)
@@ -106,6 +124,37 @@ public class CourseService {
         MentorCourse course = lockCourse(courseId);
         course.refuse(reason, adminId, Instant.now());
         return CourseResponse.from(course);
+    }
+
+    @Transactional
+    public WithdrawnCourseResponse withdraw(Long courseId, String reason, Long adminId) {
+        Instant now = Instant.now();
+        lockCourse(courseId).withdraw(reason, adminId, now);
+        Long taskId = hideTask(courseId);
+        List<Booking> cancelled = slotBookings.cancelForTask(taskId, CancelledBy.ADMIN, null, now);
+        return new WithdrawnCourseResponse(cancelled.stream()
+                .map(booking -> CancelledBookingResponse.from(booking, campusZone)).toList());
+    }
+
+    @Transactional
+    public DroppedCourseResponse drop(Long userId, Long courseId, DropCourseRequest request) {
+        Instant now = Instant.now();
+        lockOwnCourse(userId, courseId).drop();
+        Long taskId = hideTask(courseId);
+        String cancelReason = request.cancelReason();
+        if (cancelReason == null && !request.keepBookings() && bookingRepository.countUpcomingForTask(taskId, now) > 0) {
+            throw new ConflictException("Students have booked this course. Keep or cancel their bookings");
+        }
+        int cancelled = cancelReason == null ? 0
+                : slotBookings.cancelForTask(taskId, CancelledBy.MENTOR, cancelReason, now).size();
+        return new DroppedCourseResponse(cancelled, bookingRepository.countUpcomingForTask(taskId, now));
+    }
+
+    private Long hideTask(Long courseId) {
+        Task task = taskRepository.findByCourseIdForUpdate(courseId)
+                .orElseThrow(() -> new ConflictException("This course was never approved"));
+        task.hide();
+        return task.getTaskId();
     }
 
     private MentorCourse lockOwnCourse(Long userId, Long courseId) {
