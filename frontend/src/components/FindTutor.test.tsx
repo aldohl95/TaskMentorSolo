@@ -87,7 +87,7 @@ test('a course withdrawn while booking is explained, and no longer offered', asy
   const [bookMaya] = screen.getAllByRole('button', { name: 'Book Session' });
   if (!bookMaya) throw new Error('No Book Session button');
   await user.click(bookMaya);
-  await user.selectOptions(screen.getByLabelText('Task (optional)'), 'Tutoring: Math 151');
+  await user.selectOptions(screen.getByLabelText('What do you need help with?'), 'Tutoring: Math 151');
   await user.click(await screen.findByRole('radio'));
   await user.click(screen.getByRole('button', { name: 'Book' }));
 
@@ -107,7 +107,7 @@ test('a course withdrawn before booking is never silently swapped for no topic',
   const [bookMaya] = screen.getAllByRole('button', { name: 'Book Session' });
   if (!bookMaya) throw new Error('No Book Session button');
   await user.click(bookMaya);
-  await user.selectOptions(screen.getByLabelText('Task (optional)'), 'Tutoring: Math 151');
+  await user.selectOptions(screen.getByLabelText('What do you need help with?'), 'Tutoring: Math 151');
   await user.click(await screen.findByRole('radio'));
 
   server.on('GET /mentors/search', ok([{ ...maya, tasks: [task] }, leo]));
@@ -119,7 +119,7 @@ test('a course withdrawn before booking is never silently swapped for no topic',
   expect(await screen.findByText(/Maya no longer offers “Tutoring: Math 151”/)).toBeTruthy();
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Book' }).disabled).toBe(true);
 
-  await user.selectOptions(screen.getByLabelText('Task (optional)'), 'Resume review');
+  await user.selectOptions(screen.getByLabelText('What do you need help with?'), 'Resume review');
   expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Book' }).disabled).toBe(false);
 });
 
@@ -139,4 +139,92 @@ test('a withdrawn course stops being offered even when the filter then hides the
 
   expect(await screen.findByText(/Maya no longer offers “Tutoring: Math 151”/)).toBeTruthy();
   expect(screen.queryByRole('option', { name: 'Tutoring: Math 151' })).toBeNull();
+});
+
+const math151 = { courseId: 50, subjectId: 40, subject: 'Math', number: '151' };
+const only151 = {
+  ...openSlot,
+  slotId: 8,
+  startsAt: '2099-03-03T14:00:00-08:00',
+  endsAt: '2099-03-03T14:30:00-08:00',
+  coursesOnly: true,
+  courses: [math151]
+};
+const topic = () => screen.getByLabelText('What do you need help with?');
+const radios = () => screen.queryAllByRole<HTMLInputElement>('radio');
+
+const bookMaya = async () => {
+  const user = await openFinder();
+  const [button] = screen.getAllByRole('button', { name: 'Book Session' });
+  if (!button) throw new Error('No Book Session button');
+  await user.click(button);
+  return user;
+};
+
+test('only times that allow the chosen topic are offered, and one that stops fitting is cleared', async () => {
+  server.on('GET /mentors/2/slots', ok([openSlot, only151]));
+  server.on('POST /bookings', ok({ ...booking, task: tutoringTask }));
+  const user = await bookMaya();
+  await waitFor(() => expect(radios()).toHaveLength(1));
+  expect(screen.queryByText('Covers Math 151')).toBeNull();
+
+  await user.selectOptions(topic(), 'Tutoring: Math 151');
+  expect(radios()).toHaveLength(2);
+  await user.click(screen.getByRole('radio', { name: /Covers Math 151/ }));
+  await user.selectOptions(topic(), 'Resume review');
+  expect(radios()).toHaveLength(1);
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Book' }).disabled).toBe(true);
+
+  await user.selectOptions(topic(), 'Tutoring: Math 151');
+  expect(radios().some((radio) => radio.checked)).toBe(false);
+  await user.click(screen.getByRole('radio', { name: /Covers Math 151/ }));
+  await user.click(screen.getByRole('button', { name: 'Book' }));
+  await screen.findByText('Session booked!');
+  expect(server.requests('POST /bookings')[0]?.body).toMatchObject({ slotId: 8, taskId: 6 });
+});
+
+test('when no time allows the topic, the window says so instead of looking empty', async () => {
+  const math152 = { ...math151, courseId: 52, number: '152' };
+  server.on('GET /mentors/2/slots', ok([{ ...only151, courses: [math152] }]));
+  const user = await bookMaya();
+  expect(await screen.findByText('These times are only for certain courses. Choose a topic to see them.')).toBeTruthy();
+
+  await user.selectOptions(topic(), 'Tutoring: Math 151');
+  expect(screen.getByText('No open times for Math 151 right now.')).toBeTruthy();
+  await user.selectOptions(topic(), 'Resume review');
+  expect(screen.getByText('No open times for Resume review right now.')).toBeTruthy();
+});
+
+test('a list changed while booking is explained, the time goes, and the message stays', async () => {
+  server.on('GET /mentors/2/slots', ok([only151]));
+  server.on('POST /bookings', () => {
+    server.on('GET /mentors/2/slots', ok([{ ...only151, courses: [{ ...math151, courseId: 52, number: '152' }] }]));
+    return fails(409, "This session doesn't cover that. Choose another time or topic");
+  });
+  const user = await bookMaya();
+  await user.selectOptions(topic(), 'Tutoring: Math 151');
+  await user.click(await screen.findByRole('radio'));
+  await user.type(screen.getByLabelText('Message (optional)'), 'Limits');
+  await user.click(screen.getByRole('button', { name: 'Book' }));
+
+  expect(await screen.findByText(/This session doesn't cover that/)).toBeTruthy();
+  expect(await screen.findByText('No open times for Math 151 right now.')).toBeTruthy();
+  expect(screen.getByDisplayValue('Limits')).toBeTruthy();
+});
+
+test('a chosen time cannot be booked once its list changes while the window is open', async () => {
+  const user = await bookMaya();
+  await user.click(await screen.findByRole('radio'));
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Book' }).disabled).toBe(false);
+
+  server.on('GET /mentors/2/slots', ok([{ ...openSlot, coursesOnly: true, courses: [math151] }]));
+  act(() => {
+    window.dispatchEvent(new Event('visibilitychange'));
+  });
+
+  expect(await screen.findByText('These times are only for certain courses. Choose a topic to see them.')).toBeTruthy();
+  expect(screen.getByRole<HTMLButtonElement>('button', { name: 'Book' }).disabled).toBe(true);
+
+  await user.selectOptions(topic(), 'Tutoring: Math 151');
+  expect(radios().map((radio) => radio.checked)).toEqual([false]);
 });
