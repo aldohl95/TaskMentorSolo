@@ -1,17 +1,17 @@
-import type { RemovedMentorResponse } from '../api/schemas.ts';
 import { campusDate, campusTimeRange } from '../utils/campusTime';
+import type { ContactList } from '../utils/contactList';
 
 interface StudentsToContactProps {
-  removed: RemovedMentorResponse;
+  list: ContactList;
   onClose: () => void;
 }
 
-function StudentsToContact({ removed: { mentor, cancelledBookings }, onClose }: StudentsToContactProps) {
+function StudentsToContact({ list: { mentorName, course, cancelledBookings }, onClose }: StudentsToContactProps) {
   return (
     <section className="mb-6 p-4 rounded border border-yellow-300 bg-yellow-50 text-sm text-yellow-900 break-words">
       <h2 className="font-bold text-lg">Tell these students</h2>
       <p>
-        Their sessions with {mentor.firstName} {mentor.lastName} were cancelled, and nobody has emailed them. This list is
+        Their {course ? `${course} sessions` : 'sessions'} with {mentorName} were cancelled, and nobody has emailed them. This list is
         gone once you close it or leave the page.
       </p>
       <ul className="my-3 space-y-2">

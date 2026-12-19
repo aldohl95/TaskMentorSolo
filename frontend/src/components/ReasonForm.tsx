@@ -11,7 +11,14 @@ interface ReasonFormProps {
   onSubmit: () => void;
 }
 
-function ReasonForm({ reason, submitLabel, saving, onChange, onBack, onSubmit }: ReasonFormProps) {
+function ReasonForm({
+  reason,
+  submitLabel,
+  saving,
+  onChange,
+  onBack,
+  onSubmit
+}: ReasonFormProps) {
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     onSubmit();

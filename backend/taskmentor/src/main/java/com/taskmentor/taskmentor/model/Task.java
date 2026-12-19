@@ -24,8 +24,45 @@ public class Task {
     @Enumerated(EnumType.STRING)
     private Category category;
 
+    private boolean hidden;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_id")
+    private MentorCourse course;
+
     public Task() {
 
+    }
+
+    public static Task tutoring(MentorCourse course) {
+        Task task = new Task();
+        task.mentor = course.getMentor();
+        task.course = course;
+        task.category = Category.TUTORING;
+        task.title = tutoringTitle(course.getSubject().getName(), course.getNumber());
+        task.description = "Help with " + course.getName();
+        task.duration = 30;
+        return task;
+    }
+
+    public static String tutoringTitle(String subject, String number) {
+        return "Tutoring: " + subject + " " + number;
+    }
+
+    public boolean isHidden() {
+        return hidden;
+    }
+
+    public void hide() {
+        hidden = true;
+    }
+
+    public void show() {
+        hidden = false;
+    }
+
+    public MentorCourse getCourse() {
+        return course;
     }
 
     public Task(Long taskId, MentorProfile mentor, String title, String description, Integer duration,

@@ -1,20 +1,45 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { mentorSearchQuery } from '../api/queries.ts';
+import { mentorSearchQuery, tutoredSubjectsQuery } from '../api/queries.ts';
 import type { MentorProfileResponse } from '../api/schemas.ts';
 import { describeStanding } from '../utils/standing';
+import { courseName } from '../utils/courseName';
+import { INPUT_CLASS } from '../utils/inputClass';
 import BookSessionDialog from './BookSessionDialog';
+import Field from './Field';
 import Loaded from './Loaded';
+
+const tutors = (mentor: MentorProfileResponse) =>
+  (mentor.tasks ?? [])
+    .flatMap(({ course }) => (course ? [courseName(course)] : []))
+    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
+    .join(', ');
 
 function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
   const [keyword, setKeyword] = useState('');
   const [searched, setSearched] = useState('');
+  const [subjectId, setSubjectId] = useState('');
+  const [courseNumber, setCourseNumber] = useState('');
   const [selected, setSelected] = useState<MentorProfileResponse | null>(null);
-  const mentors = useQuery(mentorSearchQuery(searched));
+  const subjects = useQuery(tutoredSubjectsQuery);
+  const subject = subjects.data?.find((option) => String(option.subjectId) === subjectId);
+  const number = subject?.courseNumbers.find((option) => option === courseNumber);
+  const mentors = useQuery(
+    mentorSearchQuery({
+      ...(searched && { keyword: searched }),
+      ...(subject && { subjectId: subject.subjectId }),
+      ...(number && { courseNumber: number })
+    })
+  );
 
   const handleSearch = () => {
     if (keyword === searched) mentors.refetch();
     else setSearched(keyword);
+  };
+
+  const handleSubject = (chosen: string) => {
+    setSubjectId(chosen);
+    setCourseNumber('');
   };
 
   const handleBooked = () => {
@@ -39,6 +64,40 @@ function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
           >
             Search
           </button>
+        </div>
+        <div className="mt-4">
+          <Loaded query={subjects} what="subjects">
+            {(options) => (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <Field label="Subject">
+                  <select
+                    value={subject ? subjectId : ''}
+                    onChange={(e) => handleSubject(e.target.value)}
+                    className={INPUT_CLASS}
+                  >
+                    <option value="">Any subject</option>
+                    {options.map((option) => (
+                      <option key={option.subjectId} value={option.subjectId}>{option.name}</option>
+                    ))}
+                  </select>
+                </Field>
+                {subject && (
+                  <Field label="Course">
+                    <select
+                      value={number ?? ''}
+                      onChange={(e) => setCourseNumber(e.target.value)}
+                      className={INPUT_CLASS}
+                    >
+                      <option value="">Any course</option>
+                      {subject.courseNumbers.map((option) => (
+                        <option key={option} value={option}>{subject.name} {option}</option>
+                      ))}
+                    </select>
+                  </Field>
+                )}
+              </div>
+            )}
+          </Loaded>
         </div>
       </div>
 
@@ -66,6 +125,7 @@ function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
                     </div>
                   </div>
                   <p className="text-sm text-gray-600 mb-4">{mentor.bio?.substring(0, 100)}...</p>
+                  {tutors(mentor) && <p className="text-sm text-gray-700 mb-4">Tutors: {tutors(mentor)}</p>}
                   {mentor.expertise && (
                     <p className="text-xs text-gray-500 mb-4">
                       <span className="font-semibold">Expertise:</span> {mentor.expertise}
@@ -88,6 +148,7 @@ function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
         <BookSessionDialog
           key={selected.mentorId}
           mentor={selected}
+          course={subject && number ? { subjectId: subject.subjectId, number } : null}
           onClose={() => setSelected(null)}
           onBooked={handleBooked}
         />

@@ -13,7 +13,6 @@ import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.Slot;
 import com.taskmentor.taskmentor.model.StudentProfile;
-import com.taskmentor.taskmentor.model.Task;
 import com.taskmentor.taskmentor.repository.BookingRepository;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
@@ -126,7 +125,7 @@ public class BookingService {
                 booking.getBookingId(),
                 studentNameOnly ? nameOnly(booking.getStudent()) : toResponse(booking.getStudent()),
                 toResponse(mentor),
-                booking.getTask() == null ? null : toResponse(booking.getTask()),
+                booking.getTask() == null ? null : TaskResponse.from(booking.getTask()),
                 campusTime(slot.getStartsAt()),
                 campusTime(slot.getEndsAt()),
                 slot.getMode(),
@@ -163,15 +162,5 @@ public class BookingService {
 
     private static MentorProfileResponse toResponse(MentorProfile mentor) {
         return MentorProfileResponse.from(mentor, null);
-    }
-
-    private static TaskResponse toResponse(Task task) {
-        return new TaskResponse(
-                task.getTaskId(),
-                task.getTitle(),
-                task.getDescription(),
-                task.getDuration(),
-                task.getCategory(),
-                task.getMentor().getMentorId());
     }
 }

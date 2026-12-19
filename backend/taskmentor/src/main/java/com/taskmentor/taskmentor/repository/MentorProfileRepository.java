@@ -18,6 +18,11 @@ public interface MentorProfileRepository extends JpaRepository<MentorProfile, Lo
 
     String APPROVED = "m.approvalStatus = com.taskmentor.taskmentor.enums.ApprovalStatus.APPROVED";
 
+    String TASKS = "tasks";
+    String TASK_COURSES = "tasks.course";
+    String TASK_SUBJECTS = "tasks.course.subject";
+
+    @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
     Optional<MentorProfile> findByUser_UserId(Long userId);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -31,34 +36,35 @@ public interface MentorProfileRepository extends JpaRepository<MentorProfile, Lo
     @EntityGraph(attributePaths = {"user", "user.roles"})
     List<MentorProfile> findByApprovalStatusOrderBySubmittedAt(ApprovalStatus approvalStatus);
 
+    @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
     Optional<MentorProfile> findByMentorIdAndApprovalStatus(Long mentorId, ApprovalStatus approvalStatus);
 
     boolean existsByMentorIdAndApprovalStatus(Long mentorId, ApprovalStatus approvalStatus);
 
-    @EntityGraph(attributePaths = "tasks")
-    @Query("SELECT m FROM MentorProfile m WHERE " + APPROVED)
-    List<MentorProfile> findApproved();
-
     // Search mentors by various criteria
-    @EntityGraph(attributePaths = "tasks")
-    @Query("SELECT m FROM MentorProfile m WHERE " + APPROVED + " AND (" +
+    @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
+    @Query("SELECT m FROM MentorProfile m WHERE " + APPROVED + " AND (:keyword = '' OR " +
             "LOWER(m.firstName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "LOWER(m.lastName) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "LOWER(m.department) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "LOWER(m.major) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "LOWER(m.company) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
             "LOWER(m.expertise) LIKE LOWER(CONCAT('%', :keyword, '%')) OR " +
-            "LOWER(m.industries) LIKE LOWER(CONCAT('%', :keyword, '%')))")
-    List<MentorProfile> searchByKeyword(@Param("keyword") String keyword);
+            "LOWER(m.industries) LIKE LOWER(CONCAT('%', :keyword, '%'))) " +
+            "AND (:subjectId IS NULL OR EXISTS (SELECT c FROM MentorCourse c WHERE c.mentor = m " +
+            "AND c.subject.subjectId = :subjectId AND (:courseNumber IS NULL OR c.number = :courseNumber) " +
+            "AND c.status = com.taskmentor.taskmentor.enums.CourseStatus.APPROVED))")
+    List<MentorProfile> search(@Param("keyword") String keyword, @Param("subjectId") Long subjectId,
+                               @Param("courseNumber") String courseNumber);
 
     // Filter by industry
-    @EntityGraph(attributePaths = "tasks")
+    @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
     @Query("SELECT m FROM MentorProfile m WHERE " + APPROVED
             + " AND LOWER(m.industries) LIKE LOWER(CONCAT('%', :industry, '%'))")
     List<MentorProfile> findByIndustry(@Param("industry") String industry);
 
     // Filter by expertise
-    @EntityGraph(attributePaths = "tasks")
+    @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
     @Query("SELECT m FROM MentorProfile m WHERE " + APPROVED
             + " AND LOWER(m.expertise) LIKE LOWER(CONCAT('%', :expertise, '%'))")
     List<MentorProfile> findByExpertise(@Param("expertise") String expertise);

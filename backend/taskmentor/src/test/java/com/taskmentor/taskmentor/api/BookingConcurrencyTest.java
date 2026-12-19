@@ -57,6 +57,11 @@ class BookingConcurrencyTest extends IntegrationTest {
         return () -> doPost("/api/bookings", student, Map.of("slotId", slotId)).andReturn().getResponse().getStatus();
     }
 
+    private Callable<Integer> bookTask(Session student, long slotId, long taskId) {
+        return () -> doPost("/api/bookings", student, Map.of("slotId", slotId, "taskId", taskId))
+                .andReturn().getResponse().getStatus();
+    }
+
     private Callable<Integer> cancel(Session student, long bookingId) {
         return () -> doPost("/api/bookings/" + bookingId + "/cancel", student, Map.of())
                 .andReturn().getResponse().getStatus();
@@ -188,6 +193,45 @@ class BookingConcurrencyTest extends IntegrationTest {
             assertBookedCount(0, secondSlot);
             assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM slots WHERE mentor_id = ? AND status = 'OPEN'",
                     Integer.class, mentor.mentorId()));
+        }
+    }
+
+    @Test
+    void withdrawingACourseWhileStudentsBookAndCancel_neverDeadlocks_andKeepsSeatCountsRight() throws Exception {
+        Session admin = admin();
+        long subjectId = createSubject(admin, uniqueSubject());
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            long courseId = approvedCourse(admin, mentor, subjectId, "151");
+            long taskId = tutoringTask(courseId);
+            long slotId = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 6);
+            Session leaving = studentWithProfile();
+            long leavingBooking = createBooking(leaving, slotId);
+            createBooking(studentWithProfile(), slotId, taskId);
+            Callable<Integer> withdraw = () -> doPost("/api/admin/courses/" + courseId + "/withdraw", admin,
+                    Map.of("reason", "Complaints")).andReturn().getResponse().getStatus();
+
+            List<Integer> statuses = allAtOnce(List.of(withdraw, cancel(leaving, leavingBooking),
+                    book(studentWithProfile(), slotId), bookTask(studentWithProfile(), slotId, taskId),
+                    bookTask(studentWithProfile(), slotId, taskId)));
+
+            assertEquals(List.of(200, 200, 201), statuses.subList(0, 3));
+            assertTrue(List.of(201, 409).containsAll(statuses.subList(3, 5)), "got " + statuses);
+            assertBookedCount(1, slotId);
+            assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM bookings WHERE task_id = ? AND status = 'BOOKED'",
+                    Integer.class, taskId));
+        }
+    }
+
+    @Test
+    void askingForTheSameCourseTwiceAtOnce_makesOneRequest() throws Exception {
+        long subjectId = createSubject(admin(), uniqueSubject());
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            Callable<Integer> ask = () -> doPost("/api/mentors/courses", mentor.session(),
+                    Map.of("subjectId", subjectId, "number", "151")).andReturn().getResponse().getStatus();
+
+            assertEquals(List.of(201, 409), allAtOnce(List.of(ask, ask)));
         }
     }
 }

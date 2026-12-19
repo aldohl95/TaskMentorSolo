@@ -47,7 +47,7 @@ function AvailabilityTab({ onNotice }: { onNotice: Notify }) {
   const publish = useSave(availabilityService.publish, [KEYS.slots, KEYS.mentorProfile]);
   const cancelSession = useSave(
     ({ slotId, reason }: { slotId: SlotId; reason: string }) => availabilityService.cancelSession(slotId, reason),
-    [KEYS.slots, KEYS.bookings, KEYS.mentorProfile]
+    [KEYS.slots, KEYS.bookings, KEYS.mentorProfile, KEYS.courses]
   );
 
   const update = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>

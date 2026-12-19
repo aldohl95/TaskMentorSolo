@@ -5,8 +5,10 @@ import {
   MentorProfileResponseSchema,
   OpenSlotResponseSchema,
   OwnMentorProfileResponseSchema,
+  OwnCourseResponseSchema,
   SlotResponseSchema,
   StudentProfileResponseSchema,
+  SubjectResponseSchema,
   TaskResponseSchema,
   type CancelledBy,
   type Role
@@ -41,7 +43,30 @@ export const task = TaskResponseSchema.parse({
   description: 'We read it together',
   duration: 30,
   category: 'RESUME_REVIEW',
-  mentorId: 2
+  mentorId: 2,
+  course: null
+});
+
+export const tutoringTask = TaskResponseSchema.parse({
+  taskId: 6,
+  title: 'Tutoring: Math 151',
+  description: 'Help with Math 151',
+  duration: 30,
+  category: 'TUTORING',
+  mentorId: 2,
+  course: { subjectId: 40, subject: 'Math', number: '151' }
+});
+
+export const subject = SubjectResponseSchema.parse({ subjectId: 40, name: 'Math', retired: false });
+
+export const course = OwnCourseResponseSchema.parse({
+  courseId: 50,
+  subjectId: 40,
+  subject: 'Math',
+  number: '151',
+  status: 'WAITING',
+  reason: null,
+  upcomingBookings: 0
 });
 
 export const mentor = MentorProfileResponseSchema.parse({
@@ -75,7 +100,8 @@ export const waitingMentor = AdminMentorResponseSchema.parse({
   email: 'grace@test.example',
   approvalStatus: 'WAITING',
   refusalReason: null,
-  submittedAt: '2026-12-19T18:00:00Z'
+  submittedAt: '2026-12-19T18:00:00Z',
+  courses: []
 });
 
 export const student = StudentProfileResponseSchema.parse({

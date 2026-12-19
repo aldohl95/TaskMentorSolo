@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { KEYS } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
-import type { AdminMentorResponse, RemovedMentorResponse } from '../api/schemas.ts';
+import type { AdminMentorResponse, CancelledBookings } from '../api/schemas.ts';
 import adminMentorService from '../services/adminMentorService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
@@ -10,19 +10,19 @@ import ReasonForm from './ReasonForm';
 interface RemoveMentorProps {
   mentor: AdminMentorResponse;
   onNotice: Notify;
-  onRemoved: (removed: RemovedMentorResponse) => void;
+  onCancelled: (cancelledBookings: CancelledBookings) => void;
 }
 
-function RemoveMentor({ mentor, onNotice, onRemoved }: RemoveMentorProps) {
+function RemoveMentor({ mentor, onNotice, onCancelled }: RemoveMentorProps) {
   const [removing, setRemoving] = useState(false);
   const [reason, setReason] = useState('');
-  const remove = useSave((why: string) => adminMentorService.remove(mentor.mentorId, why), [KEYS.adminMentors]);
+  const remove = useSave((why: string) => adminMentorService.remove(mentor.mentorId, why), [KEYS.adminMentors, KEYS.adminCourses]);
 
   const handleRemove = () =>
     withNotice(onNotice, 'Failed to remove this mentor', async () => {
-      const removed = await remove.mutateAsync(reason.trim());
-      onRemoved(removed);
-      const next = removed.cancelledBookings.length
+      const { cancelledBookings } = await remove.mutateAsync(reason.trim());
+      onCancelled(cancelledBookings);
+      const next = cancelledBookings.length
         ? 'Contact the students listed here.'
         : 'No students had upcoming bookings.';
       return `${mentor.firstName} ${mentor.lastName} was removed. ${next}`;

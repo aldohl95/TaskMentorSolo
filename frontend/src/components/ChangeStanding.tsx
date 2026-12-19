@@ -12,7 +12,7 @@ function ChangeStanding({ mentor, onNotice }: { mentor: AdminMentorResponse; onN
   const [chosen, setChosen] = useState<Standing>(mentor.standing);
   const change = useSave(
     (standing: Standing) => adminMentorService.changeStanding(mentor.mentorId, standing),
-    [KEYS.adminMentors]
+    [KEYS.adminMentors, KEYS.adminCourses]
   );
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {

@@ -153,6 +153,35 @@ public abstract class IntegrationTest {
                 .andExpect(status().isCreated())).get("taskId").asLong();
     }
 
+    protected long createSubject(Session admin, String name) throws Exception {
+        return body(doPost("/api/admin/subjects", admin, Map.of("name", name)).andExpect(status().isCreated()))
+                .get("subjectId").asLong();
+    }
+
+    protected static String uniqueSubject() {
+        return "Math " + UUID.randomUUID();
+    }
+
+    protected long askForCourse(Mentor mentor, long subjectId, String number) throws Exception {
+        return body(doPost("/api/mentors/courses", mentor.session(), Map.of("subjectId", subjectId, "number", number))
+                .andExpect(status().isCreated())).get("courseId").asLong();
+    }
+
+    protected long approvedCourse(Session admin, Mentor mentor, long subjectId, String number) throws Exception {
+        long courseId = askForCourse(mentor, subjectId, number);
+        doPost("/api/admin/courses/" + courseId + "/approve", admin, Map.of()).andExpect(status().isOk());
+        return courseId;
+    }
+
+    protected long tutoringTask(long courseId) {
+        return fixtures.queryForObject("SELECT task_id FROM tasks WHERE course_id = ?", Long.class, courseId);
+    }
+
+    protected long createBooking(Session student, long slotId, long taskId) throws Exception {
+        return body(doPost("/api/bookings", student, Map.of("slotId", slotId, "taskId", taskId))
+                .andExpect(status().isCreated())).get("bookingId").asLong();
+    }
+
     protected long createSlot(Mentor mentor, Duration untilStart, String mode, int capacity) {
         return createSlot(mentor, Instant.now().plus(untilStart), mode, capacity);
     }

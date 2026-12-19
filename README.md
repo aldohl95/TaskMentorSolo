@@ -28,9 +28,11 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   upcoming sessions are cancelled, and the admin gets the list of students to contact. Only an admin can restore them.
 - **Standing:** every mentor is a peer, professor or professional, shown to students. After approval, only an admin can
   change it.
+- **Tutoring:** mentors ask to tutor a course, such as Math 151, and an admin approves each one. The app then adds a tutoring
+  task for it. An admin can withdraw an approval, and a mentor can drop a course.
 - **Task menu:** mentors create, edit, and delete tasks with a title, description, duration (15-180 min), and
   category (resume review, mock interview, career advice).
-- **Mentor search:** students search the mentor directory by keyword (the API also filters by industry and expertise).
+- **Mentor search:** students search the mentor directory by keyword, and by subject and course for tutoring (the API also filters by industry and expertise).
 - **Availability:** mentors publish weekly hours, in person or online, split into slots with a seat limit.
 - **Booking:** students pick an open slot and are confirmed immediately. Simultaneous requests cannot overfill a slot,
   and a student cannot hold overlapping bookings or more than 8 upcoming ones.
@@ -60,6 +62,7 @@ Done:
 - [x] Authentication, profiles, task menus, mentor search
 - [x] Mentor standing, and approval by an admin
 - [x] Removing and restoring an approved mentor
+- [x] Tutoring by course: subjects, course approval, and search by subject and course
 - [x] Weekly availability with in-person or online slots, instant booking, and seat limits
 - [x] Secrets kept out of source control; the API refuses to start without a strong JWT secret
 - [x] Correct HTTP status codes, role and ownership checks, and an automated API test suite
@@ -67,7 +70,7 @@ Done:
 - [x] Continuous integration: lint, tests, and build on every pull request
 
 Next:
-- [ ] Peer tutoring: students request tutor status (approved by an admin), pick their subjects and course numbers
+- [ ] Peer tutoring: students apply to mentor from their own account, and group sessions list the courses they cover
 - [ ] Moving, shortening, and cancelling published slots, and drop-in hours
 - [ ] Tutored-hours reporting: the tutor logs hours, the student confirms, and an admin settles disputes; tutors and admins can export reports
 - [ ] Email and calendar-invite notifications and reminders
@@ -178,8 +181,8 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 | Status | Meaning |
 |---|---|
 | `200` | Success (including a profile update) |
-| `201` | Created: register, create task, create booking, first save of a profile (`Location` header on tasks and bookings) |
-| `204` | Deleted (task) |
+| `201` | Created: register, create task, create booking, add a subject, ask for a course, first save of a profile (`Location` header on tasks and bookings) |
+| `204` | Deleted a task, or cancelled a course request |
 | `400` | Invalid input (field errors in `errors`), or a request that makes no sense (e.g. a task from a different mentor) |
 | `401` | Missing, invalid, or expired token; wrong email or password |
 | `403` | Logged in, but the role or ownership does not allow it (e.g. a student creating a task) |
@@ -208,7 +211,26 @@ Admins only:
 | `POST /api/admin/mentors/{mentorId}/refuse` | `{"reason": "..."}` | Refuses; the mentor reads the reason |
 | `POST /api/admin/mentors/{mentorId}/remove` | `{"reason": "..."}` | Removes an approved mentor and cancels their sessions that haven't started. Returns the mentor and the cancelled bookings to follow up |
 | `POST /api/admin/mentors/{mentorId}/restore` | | Approves a removed mentor again; cancelled sessions stay cancelled |
+| `GET`, `POST /api/admin/subjects` | `{"name": "Math"}` | Lists every subject, or adds one |
+| `PUT /api/admin/subjects/{subjectId}/name` | `{"name": "Maths"}` | Renames a subject, and its tutoring tasks |
+| `PUT /api/admin/subjects/{subjectId}/retired` | `{"retired": true}` | Retires a subject, or brings it back |
+| `GET /api/admin/courses` | | Lists approved mentors' course requests that are waiting |
+| `POST /api/admin/courses/{courseId}/approve` | | Approves a course and adds its tutoring task; 409 until its mentor is approved |
+| `POST /api/admin/courses/{courseId}/refuse` | `{"reason": "..."}` | Refuses; the mentor reads the reason |
+| `POST /api/admin/courses/{courseId}/withdraw` | `{"reason": "..."}` | Takes an approval back and cancels that course's upcoming bookings, even if the mentor dropped it and kept them. Returns them to follow up |
 | `PUT /api/admin/mentors/{mentorId}/standing` | `{"standing": "PROFESSIONAL"}` | Changes an approved mentor's standing and clears the old one's fields |
+
+Mentors manage their own courses:
+
+| Request | Body | What it does |
+|---|---|---|
+| `GET /api/subjects` | | Lists the subjects open to new requests |
+| `GET`, `POST /api/mentors/courses` | `{"subjectId": 1, "number": "151"}` | Lists your courses, or asks for one |
+| `DELETE /api/mentors/courses/{courseId}` | | Cancels a request that's still waiting |
+| `POST /api/mentors/courses/{courseId}/drop` | `{"keepBookings": true}` or `{"cancelReason": "..."}` | Drops an approved course, keeping or cancelling its upcoming bookings; 409 if it has some and you didn't choose |
+
+Anyone can find tutors with `GET /api/subjects/tutored`, then
+`GET /api/mentors/search?subjectId=1&courseNumber=151`. Deleting a task hides it, so bookings already made keep its name.
 
 Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, book one with `POST /api/bookings`, and
 cancel with `POST /api/bookings/{bookingId}/cancel`. Repeating a cancel is safe: it returns the cancelled booking and

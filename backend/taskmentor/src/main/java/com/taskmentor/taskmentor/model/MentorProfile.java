@@ -308,10 +308,14 @@ public class MentorProfile {
         reviewedAt = now;
     }
 
-    public void requireApproved() {
+    public void requireNotRemoved() {
         if (approvalStatus == ApprovalStatus.REMOVED) {
             throw removedConflict();
         }
+    }
+
+    public void requireApproved() {
+        requireNotRemoved();
         if (approvalStatus != ApprovalStatus.APPROVED) {
             throw new ConflictException("You can do this once an admin has approved your profile");
         }

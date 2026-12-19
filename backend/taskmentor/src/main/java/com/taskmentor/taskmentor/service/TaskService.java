@@ -2,8 +2,8 @@ package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.TaskRequest;
 import com.taskmentor.taskmentor.dto.TaskResponse;
-import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.Category;
+import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
 import com.taskmentor.taskmentor.exception.ForbiddenException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
@@ -33,6 +33,7 @@ public class TaskService {
         MentorProfile mentor = mentorProfileRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ConflictException("Complete your mentor profile before creating tasks"));
         mentor.requireApproved();
+        requireNotTutoring(request);
 
         Task task = new Task();
         task.setMentor(mentor);
@@ -43,35 +44,44 @@ public class TaskService {
 
         task = taskRepository.save(task);
 
-        return mapToResponse(task);
+        return TaskResponse.from(task);
     }
 
     @Transactional
     public TaskResponse updateTask(Long taskId, Long userId, TaskRequest request) {
         Task task = findOwnTaskLockingMentor(taskId, userId, "edit");
 
-        task.setTitle(request.getTitle());
+        if (task.getCourse() == null) {
+            requireNotTutoring(request);
+            task.setTitle(request.getTitle());
+            task.setCategory(request.getCategory());
+        }
         task.setDescription(request.getDescription());
         task.setDuration(request.getDuration());
-        task.setCategory(request.getCategory());
 
-        task = taskRepository.save(task);
-
-        return mapToResponse(task);
+        return TaskResponse.from(task);
     }
 
     @Transactional
     public void deleteTask(Long taskId, Long userId) {
         Task task = findOwnTaskLockingMentor(taskId, userId, "delete");
 
-        // TODO: Add check to prevent deletion if there are upcoming bookings
+        if (task.getCourse() != null) {
+            throw new ConflictException("Drop the course to stop offering this");
+        }
+        task.hide();
+    }
 
-        taskRepository.delete(task);
+    private static void requireNotTutoring(TaskRequest request) {
+        if (request.getCategory() == Category.TUTORING) {
+            throw new BadRequestException("Ask for a course to offer tutoring");
+        }
     }
 
     private Task findOwnTaskLockingMentor(Long taskId, Long userId, String action) {
         mentorProfileRepository.findByUserIdForUpdate(userId);
-        Task task = taskRepository.findById(taskId)
+        Task task = taskRepository.findByIdForUpdate(taskId)
+                .filter(found -> !found.isHidden())
                 .orElseThrow(() -> new NotFoundException("Task not found"));
         if (!task.getMentor().getUser().getUserId().equals(userId)) {
             throw new ForbiddenException("You can only " + action + " your own tasks");
@@ -81,37 +91,26 @@ public class TaskService {
     }
 
     public TaskResponse getTask(Long taskId) {
-        Task task = taskRepository.findByTaskIdAndMentor_ApprovalStatus(taskId, ApprovalStatus.APPROVED)
+        Task task = taskRepository.findOffered(taskId)
                 .orElseThrow(() -> new NotFoundException("Task not found"));
-        return mapToResponse(task);
+        return TaskResponse.from(task);
     }
 
     public List<TaskResponse> getTasksByMentor(Long mentorId) {
-        return taskRepository.findByMentor_MentorIdAndMentor_ApprovalStatus(mentorId, ApprovalStatus.APPROVED).stream()
-                .map(this::mapToResponse)
+        return taskRepository.findOfferedByMentor(mentorId).stream()
+                .map(TaskResponse::from)
                 .collect(Collectors.toList());
     }
 
     public List<TaskResponse> getTasksByCategory(Category category) {
-        return taskRepository.findByCategoryAndMentor_ApprovalStatus(category, ApprovalStatus.APPROVED).stream()
-                .map(this::mapToResponse)
+        return taskRepository.findOfferedByCategory(category).stream()
+                .map(TaskResponse::from)
                 .collect(Collectors.toList());
     }
 
     public List<TaskResponse> getAllTasks() {
-        return taskRepository.findByMentor_ApprovalStatus(ApprovalStatus.APPROVED).stream()
-                .map(this::mapToResponse)
+        return taskRepository.findOffered().stream()
+                .map(TaskResponse::from)
                 .collect(Collectors.toList());
-    }
-
-    private TaskResponse mapToResponse(Task task) {
-        return new TaskResponse(
-                task.getTaskId(),
-                task.getTitle(),
-                task.getDescription(),
-                task.getDuration(),
-                task.getCategory(),
-                task.getMentor().getMentorId()
-        );
     }
 }

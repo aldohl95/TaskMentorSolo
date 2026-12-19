@@ -1,30 +1,38 @@
 import { useState } from 'react';
 import { KEYS } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
-import type { AdminMentorResponse } from '../api/schemas.ts';
-import adminMentorService from '../services/adminMentorService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import ReasonForm from './ReasonForm';
 
-function ReviewMentor({ mentor, onNotice }: { mentor: AdminMentorResponse; onNotice: Notify }) {
+interface ReviewProps {
+  what: string;
+  approvedText: string;
+  refusedText: string;
+  approve: () => Promise<unknown>;
+  refuse: (reason: string) => Promise<unknown>;
+  onNotice: Notify;
+}
+
+const AFFECTED = [KEYS.adminMentors, KEYS.adminCourses];
+
+function Review({ what, approvedText, refusedText, approve, refuse, onNotice }: ReviewProps) {
   const [refusing, setRefusing] = useState(false);
   const [reason, setReason] = useState('');
-  const approve = useSave(() => adminMentorService.approve(mentor.mentorId, mentor.standing), [KEYS.adminMentors]);
-  const refuse = useSave((why: string) => adminMentorService.refuse(mentor.mentorId, why), [KEYS.adminMentors]);
-  const name = `${mentor.firstName} ${mentor.lastName}`;
-  const saving = approve.isPending || refuse.isPending;
+  const approval = useSave(approve, AFFECTED);
+  const refusal = useSave(refuse, AFFECTED);
+  const saving = approval.isPending || refusal.isPending;
 
   const handleApprove = () =>
-    withNotice(onNotice, 'Failed to approve this mentor', async () => {
-      await approve.mutateAsync(undefined);
-      return `${name} is approved.`;
+    withNotice(onNotice, `Failed to approve this ${what}`, async () => {
+      await approval.mutateAsync(undefined);
+      return approvedText;
     });
 
   const handleRefuse = () =>
-    withNotice(onNotice, 'Failed to refuse this mentor', async () => {
-      await refuse.mutateAsync(reason.trim());
-      return `${name} was refused, and will see your reason.`;
+    withNotice(onNotice, `Failed to refuse this ${what}`, async () => {
+      await refusal.mutateAsync(reason.trim());
+      return refusedText;
     });
 
   if (refusing) {
@@ -62,4 +70,4 @@ function ReviewMentor({ mentor, onNotice }: { mentor: AdminMentorResponse; onNot
   );
 }
 
-export default ReviewMentor;
+export default Review;

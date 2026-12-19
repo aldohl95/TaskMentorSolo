@@ -54,6 +54,24 @@ class SlotBookingQueries {
                 .executeUpdate() == 1;
     }
 
+    void cancelBookings(Collection<Long> bookingIds, Collection<Long> slotIds, CancelledBy cancelledBy, String reason,
+                        Instant now) {
+        entityManager.createQuery("UPDATE Booking b "
+                        + "SET b.status = com.taskmentor.taskmentor.enums.BookingStatus.CANCELLED, b.cancelledAt = :now, "
+                        + "b.cancelledBy = :cancelledBy, b.cancelReason = :reason WHERE b.bookingId IN :bookingIds")
+                .setParameter("bookingIds", bookingIds)
+                .setParameter("now", now)
+                .setParameter("cancelledBy", cancelledBy)
+                .setParameter("reason", reason)
+                .executeUpdate();
+        entityManager.createQuery("UPDATE Slot s SET s.bookedCount = (SELECT CAST(COUNT(b) AS Integer) FROM Booking b "
+                        + "WHERE b.slot.slotId = s.slotId "
+                        + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED) "
+                        + "WHERE s.slotId IN :slotIds")
+                .setParameter("slotIds", slotIds)
+                .executeUpdate();
+    }
+
     void refresh(Slot slot) {
         entityManager.refresh(slot);
     }

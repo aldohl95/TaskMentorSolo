@@ -14,7 +14,8 @@ import java.util.Optional;
 public interface BookingRepository extends Repository<Booking, Long> {
 
     String WITH_DETAILS = "SELECT b FROM Booking b JOIN FETCH b.student st JOIN FETCH st.user "
-            + "JOIN FETCH b.slot s JOIN FETCH s.mentor m JOIN FETCH m.user LEFT JOIN FETCH b.task ";
+            + "JOIN FETCH b.slot s JOIN FETCH s.mentor m JOIN FETCH m.user LEFT JOIN FETCH b.task t "
+            + "LEFT JOIN FETCH t.course c LEFT JOIN FETCH c.subject ";
 
     boolean existsBySlot_Mentor_User_UserIdAndStudent_StudentIdAndStatus(Long mentorUserId, Long studentId,
                                                                         BookingStatus status);
@@ -35,6 +36,14 @@ public interface BookingRepository extends Repository<Booking, Long> {
     @Query("SELECT b.bookingId FROM Booking b WHERE b.slot.slotId IN :slotIds "
             + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
     List<Long> findBookedIds(@Param("slotIds") Collection<Long> slotIds);
+
+    @Query("SELECT b.bookingId FROM Booking b WHERE b.slot.slotId IN :slotIds AND b.task.taskId = :taskId "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
+    List<Long> findBookedIdsForTask(@Param("slotIds") Collection<Long> slotIds, @Param("taskId") Long taskId);
+
+    @Query("SELECT COUNT(b) FROM Booking b WHERE b.task.taskId = :taskId AND b.slot.startsAt > :now "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
+    long countUpcomingForTask(@Param("taskId") Long taskId, @Param("now") Instant now);
 
     @Query(WITH_DETAILS + "WHERE b.bookingId IN :bookingIds ORDER BY s.startsAt, b.bookingId")
     List<Booking> findAllWithDetails(@Param("bookingIds") Collection<Long> bookingIds);
