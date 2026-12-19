@@ -2,6 +2,7 @@ package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.TaskRequest;
 import com.taskmentor.taskmentor.dto.TaskResponse;
+import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.Category;
 import com.taskmentor.taskmentor.exception.ConflictException;
 import com.taskmentor.taskmentor.exception.ForbiddenException;
@@ -29,7 +30,7 @@ public class TaskService {
 
     @Transactional
     public TaskResponse createTask(Long userId, TaskRequest request) {
-        MentorProfile mentor = mentorProfileRepository.findByUser_UserId(userId)
+        MentorProfile mentor = mentorProfileRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ConflictException("Complete your mentor profile before creating tasks"));
         mentor.requireApproved();
 
@@ -47,13 +48,7 @@ public class TaskService {
 
     @Transactional
     public TaskResponse updateTask(Long taskId, Long userId, TaskRequest request) {
-        Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new NotFoundException("Task not found"));
-
-        // Verify the task belongs to the requesting mentor
-        if (!task.getMentor().getUser().getUserId().equals(userId)) {
-            throw new ForbiddenException("You can only edit your own tasks");
-        }
+        Task task = findOwnTaskLockingMentor(taskId, userId, "edit");
 
         task.setTitle(request.getTitle());
         task.setDescription(request.getDescription());
@@ -67,39 +62,44 @@ public class TaskService {
 
     @Transactional
     public void deleteTask(Long taskId, Long userId) {
-        Task task = taskRepository.findById(taskId)
-                .orElseThrow(() -> new NotFoundException("Task not found"));
-
-        // Verify the task belongs to the requesting mentor
-        if (!task.getMentor().getUser().getUserId().equals(userId)) {
-            throw new ForbiddenException("You can only delete your own tasks");
-        }
+        Task task = findOwnTaskLockingMentor(taskId, userId, "delete");
 
         // TODO: Add check to prevent deletion if there are upcoming bookings
 
         taskRepository.delete(task);
     }
 
-    public TaskResponse getTask(Long taskId) {
+    private Task findOwnTaskLockingMentor(Long taskId, Long userId, String action) {
+        mentorProfileRepository.findByUserIdForUpdate(userId);
         Task task = taskRepository.findById(taskId)
+                .orElseThrow(() -> new NotFoundException("Task not found"));
+        if (!task.getMentor().getUser().getUserId().equals(userId)) {
+            throw new ForbiddenException("You can only " + action + " your own tasks");
+        }
+        task.getMentor().requireApproved();
+        return task;
+    }
+
+    public TaskResponse getTask(Long taskId) {
+        Task task = taskRepository.findByTaskIdAndMentor_ApprovalStatus(taskId, ApprovalStatus.APPROVED)
                 .orElseThrow(() -> new NotFoundException("Task not found"));
         return mapToResponse(task);
     }
 
     public List<TaskResponse> getTasksByMentor(Long mentorId) {
-        return taskRepository.findByMentor_MentorId(mentorId).stream()
+        return taskRepository.findByMentor_MentorIdAndMentor_ApprovalStatus(mentorId, ApprovalStatus.APPROVED).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
 
     public List<TaskResponse> getTasksByCategory(Category category) {
-        return taskRepository.findByCategory(category).stream()
+        return taskRepository.findByCategoryAndMentor_ApprovalStatus(category, ApprovalStatus.APPROVED).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }
 
     public List<TaskResponse> getAllTasks() {
-        return taskRepository.findAll().stream()
+        return taskRepository.findByMentor_ApprovalStatus(ApprovalStatus.APPROVED).stream()
                 .map(this::mapToResponse)
                 .collect(Collectors.toList());
     }

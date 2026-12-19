@@ -222,6 +222,8 @@ public class MentorProfile {
             if (requested != standing) {
                 throw new ConflictException("Ask an admin to change your standing");
             }
+        } else if (approvalStatus == ApprovalStatus.REMOVED) {
+            throw removedConflict();
         } else if (approvalStatus != ApprovalStatus.WAITING) {
             if (approvalStatus == ApprovalStatus.REFUSED && !refusalReason.equals(refusalReasonSeen)) {
                 throw new ConflictException(
@@ -256,6 +258,9 @@ public class MentorProfile {
         if (approvalStatus == ApprovalStatus.REFUSED) {
             throw new ConflictException("This mentor was refused. They need to send their profile again first");
         }
+        if (approvalStatus == ApprovalStatus.REMOVED) {
+            throw new ConflictException("This mentor was removed. Restore them instead");
+        }
         if (standing != standingSeen) {
             throw new ConflictException("This mentor changed their standing since you opened the page. Check it again");
         }
@@ -269,6 +274,24 @@ public class MentorProfile {
         }
         approvalStatus = ApprovalStatus.REFUSED;
         refusalReason = reason;
+        recordReview(adminId, now);
+    }
+
+    public void remove(String reason, Long adminId, Instant now) {
+        if (approvalStatus != ApprovalStatus.APPROVED) {
+            throw new ConflictException("Only an approved mentor can be removed");
+        }
+        approvalStatus = ApprovalStatus.REMOVED;
+        refusalReason = reason;
+        recordReview(adminId, now);
+    }
+
+    public void restore(Long adminId, Instant now) {
+        if (approvalStatus != ApprovalStatus.REMOVED) {
+            throw new ConflictException("Only a removed mentor can be restored");
+        }
+        approvalStatus = ApprovalStatus.APPROVED;
+        refusalReason = null;
         recordReview(adminId, now);
     }
 
@@ -286,9 +309,16 @@ public class MentorProfile {
     }
 
     public void requireApproved() {
+        if (approvalStatus == ApprovalStatus.REMOVED) {
+            throw removedConflict();
+        }
         if (approvalStatus != ApprovalStatus.APPROVED) {
             throw new ConflictException("You can do this once an admin has approved your profile");
         }
+    }
+
+    private static ConflictException removedConflict() {
+        return new ConflictException("You've been removed as a mentor");
     }
 
     @Override

@@ -2,6 +2,8 @@ package com.taskmentor.taskmentor.controller;
 
 import com.taskmentor.taskmentor.dto.AdminMentorResponse;
 import com.taskmentor.taskmentor.dto.RefuseMentorRequest;
+import com.taskmentor.taskmentor.dto.RemoveMentorRequest;
+import com.taskmentor.taskmentor.dto.RemovedMentorResponse;
 import com.taskmentor.taskmentor.dto.StandingRequest;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.security.AuthUser;
@@ -46,6 +48,17 @@ public class AdminMentorController {
     public AdminMentorResponse refuse(@PathVariable Long mentorId, @Valid @RequestBody RefuseMentorRequest request,
                                       @AuthenticationPrincipal AuthUser me) {
         return mentorApproval.refuse(mentorId, request.reason(), me.userId());
+    }
+
+    @PostMapping("/{mentorId}/remove")
+    public RemovedMentorResponse remove(@PathVariable Long mentorId, @Valid @RequestBody RemoveMentorRequest request,
+                                        @AuthenticationPrincipal AuthUser me) {
+        return mentorApproval.remove(mentorId, request.reason(), me.userId());
+    }
+
+    @PostMapping("/{mentorId}/restore")
+    public AdminMentorResponse restore(@PathVariable Long mentorId, @AuthenticationPrincipal AuthUser me) {
+        return mentorApproval.restore(mentorId, me.userId());
     }
 
     @PutMapping("/{mentorId}/standing")
