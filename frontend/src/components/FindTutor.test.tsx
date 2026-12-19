@@ -58,7 +58,7 @@ test('changing the subject forgets the course, and the search box still counts',
 });
 
 test('a mentor’s card lists the courses they tutor, in order', async () => {
-  const nine = { ...tutoringTask, taskId: 7, course: { subjectId: 40, subject: 'Math', number: '9' } };
+  const nine = { ...tutoringTask, taskId: 7, course: { courseId: 51, subjectId: 40, subject: 'Math', number: '9' } };
   server.on('GET /mentors/search', ok([{ ...maya, tasks: [tutoringTask, task, nine] }, leo]));
   await openFinder();
   expect(screen.getByText('Tutors: Math 9, Math 151')).toBeTruthy();

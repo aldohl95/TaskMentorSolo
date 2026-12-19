@@ -5,11 +5,14 @@ import useSave from '../api/useSave.ts';
 import availabilityService from '../services/availabilityService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
-import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
-import type { DayOfWeek, MeetingMode, SlotId, SlotResponse } from '../api/schemas.ts';
+import { campusDate, groupByCampusDate } from '../utils/campusTime';
+import type { CourseId, CourseTag, DayOfWeek, MeetingMode, SlotId, SlotResponse } from '../api/schemas.ts';
+import { stillApproved } from '../utils/courseName';
 import { INPUT_CLASS } from '../utils/inputClass';
 import Field from './Field';
 import Loaded from './Loaded';
+import SlotRow from './SlotRow';
+import TopicChoice from './TopicChoice';
 
 const DAYS: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
@@ -41,8 +44,11 @@ const EMPTY_FORM: RuleForm = {
   meetingLink: ''
 };
 
-function AvailabilityTab({ onNotice }: { onNotice: Notify }) {
+function AvailabilityTab({ courses, onNotice }: { courses: CourseTag[]; onNotice: Notify }) {
   const [form, setForm] = useState<RuleForm>(EMPTY_FORM);
+  const [picked, setPicked] = useState<CourseId[] | null>(null);
+  const isGroup = Number(form.capacity) > 1;
+  const courseIds = isGroup && picked ? stillApproved(picked, courses) : null;
   const slots = useQuery(mySlotsQuery);
   const publish = useSave(availabilityService.publish, [KEYS.slots, KEYS.mentorProfile]);
   const cancelSession = useSave(
@@ -59,9 +65,11 @@ function AvailabilityTab({ onNotice }: { onNotice: Notify }) {
       const published = await publish.mutateAsync({
         ...form,
         slotMinutes: Number(form.slotMinutes),
-        capacity: Number(form.capacity)
+        capacity: Number(form.capacity),
+        courseIds
       });
       setForm(EMPTY_FORM);
+      setPicked(null);
       return `Published ${published.slots.length} slots.`;
     });
   };
@@ -134,9 +142,12 @@ function AvailabilityTab({ onNotice }: { onNotice: Notify }) {
               </Field>
             )}
           </div>
+          {isGroup && (courses.length > 0 || courseIds) && (
+            <TopicChoice name="publish-topics" courses={courses} chosen={courseIds} onChoose={setPicked} />
+          )}
           <button
             type="submit"
-            disabled={publish.isPending}
+            disabled={publish.isPending || courseIds?.length === 0}
             className="w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
           >
             {publish.isPending ? 'Publishing...' : 'Publish Slots'}
@@ -157,23 +168,13 @@ function AvailabilityTab({ onNotice }: { onNotice: Notify }) {
                     <h3 className="font-semibold text-gray-900 mb-2">{campusDate(day[0].startsAt)}</h3>
                     <ul className="divide-y divide-gray-200 border border-gray-200 rounded-lg">
                       {day.map((slot) => (
-                        <li key={slot.slotId} className="px-4 py-2 flex flex-wrap justify-between gap-x-4 text-sm text-gray-700">
-                          <span className="font-medium">{campusTimeRange(slot)}</span>
-                          <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
-                          {slot.status === 'CANCELLED' ? (
-                            <span className="text-gray-500">Cancelled</span>
-                          ) : (
-                            <span className="flex gap-4">
-                              <span>{slot.bookedCount} of {slot.capacity} booked</span>
-                              <button
-                                onClick={() => handleCancelSession(slot)}
-                                className="text-red-700 underline hover:text-red-800"
-                              >
-                                Cancel session
-                              </button>
-                            </span>
-                          )}
-                        </li>
+                        <SlotRow
+                          key={slot.slotId}
+                          slot={slot}
+                          courses={courses}
+                          onNotice={onNotice}
+                          onCancel={() => handleCancelSession(slot)}
+                        />
                       ))}
                     </ul>
                   </div>

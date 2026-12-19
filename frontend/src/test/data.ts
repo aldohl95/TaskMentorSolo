@@ -54,7 +54,7 @@ export const tutoringTask = TaskResponseSchema.parse({
   duration: 30,
   category: 'TUTORING',
   mentorId: 2,
-  course: { subjectId: 40, subject: 'Math', number: '151' }
+  course: { courseId: 50, subjectId: 40, subject: 'Math', number: '151' }
 });
 
 export const subject = SubjectResponseSchema.parse({ subjectId: 40, name: 'Math', retired: false });
@@ -125,12 +125,14 @@ const session = {
   meetingLink: null
 };
 
-export const slot = SlotResponseSchema.parse({ ...session, capacity: 2, bookedCount: 1, status: 'OPEN' });
+export const slot = SlotResponseSchema.parse({ ...session, capacity: 2, bookedCount: 1, status: 'OPEN', coursesOnly: false, courses: [] });
 
 export const openSlot = OpenSlotResponseSchema.parse({
   ...session,
   seatsLeft: 1,
-  cancelUntil: '2099-03-01T10:00:00-08:00'
+  cancelUntil: '2099-03-01T10:00:00-08:00',
+  coursesOnly: false,
+  courses: []
 });
 
 export const booking = BookingResponseSchema.parse({
