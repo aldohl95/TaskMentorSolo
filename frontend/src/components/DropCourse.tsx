@@ -3,13 +3,11 @@ import { KEYS } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
 import type { OwnCourseResponse } from '../api/schemas.ts';
 import courseService from '../services/courseService';
+import { bookingOutcome, count } from '../utils/bookingOutcome';
 import { courseName } from '../utils/courseName';
-import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
-import Field from './Field';
-
-const bookings = (count: number) => `${count} booking${count === 1 ? '' : 's'}`;
+import KeepOrCancel from './KeepOrCancel';
 
 function DropCourse({ course, onNotice }: { course: OwnCourseResponse; onNotice: Notify }) {
   const [dropping, setDropping] = useState(false);
@@ -30,14 +28,7 @@ function DropCourse({ course, onNotice }: { course: OwnCourseResponse; onNotice:
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     return withNotice(onNotice, 'Failed to drop this course', async () => {
-      const { cancelledBookings, keptBookings } = await drop.mutateAsync(undefined);
-      return [
-        `You dropped ${name}.`,
-        cancelledBookings > 0 && `${bookings(cancelledBookings)} ${cancelledBookings === 1 ? 'was' : 'were'} cancelled.`,
-        keptBookings > 0 && `${bookings(keptBookings)} ${keptBookings === 1 ? 'goes' : 'go'} ahead as planned.`
-      ]
-        .filter(Boolean)
-        .join(' ');
+      return [`You dropped ${name}.`, ...bookingOutcome(await drop.mutateAsync(undefined))].join(' ');
     });
   };
 
@@ -53,29 +44,15 @@ function DropCourse({ course, onNotice }: { course: OwnCourseResponse; onNotice:
     <form onSubmit={handleSubmit} className="space-y-2 pt-2">
       <p>Students won’t be able to book you for {name}. You can ask for it again later.</p>
       {booked > 0 && (
-        <fieldset className="space-y-1">
-          <legend className="font-semibold">You have {bookings(booked)} coming up for it.</legend>
-          <label className="flex items-center gap-2">
-            <input type="radio" name={`drop-${course.courseId}`} checked={!cancelling} onChange={() => setWantsCancel(false)} />
-            <span>Keep them, and only stop new ones</span>
-          </label>
-          <label className="flex items-center gap-2">
-            <input type="radio" name={`drop-${course.courseId}`} checked={cancelling} onChange={() => setWantsCancel(true)} />
-            <span>Cancel them, except any starting too soon to cancel</span>
-          </label>
-        </fieldset>
-      )}
-      {cancelling && (
-        <Field label="Reason (your students will read this) *">
-          <textarea
-            rows={3}
-            required
-            maxLength={500}
-            value={reason}
-            onChange={(e) => setReason(e.target.value)}
-            className={INPUT_CLASS}
-          />
-        </Field>
+        <KeepOrCancel
+          name={`drop-${course.courseId}`}
+          question={`You have ${count(booked, 'booking')} coming up for it.`}
+          except="any starting too soon to cancel"
+          cancelling={cancelling}
+          onChoose={setWantsCancel}
+          reason={reason}
+          onReason={setReason}
+        />
       )}
       <div className="flex gap-2">
         <button type="button" onClick={() => setDropping(false)} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">

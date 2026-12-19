@@ -4,10 +4,12 @@ import com.taskmentor.taskmentor.dto.AvailabilityRuleRequest;
 import com.taskmentor.taskmentor.dto.AvailabilityRuleResponse;
 import com.taskmentor.taskmentor.dto.SessionCancelRequest;
 import com.taskmentor.taskmentor.dto.SlotResponse;
+import com.taskmentor.taskmentor.dto.TaskCourseResponse;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
 import com.taskmentor.taskmentor.model.AvailabilityRule;
+import com.taskmentor.taskmentor.model.MentorCourse;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.Slot;
 import com.taskmentor.taskmentor.repository.AvailabilityRuleRepository;
@@ -22,6 +24,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Set;
 
 @Service
 public class AvailabilityService {
@@ -33,17 +36,20 @@ public class AvailabilityService {
     private final SlotRepository slotRepository;
     private final MentorProfileRepository mentorProfileRepository;
     private final SlotBookings slotBookings;
+    private final SessionTopics sessionTopics;
     private final ZoneId campusZone;
 
     public AvailabilityService(AvailabilityRuleRepository ruleRepository,
                                SlotRepository slotRepository,
                                MentorProfileRepository mentorProfileRepository,
                                SlotBookings slotBookings,
+                               SessionTopics sessionTopics,
                                @Value("${campus.timezone}") ZoneId campusZone) {
         this.ruleRepository = ruleRepository;
         this.slotRepository = slotRepository;
         this.mentorProfileRepository = mentorProfileRepository;
         this.slotBookings = slotBookings;
+        this.sessionTopics = sessionTopics;
         this.campusZone = campusZone;
     }
 
@@ -60,6 +66,11 @@ public class AvailabilityService {
         List<Slot> slots = SlotSchedule.futureSlots(rule, campusZone, now);
         if (slots.isEmpty()) {
             throw new BadRequestException("No upcoming " + request.dayOfWeek() + " falls within those dates");
+        }
+
+        if (request.courseIds() != null) {
+            Set<MentorCourse> courses = sessionTopics.requireListable(mentor, request.courseIds(), request.capacity());
+            slots.forEach(slot -> slot.limitTo(courses));
         }
 
         ruleRepository.save(rule);
@@ -131,6 +142,8 @@ public class AvailabilityService {
                 slot.getMode(),
                 slot.getBuilding(),
                 slot.getRoom(),
-                slot.getMeetingLink());
+                slot.getMeetingLink(),
+                slot.isCoursesOnly(),
+                TaskCourseResponse.listedOn(slot));
     }
 }

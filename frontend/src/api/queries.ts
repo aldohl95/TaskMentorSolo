@@ -7,7 +7,15 @@ import mentorService from '../services/mentorService';
 import studentService from '../services/studentService';
 import subjectService from '../services/subjectService';
 import courseService from '../services/courseService';
-import type { ApprovalStatus, MentorId, MentorProfileResponse, MentorSearchParams } from './schemas.ts';
+import type {
+  ApprovalStatus,
+  CourseId,
+  MentorId,
+  MentorProfileResponse,
+  MentorSearchParams,
+  SessionScope,
+  SlotId
+} from './schemas.ts';
 
 const nullIfNotFound = async <T>(load: Promise<T>): Promise<T | null> => {
   try {
@@ -93,6 +101,12 @@ export const mySlotsQuery = queryOptions({
   queryKey: [...KEYS.slots, 'mine'],
   queryFn: availabilityService.getMyUpcomingSlots
 });
+
+export const uncoveredBookingsQuery = (slotId: SlotId, scope: SessionScope, courseIds: CourseId[]) =>
+  queryOptions({
+    queryKey: [...KEYS.slots, 'uncovered', slotId, scope, courseIds],
+    queryFn: () => availabilityService.findUncovered(slotId, scope, courseIds)
+  });
 
 export const openTimesQuery = (mentorId: MentorId) =>
   queryOptions({

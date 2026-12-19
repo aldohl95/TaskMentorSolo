@@ -11,7 +11,10 @@ function ApprovedAvailability({ onNotice }: { onNotice: Notify }) {
     <Loaded query={profile} what="your profile">
       {(data) =>
         data?.approvalStatus === 'APPROVED' ? (
-          <AvailabilityTab onNotice={onNotice} />
+          <AvailabilityTab
+            courses={(data.tasks ?? []).flatMap(({ course }) => (course ? [course] : []))}
+            onNotice={onNotice}
+          />
         ) : (
           <NeedsApproval to="publish hours" status={data?.approvalStatus} />
         )

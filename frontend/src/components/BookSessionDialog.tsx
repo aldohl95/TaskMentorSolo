@@ -6,7 +6,8 @@ import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
 import { canStillCancel } from '../utils/bookings';
-import type { MentorProfileResponse, SlotId, SubjectId, TaskResponse } from '../api/schemas.ts';
+import { courseName, courseNames } from '../utils/courseName';
+import type { MentorProfileResponse, OpenSlotResponse, SlotId, SubjectId, TaskResponse } from '../api/schemas.ts';
 import { INPUT_CLASS } from '../utils/inputClass';
 import Loaded from './Loaded';
 
@@ -16,6 +17,9 @@ interface BookSessionDialogProps {
   onClose: () => void;
   onBooked: () => void;
 }
+
+const allows = (slot: OpenSlotResponse, task: TaskResponse | null) =>
+  !slot.coursesOnly || slot.courses.some(({ courseId }) => courseId === task?.course?.courseId);
 
 function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDialogProps) {
   const openTimes = useQuery(openTimesQuery(mentor.mentorId));
@@ -33,7 +37,12 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
   const taskGone = task !== null && !tasks.some((offered) => offered.taskId === task.taskId);
   const [studentMsg, setStudentMsg] = useState('');
   const [error, setError] = useState('');
-  const selected = openTimes.data?.find((slot) => slot.slotId === selectedId);
+  const selected = openTimes.data?.find((slot) => slot.slotId === selectedId && allows(slot, task));
+
+  const handleTopic = (chosen: TaskResponse | null) => {
+    setTask(chosen);
+    if (!selected || !allows(selected, chosen)) setSelectedId(null);
+  };
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -65,50 +74,15 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
         {error && <div role="alert" className="mb-4 p-3 rounded bg-red-50 text-red-800 text-sm">{error}</div>}
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          <fieldset>
-            <legend className="text-sm font-medium text-gray-700 mb-1">Open times</legend>
-            <Loaded query={openTimes} what="open times">
-              {(slots) =>
-                slots.length === 0 ? (
-                  <p className="text-sm text-gray-600">No open times right now.</p>
-                ) : (
-                  <div className="max-h-64 overflow-y-auto space-y-3">
-                    {groupByCampusDate(slots).map((day) => (
-                      <div key={day[0].slotId}>
-                        <h3 className="text-sm font-semibold text-gray-900 mb-1">{campusDate(day[0].startsAt)}</h3>
-                        {day.map((slot) => (
-                          <label key={slot.slotId} className="flex items-center gap-2 py-1 text-sm text-gray-700">
-                            <input
-                              type="radio"
-                              name="slot"
-                              required
-                              checked={selectedId === slot.slotId}
-                              onChange={() => setSelectedId(slot.slotId)}
-                            />
-                            <span className="font-medium">{campusTimeRange(slot)}</span>
-                            <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
-                            <span className="ml-auto text-gray-500">
-                              {slot.seatsLeft} {slot.seatsLeft === 1 ? 'seat' : 'seats'} left
-                            </span>
-                          </label>
-                        ))}
-                      </div>
-                    ))}
-                  </div>
-                )
-              }
-            </Loaded>
-          </fieldset>
-
           {(tasks.length > 0 || taskGone) && (
             <label className="block text-sm font-medium text-gray-700">
-              <span className="block mb-1">Task (optional)</span>
+              <span className="block mb-1">What do you need help with?</span>
               <select
                 value={task?.taskId ?? ''}
-                onChange={(e) => setTask(tasks.find((offered) => String(offered.taskId) === e.target.value) ?? null)}
+                onChange={(e) => handleTopic(tasks.find((offered) => String(offered.taskId) === e.target.value) ?? null)}
                 className={INPUT_CLASS}
               >
-                <option value="">No specific task</option>
+                <option value="">No specific topic</option>
                 {taskGone && <option value={task.taskId} disabled>{task.title} (no longer offered)</option>}
                 {tasks.map((offered) => (
                   <option key={offered.taskId} value={offered.taskId}>{offered.title}</option>
@@ -118,9 +92,53 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
           )}
           {taskGone && (
             <div role="alert" className="p-3 rounded bg-yellow-50 text-yellow-900 text-sm">
-              {mentor.firstName} no longer offers “{task.title}”. Choose something else, or no specific task.
+              {mentor.firstName} no longer offers “{task.title}”. Choose something else, or no specific topic.
             </div>
           )}
+
+          <fieldset>
+            <legend className="text-sm font-medium text-gray-700 mb-1">Open times</legend>
+            <Loaded query={openTimes} what="open times">
+              {(slots) =>
+                slots.length === 0 ? (
+                  <p className="text-sm text-gray-600">No open times right now.</p>
+                ) : !slots.some((slot) => allows(slot, task)) ? (
+                  <p className="text-sm text-gray-600">
+                    {task
+                      ? `No open times for ${task.course ? courseName(task.course) : task.title} right now.`
+                      : 'These times are only for certain courses. Choose a topic to see them.'}
+                  </p>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto space-y-3">
+                    {groupByCampusDate(slots.filter((slot) => allows(slot, task))).map((day) => (
+                      <div key={day[0].slotId}>
+                        <h3 className="text-sm font-semibold text-gray-900 mb-1">{campusDate(day[0].startsAt)}</h3>
+                        {day.map((slot) => (
+                          <label key={slot.slotId} className="flex flex-wrap items-center gap-x-2 py-1 text-sm text-gray-700">
+                            <input
+                              type="radio"
+                              name="slot"
+                              required
+                              checked={selected?.slotId === slot.slotId}
+                              onChange={() => setSelectedId(slot.slotId)}
+                            />
+                            <span className="font-medium">{campusTimeRange(slot)}</span>
+                            <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
+                            <span className="ml-auto text-gray-500">
+                              {slot.seatsLeft} {slot.seatsLeft === 1 ? 'seat' : 'seats'} left
+                            </span>
+                            {slot.coursesOnly && (
+                              <span className="w-full pl-5 text-gray-600">Covers {courseNames(slot.courses)}</span>
+                            )}
+                          </label>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )
+              }
+            </Loaded>
+          </fieldset>
 
           <label className="block text-sm font-medium text-gray-700">
             <span className="block mb-1">Message (optional)</span>

@@ -1,5 +1,6 @@
 package com.taskmentor.taskmentor.repository;
 
+import com.taskmentor.taskmentor.enums.CourseStatus;
 import com.taskmentor.taskmentor.model.MentorCourse;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -39,6 +40,9 @@ public interface MentorCourseRepository extends JpaRepository<MentorCourse, Long
 
     Optional<MentorCourse> findByMentor_MentorIdAndSubject_SubjectIdAndNumber(Long mentorId, Long subjectId,
                                                                            String number);
+
+    List<MentorCourse> findByMentor_MentorIdAndStatusAndCourseIdIn(Long mentorId, CourseStatus status,
+                                                                 Collection<Long> courseIds);
 
     @Query("SELECT c FROM MentorCourse c JOIN FETCH c.subject WHERE c.mentor.mentorId IN :mentorIds AND (c.status IN "
             + "(com.taskmentor.taskmentor.enums.CourseStatus.WAITING, com.taskmentor.taskmentor.enums.CourseStatus.APPROVED) "

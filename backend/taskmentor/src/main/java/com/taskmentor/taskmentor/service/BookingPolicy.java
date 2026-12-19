@@ -43,6 +43,10 @@ public class BookingPolicy {
     }
 
     public boolean mentorCanCancel(Slot slot, Instant now) {
-        return now.isBefore(slot.getStartsAt().minus(mentorCancelNotice));
+        return mentorCanCancel(slot.getStartsAt(), now);
+    }
+
+    public boolean mentorCanCancel(Instant startsAt, Instant now) {
+        return now.isBefore(startsAt.minus(mentorCancelNotice));
     }
 }

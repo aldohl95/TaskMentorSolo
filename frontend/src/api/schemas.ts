@@ -49,6 +49,13 @@ export const AuthResponseSchema = z.object({
   userId: UserIdSchema
 });
 
+const CourseTagSchema = z.object({
+  courseId: CourseIdSchema,
+  subjectId: SubjectIdSchema,
+  subject: z.string(),
+  number: z.string()
+});
+
 export const TaskResponseSchema = z.object({
   taskId: TaskIdSchema,
   title: z.string(),
@@ -56,7 +63,7 @@ export const TaskResponseSchema = z.object({
   duration: z.number(),
   category: CategorySchema,
   mentorId: MentorIdSchema,
-  course: z.object({ subjectId: SubjectIdSchema, subject: z.string(), number: z.string() }).nullable()
+  course: CourseTagSchema.nullable()
 });
 
 export const SubjectResponseSchema = z.object({
@@ -71,13 +78,6 @@ export const TutoredSubjectResponseSchema = z.object({
   courseNumbers: z.array(z.string())
 });
 
-const CourseFieldsSchema = z.object({
-  courseId: CourseIdSchema,
-  subjectId: SubjectIdSchema,
-  subject: z.string(),
-  number: z.string()
-});
-
 const CourseStatusSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('WAITING'), reason: z.null() }),
   z.object({ status: z.literal('APPROVED'), reason: z.null() }),
@@ -86,9 +86,9 @@ const CourseStatusSchema = z.discriminatedUnion('status', [
   z.object({ status: z.literal('DROPPED'), reason: z.null() })
 ]);
 
-export const CourseResponseSchema = CourseFieldsSchema.and(CourseStatusSchema);
+export const CourseResponseSchema = CourseTagSchema.and(CourseStatusSchema);
 
-export const OwnCourseResponseSchema = CourseFieldsSchema.extend({ upcomingBookings: z.number() }).and(CourseStatusSchema);
+export const OwnCourseResponseSchema = CourseTagSchema.extend({ upcomingBookings: z.number() }).and(CourseStatusSchema);
 
 export const DroppedCourseResponseSchema = z.object({ cancelledBookings: z.number(), keptBookings: z.number() });
 
@@ -126,7 +126,7 @@ export const AdminMentorResponseSchema = MentorProfileResponseSchema.extend({
   courses: z.array(CourseResponseSchema)
 }).and(ApprovalSchema);
 
-export const AdminCourseResponseSchema = CourseFieldsSchema.extend({
+export const AdminCourseResponseSchema = CourseTagSchema.extend({
   mentor: MentorProfileResponseSchema,
   email: z.string(),
   requestedAt: z.string(),
@@ -172,7 +172,9 @@ export const SlotResponseSchema = z.object({
   mode: MeetingModeSchema,
   building: z.string().nullable(),
   room: z.string().nullable(),
-  meetingLink: z.string().nullable()
+  meetingLink: z.string().nullable(),
+  coursesOnly: z.boolean(),
+  courses: z.array(CourseTagSchema)
 });
 
 export const OpenSlotResponseSchema = z.object({
@@ -183,7 +185,20 @@ export const OpenSlotResponseSchema = z.object({
   mode: MeetingModeSchema,
   building: z.string().nullable(),
   room: z.string().nullable(),
-  cancelUntil: z.string()
+  cancelUntil: z.string(),
+  coursesOnly: z.boolean(),
+  courses: z.array(CourseTagSchema)
+});
+
+export const UncoveredBookingsResponseSchema = z.object({
+  bookingIds: z.array(BookingIdSchema),
+  tooSoonToCancel: z.number()
+});
+
+export const SessionTopicsResponseSchema = z.object({
+  changedSessions: z.number(),
+  cancelledBookings: z.number(),
+  keptBookings: z.number()
 });
 
 export const AvailabilityRuleResponseSchema = z.object({
@@ -220,6 +235,7 @@ export type OwnMentorProfileResponse = z.infer<typeof OwnMentorProfileResponseSc
 export type AdminMentorResponse = z.infer<typeof AdminMentorResponseSchema>;
 export type RemovedMentorResponse = z.infer<typeof RemovedMentorResponseSchema>;
 export type CancelledBookings = z.infer<typeof CancelledBookingsSchema>;
+export type CourseTag = z.infer<typeof CourseTagSchema>;
 export type SubjectResponse = z.infer<typeof SubjectResponseSchema>;
 export type CourseResponse = z.infer<typeof CourseResponseSchema>;
 export type OwnCourseResponse = z.infer<typeof OwnCourseResponseSchema>;
@@ -276,6 +292,18 @@ export interface AvailabilityRuleRequest {
   building: string;
   room: string;
   meetingLink: string;
+  courseIds: CourseId[] | null;
+}
+
+export const SESSION_SCOPES = ['SESSION', 'DAY', 'LATER'] as const;
+
+export type SessionScope = (typeof SESSION_SCOPES)[number];
+
+export interface SessionTopicsRequest {
+  scope: SessionScope;
+  courseIds: CourseId[] | null;
+  seenBookingIds: BookingId[];
+  cancelReason: string | null;
 }
 
 export interface BookingRequest {

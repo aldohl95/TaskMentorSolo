@@ -3,6 +3,7 @@ package com.taskmentor.taskmentor.dto;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 public record OpenSlotResponse(
         Long slotId,
@@ -12,5 +13,7 @@ public record OpenSlotResponse(
         MeetingMode mode,
         String building,
         String room,
-        OffsetDateTime cancelUntil) {
+        OffsetDateTime cancelUntil,
+        boolean coursesOnly,
+        List<TaskCourseResponse> courses) {
 }

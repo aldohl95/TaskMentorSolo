@@ -34,7 +34,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   category (resume review, mock interview, career advice).
 - **Mentor search:** students search the mentor directory by keyword, and by subject and course for tutoring (the API also filters by industry and expertise).
 - **Availability:** mentors publish weekly hours, in person or online, split into slots with a seat limit.
-- **Booking:** students pick an open slot and are confirmed immediately. Simultaneous requests cannot overfill a slot,
+- **Courses per group session:** a mentor can limit a group session to chosen courses, and change that week by week. If that
+  leaves out someone who already booked, the mentor chooses whether to keep or cancel those bookings.
+- **Booking:** students choose a topic, pick an open slot that allows it, and are confirmed immediately. Simultaneous requests cannot overfill a slot,
   and a student cannot hold overlapping bookings or more than 8 upcoming ones.
 - **Cancelling:** students can cancel until 2 hours before an in-person session or 1 hour before an online one, and are
   warned when a booking is already past that point.
@@ -63,6 +65,7 @@ Done:
 - [x] Mentor standing, and approval by an admin
 - [x] Removing and restoring an approved mentor
 - [x] Tutoring by course: subjects, course approval, and search by subject and course
+- [x] Group sessions that list the courses they cover
 - [x] Weekly availability with in-person or online slots, instant booking, and seat limits
 - [x] Secrets kept out of source control; the API refuses to start without a strong JWT secret
 - [x] Correct HTTP status codes, role and ownership checks, and an automated API test suite
@@ -70,7 +73,7 @@ Done:
 - [x] Continuous integration: lint, tests, and build on every pull request
 
 Next:
-- [ ] Peer tutoring: students apply to mentor from their own account, and group sessions list the courses they cover
+- [ ] Peer tutoring: students apply to mentor from their own account
 - [ ] Moving, shortening, and cancelling published slots, and drop-in hours
 - [ ] Tutored-hours reporting: the tutor logs hours, the student confirms, and an admin settles disputes; tutors and admins can export reports
 - [ ] Email and calendar-invite notifications and reminders
@@ -229,11 +232,21 @@ Mentors manage their own courses:
 | `DELETE /api/mentors/courses/{courseId}` | | Cancels a request that's still waiting |
 | `POST /api/mentors/courses/{courseId}/drop` | `{"keepBookings": true}` or `{"cancelReason": "..."}` | Drops an approved course, keeping or cancelling its upcoming bookings; 409 if it has some and you didn't choose |
 
+Mentors choose what their group sessions cover:
+
+| Request | Body | What it does |
+|---|---|---|
+| `POST /api/availability` | The weekly hours, and `"courseIds": [1, 2]` to limit them | Publishes a session for each week. Leaving `courseIds` out means any topic; an empty list is a 400, and so is any list for one-on-one hours |
+| `GET /api/availability/slots/{slotId}/topics/uncovered?scope=DAY&courseIds=1,2` | | The upcoming bookings a change wouldn't cover, and how many start too soon to cancel |
+| `PUT /api/availability/slots/{slotId}/topics` | `{"scope": "DAY", "courseIds": [1, 2], "seenBookingIds": [9], "cancelReason": "..."}` | Changes what students can book. `scope` is `SESSION`, `DAY` or `LATER`. Leaving `courseIds` out means any topic, and leaving `cancelReason` out keeps the bookings. 409 if the uncovered bookings aren't exactly `seenBookingIds` |
+
+A session whose `coursesOnly` is true and whose `courses` is empty is paused. Students can't see or book it.
+
 Anyone can find tutors with `GET /api/subjects/tutored`, then
 `GET /api/mentors/search?subjectId=1&courseNumber=151`. Deleting a task hides it, so bookings already made keep its name.
 
 Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, book one with `POST /api/bookings`, and
-cancel with `POST /api/bookings/{bookingId}/cancel`. Repeating a cancel is safe: it returns the cancelled booking and
+cancel with `POST /api/bookings/{bookingId}/cancel`. Booking a topic the session doesn't allow is a 409. Repeating a cancel is safe: it returns the cancelled booking and
 frees the seat only once.
 
 ## 🗄️ Database migrations

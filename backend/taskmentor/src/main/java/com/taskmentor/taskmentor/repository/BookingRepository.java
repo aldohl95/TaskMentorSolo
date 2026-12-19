@@ -17,6 +17,14 @@ public interface BookingRepository extends Repository<Booking, Long> {
             + "JOIN FETCH b.slot s JOIN FETCH s.mentor m JOIN FETCH m.user LEFT JOIN FETCH b.task t "
             + "LEFT JOIN FETCH t.course c LEFT JOIN FETCH c.subject ";
 
+    interface BookedCourse {
+        Long getBookingId();
+
+        Instant getStartsAt();
+
+        Long getCourseId();
+    }
+
     boolean existsBySlot_Mentor_User_UserIdAndStudent_StudentIdAndStatus(Long mentorUserId, Long studentId,
                                                                         BookingStatus status);
 
@@ -40,6 +48,11 @@ public interface BookingRepository extends Repository<Booking, Long> {
     @Query("SELECT b.bookingId FROM Booking b WHERE b.slot.slotId IN :slotIds AND b.task.taskId = :taskId "
             + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
     List<Long> findBookedIdsForTask(@Param("slotIds") Collection<Long> slotIds, @Param("taskId") Long taskId);
+
+    @Query("SELECT b.bookingId AS bookingId, b.slot.startsAt AS startsAt, c.courseId AS courseId FROM Booking b "
+            + "LEFT JOIN b.task t LEFT JOIN t.course c WHERE b.slot.slotId IN :slotIds "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED ORDER BY b.slot.startsAt, b.bookingId")
+    List<BookedCourse> findBookedCourses(@Param("slotIds") Collection<Long> slotIds);
 
     @Query("SELECT COUNT(b) FROM Booking b WHERE b.task.taskId = :taskId AND b.slot.startsAt > :now "
             + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")

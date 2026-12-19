@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Size;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 public record AvailabilityRuleRequest(
         @NotNull(message = "Day of week is required")
@@ -48,5 +49,7 @@ public record AvailabilityRuleRequest(
 
         @Size(max = 500, message = "Meeting link must be at most 500 characters")
         @Pattern(regexp = "^(https?://\\S+)?$", message = "Meeting link must start with http:// or https://")
-        String meetingLink) {
+        String meetingLink,
+
+        List<@NotNull Long> courseIds) {
 }

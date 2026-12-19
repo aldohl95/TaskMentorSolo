@@ -18,6 +18,7 @@ import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -220,6 +221,37 @@ class BookingConcurrencyTest extends IntegrationTest {
             assertBookedCount(1, slotId);
             assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM bookings WHERE task_id = ? AND status = 'BOOKED'",
                     Integer.class, taskId));
+        }
+    }
+
+    @Test
+    void changingASessionsCoursesWhileStudentsBook_neverLeavesABookingTheMentorHasNotSeen() throws Exception {
+        Session admin = admin();
+        long subjectId = createSubject(admin, uniqueSubject());
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            long listed = approvedCourse(admin, mentor, subjectId, "151");
+            long slotId = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 6);
+            Session leaving = studentWithProfile();
+            long leavingBooking = createBooking(leaving, slotId, tutoringTask(listed));
+            Session noTopic = studentWithProfile();
+            AtomicInteger changed = new AtomicInteger();
+            Callable<Integer> change = () -> {
+                changed.set(doPut("/api/availability/slots/" + slotId + "/topics", mentor.session(),
+                        Map.of("scope", "SESSION", "courseIds", List.of(listed), "seenBookingIds", List.of()))
+                        .andReturn().getResponse().getStatus());
+                return changed.get();
+            };
+
+            List<Integer> statuses = allAtOnce(List.of(change, book(noTopic, slotId), cancel(leaving, leavingBooking),
+                    bookTask(studentWithProfile(), slotId, tutoringTask(listed)),
+                    bookTask(studentWithProfile(), slotId, tutoringTask(listed))));
+
+            assertEquals(1, Collections.frequency(statuses, 409), "got " + statuses);
+            int uncovered = jdbc.queryForObject("SELECT count(*) FROM bookings WHERE slot_id = ? AND task_id IS NULL",
+                    Integer.class, slotId);
+            assertEquals(changed.get() == 200 ? 0 : 1, uncovered);
+            assertBookedCount(2 + uncovered, slotId);
         }
     }
 

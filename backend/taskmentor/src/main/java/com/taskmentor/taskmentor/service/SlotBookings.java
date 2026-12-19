@@ -1,6 +1,8 @@
 package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.BookingRequest;
+import com.taskmentor.taskmentor.dto.SessionTopicsResponse;
+import com.taskmentor.taskmentor.dto.UncoveredBookingsResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.enums.CancelledBy;
@@ -9,11 +11,13 @@ import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.Booking;
+import com.taskmentor.taskmentor.model.MentorCourse;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.Slot;
 import com.taskmentor.taskmentor.model.StudentProfile;
 import com.taskmentor.taskmentor.model.Task;
 import com.taskmentor.taskmentor.repository.BookingRepository;
+import com.taskmentor.taskmentor.repository.BookingRepository.BookedCourse;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
 import com.taskmentor.taskmentor.repository.StudentProfileRepository;
@@ -25,6 +29,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Set;
 
 @Component
 public class SlotBookings {
@@ -75,6 +80,9 @@ public class SlotBookings {
         }
 
         requireOffered(task, slot.getMentor());
+        if (!slot.allows(task)) {
+            throw new ConflictException("This session doesn't cover that. Choose another time or topic");
+        }
         return queries.insert(new Booking(student, slot, task, request.studentMsg(), now));
     }
 
@@ -128,6 +136,49 @@ public class SlotBookings {
         return bookingRepository.findAllWithDetails(bookingIds);
     }
 
+    @Transactional(readOnly = true)
+    public UncoveredBookingsResponse findUncovered(List<Long> slotIds, Collection<Long> courseIds, Instant now) {
+        List<BookedCourse> uncovered = uncovered(slotIds, courseIds);
+        return new UncoveredBookingsResponse(bookingIds(uncovered), uncovered.size() - cancellable(uncovered, now).size());
+    }
+
+    @Transactional
+    public SessionTopicsResponse changeTopics(List<Long> slotIds, Collection<MentorCourse> courses,
+                                              Set<Long> seenBookingIds, String cancelReason, Instant now) {
+        List<Slot> slots = lockSlots(slotIds);
+        List<BookedCourse> uncovered = uncovered(slotIds,
+                courses == null ? null : courses.stream().map(MentorCourse::getCourseId).toList());
+        if (!seenBookingIds.equals(Set.copyOf(bookingIds(uncovered)))) {
+            throw new ConflictException("The bookings for this session just changed. Check them and save again");
+        }
+        slots.forEach(slot -> {
+            if (courses == null) {
+                slot.openToAnyTopic();
+            } else {
+                slot.limitTo(courses);
+            }
+        });
+        List<Long> cancelled = cancelReason == null ? List.of() : bookingIds(cancellable(uncovered, now));
+        if (!cancelled.isEmpty()) {
+            queries.cancelBookings(cancelled, slotIds, CancelledBy.MENTOR, cancelReason, now);
+        }
+        return new SessionTopicsResponse(slots.size(), cancelled.size(), uncovered.size() - cancelled.size());
+    }
+
+    private List<BookedCourse> uncovered(List<Long> slotIds, Collection<Long> courseIds) {
+        return courseIds == null ? List.of() : bookingRepository.findBookedCourses(slotIds).stream()
+                .filter(booking -> booking.getCourseId() == null || !courseIds.contains(booking.getCourseId()))
+                .toList();
+    }
+
+    private List<BookedCourse> cancellable(List<BookedCourse> bookings, Instant now) {
+        return bookings.stream().filter(booking -> policy.mentorCanCancel(booking.getStartsAt(), now)).toList();
+    }
+
+    private static List<Long> bookingIds(List<BookedCourse> bookings) {
+        return bookings.stream().map(BookedCourse::getBookingId).toList();
+    }
+
     private static List<Long> slotIds(List<Slot> slots) {
         return slots.stream().map(Slot::getSlotId).toList();
     }
@@ -146,9 +197,11 @@ public class SlotBookings {
     }
 
     private List<Slot> lockSlots(Collection<Long> slotIds) {
-        return slotIds.stream().sorted()
-                .map(slotId -> slotRepository.findByIdForUpdate(slotId).orElseThrow(SlotBookings::sessionNotFound))
-                .toList();
+        List<Slot> slots = slotRepository.findAllByIdForUpdate(slotIds);
+        if (slots.size() != slotIds.size()) {
+            throw sessionNotFound();
+        }
+        return slots;
     }
 
     private List<Slot> lockOpenNotStarted(Long mentorId, Instant now) {
