@@ -1,38 +1,48 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
-import { KEYS, openTimesQuery } from '../api/queries.ts';
+import { KEYS, mentorToBookQuery, openTimesQuery } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
 import { canStillCancel } from '../utils/bookings';
-import type { MentorProfileResponse, SlotId } from '../api/schemas.ts';
+import type { MentorProfileResponse, SlotId, SubjectId, TaskResponse } from '../api/schemas.ts';
 import { INPUT_CLASS } from '../utils/inputClass';
 import Loaded from './Loaded';
 
 interface BookSessionDialogProps {
   mentor: MentorProfileResponse;
+  course: { subjectId: SubjectId; number: string } | null;
   onClose: () => void;
   onBooked: () => void;
 }
 
-function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps) {
+function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDialogProps) {
   const openTimes = useQuery(openTimesQuery(mentor.mentorId));
-  const book = useSave(bookingService.createBooking, [KEYS.bookings, KEYS.slots, KEYS.mentorSearch]);
+  const book = useSave(bookingService.createBooking, [KEYS.bookings, KEYS.slots, KEYS.mentorSearch, KEYS.tutored]);
   const [selectedId, setSelectedId] = useState<SlotId | null>(null);
-  const [taskId, setTaskId] = useState('');
+  const latest = useQuery(mentorToBookQuery(mentor));
+  const tasks = latest.data?.tasks ?? [];
+  const [task, setTask] = useState<TaskResponse | null>(
+    () =>
+      mentor.tasks?.find(
+        (offered) =>
+          course && offered.course?.subjectId === course.subjectId && offered.course.number === course.number
+      ) ?? null
+  );
+  const taskGone = task !== null && !tasks.some((offered) => offered.taskId === task.taskId);
   const [studentMsg, setStudentMsg] = useState('');
   const [error, setError] = useState('');
   const selected = openTimes.data?.find((slot) => slot.slotId === selectedId);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (!selected) return;
+    if (!selected || taskGone) return;
     setError('');
     try {
       await book.mutateAsync({
         slotId: selected.slotId,
-        taskId: mentor.tasks?.find((task) => String(task.taskId) === taskId)?.taskId ?? null,
+        taskId: task?.taskId ?? null,
         studentMsg: studentMsg.trim() || null
       });
       onBooked();
@@ -90,16 +100,26 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
             </Loaded>
           </fieldset>
 
-          {mentor.tasks && mentor.tasks.length > 0 && (
+          {(tasks.length > 0 || taskGone) && (
             <label className="block text-sm font-medium text-gray-700">
               <span className="block mb-1">Task (optional)</span>
-              <select value={taskId} onChange={(e) => setTaskId(e.target.value)} className={INPUT_CLASS}>
+              <select
+                value={task?.taskId ?? ''}
+                onChange={(e) => setTask(tasks.find((offered) => String(offered.taskId) === e.target.value) ?? null)}
+                className={INPUT_CLASS}
+              >
                 <option value="">No specific task</option>
-                {mentor.tasks.map((task) => (
-                  <option key={task.taskId} value={task.taskId}>{task.title}</option>
+                {taskGone && <option value={task.taskId} disabled>{task.title} (no longer offered)</option>}
+                {tasks.map((offered) => (
+                  <option key={offered.taskId} value={offered.taskId}>{offered.title}</option>
                 ))}
               </select>
             </label>
+          )}
+          {taskGone && (
+            <div role="alert" className="p-3 rounded bg-yellow-50 text-yellow-900 text-sm">
+              {mentor.firstName} no longer offers “{task.title}”. Choose something else, or no specific task.
+            </div>
           )}
 
           <label className="block text-sm font-medium text-gray-700">
@@ -130,7 +150,7 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
             </button>
             <button
               type="submit"
-              disabled={book.isPending || !selected}
+              disabled={book.isPending || !selected || taskGone}
               className="flex-1 py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
             >
               {book.isPending ? 'Booking...' : 'Book'}
