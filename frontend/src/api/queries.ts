@@ -1,0 +1,61 @@
+import { queryOptions } from '@tanstack/react-query';
+import { isAxiosError } from 'axios';
+import availabilityService from '../services/availabilityService';
+import bookingService from '../services/bookingService';
+import mentorService from '../services/mentorService';
+import studentService from '../services/studentService';
+import type { MentorId } from './schemas.ts';
+
+const nullIfNotFound = async <T>(load: Promise<T>): Promise<T | null> => {
+  try {
+    return await load;
+  } catch (error) {
+    if (isAxiosError(error) && error.response?.status === 404) return null;
+    throw error;
+  }
+};
+
+export const KEYS = {
+  studentProfile: ['studentProfile'],
+  mentorProfile: ['mentorProfile'],
+  mentorSearch: ['mentorSearch'],
+  bookings: ['bookings'],
+  slots: ['slots']
+} as const;
+
+export const studentProfileQuery = queryOptions({
+  queryKey: KEYS.studentProfile,
+  queryFn: () => nullIfNotFound(studentService.getMyProfile())
+});
+
+export const mentorProfileQuery = queryOptions({
+  queryKey: KEYS.mentorProfile,
+  queryFn: () => nullIfNotFound(mentorService.getMyProfile())
+});
+
+export const mentorSearchQuery = (keyword: string) =>
+  queryOptions({
+    queryKey: [...KEYS.mentorSearch, keyword],
+    queryFn: () => mentorService.searchMentors(keyword ? { keyword } : {})
+  });
+
+export const studentBookingsQuery = queryOptions({
+  queryKey: [...KEYS.bookings, 'student'],
+  queryFn: bookingService.getMyBookingsAsStudent
+});
+
+export const mentorBookingsQuery = queryOptions({
+  queryKey: [...KEYS.bookings, 'mentor'],
+  queryFn: bookingService.getMyBookingsAsMentor
+});
+
+export const mySlotsQuery = queryOptions({
+  queryKey: [...KEYS.slots, 'mine'],
+  queryFn: availabilityService.getMyUpcomingSlots
+});
+
+export const openTimesQuery = (mentorId: MentorId) =>
+  queryOptions({
+    queryKey: [...KEYS.slots, 'open', mentorId],
+    queryFn: () => bookingService.getBookableSlots(mentorId)
+  });

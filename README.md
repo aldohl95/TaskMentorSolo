@@ -40,8 +40,8 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 |---|---|
 | Backend | Java 21, Spring Boot 3.5, Spring Security (JWT with jjwt), Spring Data JPA |
 | Database | PostgreSQL, Flyway migrations |
-| Frontend | TypeScript, React 19, Vite, Tailwind CSS 4, React Router, Axios |
-| Testing | JUnit 5, Spring MockMvc, Testcontainers (real PostgreSQL), Node's built-in test runner |
+| Frontend | TypeScript, React 19, Vite, Tailwind CSS 4, React Router, Axios, TanStack Query |
+| Testing | JUnit 5, Spring MockMvc, Testcontainers (real PostgreSQL), Node's built-in test runner, Vitest and Testing Library (screens) |
 
 ```
 backend/taskmentor/   Spring Boot API (controller -> service -> repository, DTOs, security, exceptions)
