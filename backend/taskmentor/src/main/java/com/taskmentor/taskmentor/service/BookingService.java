@@ -6,6 +6,7 @@ import com.taskmentor.taskmentor.dto.MentorProfileResponse;
 import com.taskmentor.taskmentor.dto.OpenSlotResponse;
 import com.taskmentor.taskmentor.dto.StudentProfileResponse;
 import com.taskmentor.taskmentor.dto.TaskResponse;
+import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.Booking;
@@ -51,7 +52,7 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<OpenSlotResponse> getBookableSlots(Long mentorId, Long userId) {
-        if (!mentorProfileRepository.existsById(mentorId)) {
+        if (!mentorProfileRepository.existsByMentorIdAndApprovalStatus(mentorId, ApprovalStatus.APPROVED)) {
             throw new NotFoundException("Mentor not found");
         }
         return slotRepository.findBookable(mentorId, userId, Instant.now()).stream().map(this::toOpenSlot).toList();
@@ -161,19 +162,7 @@ public class BookingService {
     }
 
     private static MentorProfileResponse toResponse(MentorProfile mentor) {
-        return new MentorProfileResponse(
-                mentor.getMentorId(),
-                mentor.getUser().getUserId(),
-                mentor.getFirstName(),
-                mentor.getLastName(),
-                mentor.getBio(),
-                mentor.getRoleTitle(),
-                mentor.getCompany(),
-                mentor.getYrsExp(),
-                mentor.getIndustries(),
-                mentor.getExpertise(),
-                mentor.getPhotoUrl(),
-                null);
+        return MentorProfileResponse.from(mentor, null);
     }
 
     private static TaskResponse toResponse(Task task) {

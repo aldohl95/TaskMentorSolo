@@ -63,9 +63,7 @@ class ProfileApiTest extends IntegrationTest {
 
     @Test
     void aStudentCannotBecomeAMentor() throws Exception {
-        Map<String, String> mentorProfile = Map.of(
-                "firstName", "Eve", "lastName", "Student", "roleTitle", "Boss", "company", "Acme");
-        doPut("/api/mentors/profile", register("STUDENT"), mentorProfile).andExpect(status().isForbidden());
+        doPut("/api/mentors/profile", register("STUDENT"), PROFESSIONAL).andExpect(status().isForbidden());
     }
 
     @Test

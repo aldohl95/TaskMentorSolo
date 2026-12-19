@@ -114,13 +114,24 @@ public abstract class IntegrationTest {
     public record Mentor(Session session, long mentorId) {
     }
 
-    /** Registers a mentor and saves their profile. */
+    protected static final Map<String, Object> PROFESSIONAL = Map.of("firstName", "Mia", "lastName", "Mentor",
+            "standing", "PROFESSIONAL", "roleTitle", "Engineer", "company", "Acme");
+
     protected Mentor mentorWithProfile() throws Exception {
+        Mentor mentor = waitingMentor(PROFESSIONAL);
+        setApproval(mentor, "APPROVED", null);
+        return mentor;
+    }
+
+    protected Mentor waitingMentor(Map<String, Object> profile) throws Exception {
         Session mentor = register("MENTOR");
-        JsonNode profile = body(doPut("/api/mentors/profile", mentor, Map.of(
-                "firstName", "Mia", "lastName", "Mentor", "roleTitle", "Engineer", "company", "Acme"))
-                .andExpect(status().isCreated()));
-        return new Mentor(mentor, profile.get("mentorId").asLong());
+        JsonNode saved = body(doPut("/api/mentors/profile", mentor, profile).andExpect(status().isCreated()));
+        return new Mentor(mentor, saved.get("mentorId").asLong());
+    }
+
+    protected void setApproval(Mentor mentor, String approvalStatus, String refusalReason) {
+        fixtures.update("UPDATE mentors SET approval_status = ?, refusal_reason = ? WHERE mentor_id = ?",
+                approvalStatus, refusalReason, mentor.mentorId());
     }
 
     protected long createTask(Session mentor) throws Exception {

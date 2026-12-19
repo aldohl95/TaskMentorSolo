@@ -51,6 +51,7 @@ public class AvailabilityService {
     public AvailabilityRuleResponse publish(Long userId, AvailabilityRuleRequest request) {
         MentorProfile mentor = mentorProfileRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ConflictException("Complete your mentor profile before publishing availability"));
+        mentor.requireApproved();
         requireValidSchedule(request);
         requireLocation(request);
 

@@ -1,11 +1,15 @@
 package com.taskmentor.taskmentor.model;
 
 
+import com.taskmentor.taskmentor.enums.ApprovalStatus;
+import com.taskmentor.taskmentor.enums.Standing;
+import com.taskmentor.taskmentor.exception.ConflictException;
 import jakarta.persistence.*;
 
 import com.taskmentor.taskmentor.model.Task;
 
 import java.io.Serializable;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -47,24 +51,28 @@ public class MentorProfile {
     @Column(name = "photo_url")
     private String photoUrl;
 
+    @Enumerated(EnumType.STRING)
+    private Standing standing;
+
+    private String major;
+
+    @Column(name = "grad_year")
+    private Integer gradYear;
+
+    private String department;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "approval_status")
+    private ApprovalStatus approvalStatus;
+
+    @Column(name = "refusal_reason")
+    private String refusalReason;
+
+    @Column(name = "submitted_at")
+    private Instant submittedAt;
+
     public MentorProfile() {
 
-    }
-
-    public MentorProfile(Long mentorId, User user, List<Task> tasks, String firstName, String lastName, String bio,
-                         String roleTitle, String company, String yrsExp, String industries, String expertise, String photoUrl) {
-        this.mentorId = mentorId;
-        this.user = user;
-        this.tasks = tasks;
-        this.firstName = firstName;
-        this.lastName = lastName;
-        this.bio = bio;
-        this.roleTitle = roleTitle;
-        this.company = company;
-        this.yrsExp = yrsExp;
-        this.industries = industries;
-        this.expertise = expertise;
-        this.photoUrl = photoUrl;
     }
 
     public Long getMentorId() {
@@ -161,6 +169,80 @@ public class MentorProfile {
 
     public void setPhotoUrl(String photoUrl) {
         this.photoUrl = photoUrl;
+    }
+
+    public Standing getStanding() {
+        return standing;
+    }
+
+    public String getMajor() {
+        return major;
+    }
+
+    public void setMajor(String major) {
+        this.major = major;
+    }
+
+    public Integer getGradYear() {
+        return gradYear;
+    }
+
+    public void setGradYear(Integer gradYear) {
+        this.gradYear = gradYear;
+    }
+
+    public String getDepartment() {
+        return department;
+    }
+
+    public void setDepartment(String department) {
+        this.department = department;
+    }
+
+    public ApprovalStatus getApprovalStatus() {
+        return approvalStatus;
+    }
+
+    public String getRefusalReason() {
+        return refusalReason;
+    }
+
+    public void submit(Standing requested, String refusalReasonSeen, Instant now) {
+        if (approvalStatus == ApprovalStatus.APPROVED) {
+            if (requested != standing) {
+                throw new ConflictException("Ask an admin to change your standing");
+            }
+        } else if (approvalStatus != ApprovalStatus.WAITING) {
+            if (approvalStatus == ApprovalStatus.REFUSED && !refusalReason.equals(refusalReasonSeen)) {
+                throw new ConflictException(
+                        "An admin has refused your profile since you opened this page. Read why, then send it again");
+            }
+            approvalStatus = ApprovalStatus.WAITING;
+            refusalReason = null;
+            submittedAt = now;
+        }
+        setStanding(requested);
+    }
+
+    private void setStanding(Standing newStanding) {
+        standing = newStanding;
+        if (newStanding != Standing.STUDENT) {
+            major = null;
+            gradYear = null;
+        }
+        if (newStanding != Standing.PROFESSOR) {
+            department = null;
+        }
+        if (newStanding != Standing.PROFESSIONAL) {
+            roleTitle = null;
+            company = null;
+        }
+    }
+
+    public void requireApproved() {
+        if (approvalStatus != ApprovalStatus.APPROVED) {
+            throw new ConflictException("You can do this once an admin has approved your profile");
+        }
     }
 
     @Override
