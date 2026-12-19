@@ -31,7 +31,7 @@ public class TaskController {
                                                    @AuthenticationPrincipal AuthUser me) {
         TaskResponse created = taskService.createTask(me.userId(), request);
         URI location = ServletUriComponentsBuilder.fromCurrentRequest()
-                .path("/{id}").buildAndExpand(created.getTaskId()).toUri();
+                .path("/{id}").buildAndExpand(created.taskId()).toUri();
         return ResponseEntity.created(location).body(created);
     }
 

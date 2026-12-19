@@ -9,6 +9,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
+import java.time.Duration;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -55,8 +56,15 @@ class QueryCountTest extends IntegrationTest {
             mentorNamed("Querycount", tasks);
         }
 
+        Session admin = admin();
+        long subjectId = createSubject(admin, uniqueSubject());
+        for (String number : new String[]{"101", "151"}) {
+            approvedCourse(admin, mentorNamed("Querycount", 1), subjectId, number);
+        }
+
         assertEquals(1, queriesFor("/api/mentors/search", null));
         assertEquals(1, queriesFor("/api/mentors/search?keyword=querycount", null));
+        assertEquals(1, queriesFor("/api/mentors/search?subjectId=" + subjectId, null));
     }
 
     @Test
@@ -76,5 +84,20 @@ class QueryCountTest extends IntegrationTest {
         int bookingListQuery = 1;
 
         assertEquals(2 + bookingListQuery, queriesFor("/api/bookings/student", student));
+    }
+
+    @Test
+    void listingBookings_takesNoExtraQueriesForTheirCourses() throws Exception {
+        Session admin = admin();
+        Session student = studentWithProfile();
+        Mentor mentor = mentorWithProfile();
+        createBooking(student, createSlot(mentor, Duration.ofDays(7), "ONLINE", 1), createTask(mentor.session()));
+        long withoutCourses = queriesFor("/api/bookings/student", student);
+        for (int day = 8; day < 11; day++) {
+            long courseId = approvedCourse(admin, mentor, createSubject(admin, uniqueSubject()), "151");
+            createBooking(student, createSlot(mentor, Duration.ofDays(day), "ONLINE", 1), tutoringTask(courseId));
+        }
+
+        assertEquals(withoutCourses, queriesFor("/api/bookings/student", student));
     }
 }

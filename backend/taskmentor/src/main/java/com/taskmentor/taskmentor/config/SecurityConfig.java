@@ -81,7 +81,8 @@ public class SecurityConfig {
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/mentors/search", "/api/mentors/*/profile").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/mentors/search", "/api/mentors/*/profile",
+                                "/api/subjects/tutored").permitAll()
                         .anyRequest().authenticated()
                 )
                 // Missing or invalid credentials are 401 (the default would be 403).

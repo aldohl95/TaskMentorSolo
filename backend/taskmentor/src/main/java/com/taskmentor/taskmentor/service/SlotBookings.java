@@ -65,6 +65,7 @@ public class SlotBookings {
             throw new ConflictException("You can have at most " + policy.maxUpcoming() + " upcoming bookings");
         }
 
+        Task task = request.taskId() == null ? null : lockTask(request.taskId());
         Slot slot = takeSeat(request.slotId(), now);
         if (slot.getMentor().getUser().getUserId().equals(studentUserId)) {
             throw new BadRequestException("You cannot book your own session");
@@ -73,7 +74,7 @@ public class SlotBookings {
             throw new ConflictException("You already have a booking at that time");
         }
 
-        Task task = findTask(request.taskId(), slot.getMentor());
+        requireOffered(task, slot.getMentor());
         return queries.insert(new Booking(student, slot, task, request.studentMsg(), now));
     }
 
@@ -181,15 +182,20 @@ public class SlotBookings {
         throw new ConflictException("This session is full");
     }
 
-    private Task findTask(Long taskId, MentorProfile mentor) {
-        if (taskId == null) {
-            return null;
+    private Task lockTask(Long taskId) {
+        return taskRepository.findByIdForShare(taskId).orElseThrow(() -> new NotFoundException("Task not found"));
+    }
+
+    private static void requireOffered(Task task, MentorProfile mentor) {
+        if (task == null) {
+            return;
         }
-        Task task = taskRepository.findById(taskId).orElseThrow(() -> new NotFoundException("Task not found"));
         if (!task.getMentor().getMentorId().equals(mentor.getMentorId())) {
             throw new BadRequestException("That task is not offered by this mentor");
         }
-        return task;
+        if (task.isHidden()) {
+            throw new ConflictException("This mentor no longer offers that task");
+        }
     }
 
     private static NotFoundException sessionNotFound() {

@@ -14,7 +14,8 @@ import java.util.Optional;
 public interface BookingRepository extends Repository<Booking, Long> {
 
     String WITH_DETAILS = "SELECT b FROM Booking b JOIN FETCH b.student st JOIN FETCH st.user "
-            + "JOIN FETCH b.slot s JOIN FETCH s.mentor m JOIN FETCH m.user LEFT JOIN FETCH b.task ";
+            + "JOIN FETCH b.slot s JOIN FETCH s.mentor m JOIN FETCH m.user LEFT JOIN FETCH b.task t "
+            + "LEFT JOIN FETCH t.course c LEFT JOIN FETCH c.subject ";
 
     boolean existsBySlot_Mentor_User_UserIdAndStudent_StudentIdAndStatus(Long mentorUserId, Long studentId,
                                                                         BookingStatus status);

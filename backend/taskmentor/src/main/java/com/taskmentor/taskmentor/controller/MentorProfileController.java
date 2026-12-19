@@ -48,14 +48,15 @@ public class MentorProfileController {
     @GetMapping("/search")
     public List<MentorProfileResponse> searchMentors(@RequestParam(required = false) String keyword,
                                                      @RequestParam(required = false) String industry,
-                                                     @RequestParam(required = false) String expertise) {
-        if (keyword != null && !keyword.isEmpty()) {
-            return mentorProfileService.searchMentors(keyword);
-        } else if (industry != null && !industry.isEmpty()) {
+                                                     @RequestParam(required = false) String expertise,
+                                                     @RequestParam(required = false) Long subjectId,
+                                                     @RequestParam(required = false) String courseNumber) {
+        boolean searching = subjectId != null || (keyword != null && !keyword.isEmpty());
+        if (!searching && industry != null && !industry.isEmpty()) {
             return mentorProfileService.filterByIndustry(industry);
-        } else if (expertise != null && !expertise.isEmpty()) {
+        } else if (!searching && expertise != null && !expertise.isEmpty()) {
             return mentorProfileService.filterByExpertise(expertise);
         }
-        return mentorProfileService.getAllMentors();
+        return mentorProfileService.searchMentors(keyword, subjectId, courseNumber);
     }
 }

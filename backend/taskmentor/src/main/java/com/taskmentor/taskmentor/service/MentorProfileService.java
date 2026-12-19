@@ -6,12 +6,13 @@ import com.taskmentor.taskmentor.dto.OwnMentorProfileResponse;
 import com.taskmentor.taskmentor.dto.SaveResult;
 import com.taskmentor.taskmentor.dto.TaskResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
+import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.MentorProfile;
-import com.taskmentor.taskmentor.model.Task;
 import com.taskmentor.taskmentor.model.User;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.UserRepository;
+import com.taskmentor.taskmentor.util.CourseNumber;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,15 +66,13 @@ public class MentorProfileService {
                 .orElseThrow(MentorProfileService::profileNotFound));
     }
 
-    public List<MentorProfileResponse> getAllMentors() {
-        return toResponses(mentorProfileRepository.findApproved());
-    }
-
-    public List<MentorProfileResponse> searchMentors(String keyword) {
-        if (keyword == null || keyword.trim().isEmpty()) {
-            return getAllMentors();
+    public List<MentorProfileResponse> searchMentors(String keyword, Long subjectId, String courseNumber) {
+        String words = keyword == null || keyword.isBlank() ? "" : keyword;
+        String number = courseNumber == null || courseNumber.isBlank() ? null : CourseNumber.tidy(courseNumber);
+        if (number != null && subjectId == null) {
+            throw new BadRequestException("Choose a subject for that course number");
         }
-        return toResponses(mentorProfileRepository.searchByKeyword(keyword));
+        return toResponses(mentorProfileRepository.search(words, subjectId, number));
     }
 
     public List<MentorProfileResponse> filterByIndustry(String industry) {
@@ -98,17 +97,9 @@ public class MentorProfileService {
     }
 
     private MentorProfileResponse mapToResponse(MentorProfile profile) {
-        return MentorProfileResponse.from(profile, profile.getTasks().stream().map(this::mapTaskToResponse).toList());
-    }
-
-    private TaskResponse mapTaskToResponse(Task task) {
-        return new TaskResponse(
-                task.getTaskId(),
-                task.getTitle(),
-                task.getDescription(),
-                task.getDuration(),
-                task.getCategory(),
-                task.getMentor().getMentorId()
-        );
+        return MentorProfileResponse.from(profile, profile.getTasks().stream()
+                .filter(task -> !task.isHidden())
+                .map(TaskResponse::from)
+                .toList());
     }
 }

@@ -190,4 +190,16 @@ class BookingConcurrencyTest extends IntegrationTest {
                     Integer.class, mentor.mentorId()));
         }
     }
+
+    @Test
+    void askingForTheSameCourseTwiceAtOnce_makesOneRequest() throws Exception {
+        long subjectId = createSubject(admin(), uniqueSubject());
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            Callable<Integer> ask = () -> doPost("/api/mentors/courses", mentor.session(),
+                    Map.of("subjectId", subjectId, "number", "151")).andReturn().getResponse().getStatus();
+
+            assertEquals(List.of(201, 409), allAtOnce(List.of(ask, ask)));
+        }
+    }
 }

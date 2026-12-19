@@ -2,13 +2,16 @@ package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.AdminMentorResponse;
 import com.taskmentor.taskmentor.dto.CancelledBookingResponse;
+import com.taskmentor.taskmentor.dto.CourseResponse;
 import com.taskmentor.taskmentor.dto.MentorProfileResponse;
 import com.taskmentor.taskmentor.dto.RemovedMentorResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.Standing;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.Booking;
+import com.taskmentor.taskmentor.model.MentorCourse;
 import com.taskmentor.taskmentor.model.MentorProfile;
+import com.taskmentor.taskmentor.repository.MentorCourseRepository;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -17,25 +20,33 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 public class MentorApproval {
 
     private final MentorProfileRepository mentorProfileRepository;
+    private final MentorCourseRepository courseRepository;
     private final SlotBookings slotBookings;
     private final ZoneId campusZone;
 
-    public MentorApproval(MentorProfileRepository mentorProfileRepository, SlotBookings slotBookings,
+    public MentorApproval(MentorProfileRepository mentorProfileRepository,
+                          MentorCourseRepository courseRepository,
+                          SlotBookings slotBookings,
                           @Value("${campus.timezone}") ZoneId campusZone) {
         this.mentorProfileRepository = mentorProfileRepository;
+        this.courseRepository = courseRepository;
         this.slotBookings = slotBookings;
         this.campusZone = campusZone;
     }
 
     @Transactional(readOnly = true)
     public List<AdminMentorResponse> list(ApprovalStatus status) {
-        return mentorProfileRepository.findByApprovalStatusOrderBySubmittedAt(status).stream()
-                .map(MentorApproval::toResponse)
+        List<MentorProfile> mentors = mentorProfileRepository.findByApprovalStatusOrderBySubmittedAt(status);
+        Map<Long, List<MentorCourse>> courses = coursesOf(mentors);
+        return mentors.stream()
+                .map(mentor -> toResponse(mentor, courses.getOrDefault(mentor.getMentorId(), List.of())))
                 .toList();
     }
 
@@ -66,7 +77,8 @@ public class MentorApproval {
         Instant now = Instant.now();
         mentor.remove(reason, adminId, now);
         List<Booking> cancelled = slotBookings.cancelAllNotStarted(mentorId, now);
-        return new RemovedMentorResponse(toResponse(mentor), cancelled.stream().map(this::toContact).toList());
+        return new RemovedMentorResponse(toResponse(mentor), cancelled.stream()
+                .map(booking -> CancelledBookingResponse.from(booking, campusZone)).toList());
     }
 
     @Transactional
@@ -81,18 +93,20 @@ public class MentorApproval {
                 .orElseThrow(() -> new NotFoundException("Mentor not found"));
     }
 
-    private CancelledBookingResponse toContact(Booking booking) {
-        return new CancelledBookingResponse(
-                booking.getBookingId(),
-                booking.getStudent().getFirstName(),
-                booking.getStudent().getLastName(),
-                booking.getStudent().getUser().getEmail(),
-                booking.getSlot().getStartsAt().atZone(campusZone).toOffsetDateTime(),
-                booking.getSlot().getEndsAt().atZone(campusZone).toOffsetDateTime());
+    private Map<Long, List<MentorCourse>> coursesOf(List<MentorProfile> mentors) {
+        return courseRepository.findForAdmins(mentors.stream().map(MentorProfile::getMentorId).toList(), Instant.now())
+                .stream()
+                .sorted(MentorCourse.BY_NAME)
+                .collect(Collectors.groupingBy(course -> course.getMentor().getMentorId()));
     }
 
-    private static AdminMentorResponse toResponse(MentorProfile mentor) {
+    private AdminMentorResponse toResponse(MentorProfile mentor) {
+        return toResponse(mentor, coursesOf(List.of(mentor)).getOrDefault(mentor.getMentorId(), List.of()));
+    }
+
+    private static AdminMentorResponse toResponse(MentorProfile mentor, List<MentorCourse> courses) {
         return new AdminMentorResponse(MentorProfileResponse.from(mentor, null), mentor.getUser().getEmail(),
-                mentor.getApprovalStatus(), mentor.getRefusalReason(), mentor.getSubmittedAt());
+                mentor.getApprovalStatus(), mentor.getRefusalReason(), mentor.getSubmittedAt(),
+                courses.stream().map(CourseResponse::from).toList());
     }
 }
