@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import type { Notice } from '../utils/notice';
 import ApprovedAvailability from './ApprovedAvailability';
+import CoursesTab from './CoursesTab';
 import DashboardTabs from './DashboardTabs';
 import MentorBookingsTab from './MentorBookingsTab';
 import MentorProfileTab from './MentorProfileTab';
 import MentorTasksTab from './MentorTasksTab';
 
-type TabId = 'profile' | 'tasks' | 'availability' | 'bookings';
+type TabId = 'profile' | 'courses' | 'tasks' | 'availability' | 'bookings';
 
 function MentorDashboard() {
   const [activeTab, setActiveTab] = useState<TabId>('profile');
@@ -24,6 +25,7 @@ function MentorDashboard() {
       onChange={openTab}
       tabs={[
         { id: 'profile', label: 'My Profile', content: <MentorProfileTab onNotice={setNotice} /> },
+        { id: 'courses', label: 'Courses', content: <CoursesTab onNotice={setNotice} /> },
         { id: 'tasks', label: 'My Tasks', content: <MentorTasksTab onNotice={setNotice} /> },
         { id: 'availability', label: 'Availability', content: <ApprovedAvailability onNotice={setNotice} /> },
         { id: 'bookings', label: 'Bookings', content: <MentorBookingsTab /> }

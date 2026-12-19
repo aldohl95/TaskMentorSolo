@@ -1,8 +1,10 @@
 import { cleanup } from '@testing-library/react';
-import { afterEach, vi } from 'vitest';
-import { server } from './fakeServer.ts';
+import { afterEach, beforeEach, vi } from 'vitest';
+import { ok, server } from './fakeServer.ts';
 
 server.install();
+
+beforeEach(() => server.on('GET /subjects/tutored', ok([])));
 
 afterEach(() => {
   cleanup();

@@ -9,6 +9,8 @@ export const TaskIdSchema = id<'TaskId'>();
 export const SlotIdSchema = id<'SlotId'>();
 export const BookingIdSchema = id<'BookingId'>();
 export const RuleIdSchema = id<'RuleId'>();
+export const SubjectIdSchema = id<'SubjectId'>();
+export const CourseIdSchema = id<'CourseId'>();
 
 export type UserId = z.infer<typeof UserIdSchema>;
 export type StudentId = z.infer<typeof StudentIdSchema>;
@@ -16,9 +18,11 @@ export type MentorId = z.infer<typeof MentorIdSchema>;
 export type TaskId = z.infer<typeof TaskIdSchema>;
 export type SlotId = z.infer<typeof SlotIdSchema>;
 export type BookingId = z.infer<typeof BookingIdSchema>;
+export type SubjectId = z.infer<typeof SubjectIdSchema>;
+export type CourseId = z.infer<typeof CourseIdSchema>;
 
 export const RoleSchema = z.enum(['STUDENT', 'MENTOR', 'ADMIN']);
-export const CategorySchema = z.enum(['RESUME_REVIEW', 'MOCK_INTERVIEW', 'CAREER_ADVICE']);
+export const CategorySchema = z.enum(['RESUME_REVIEW', 'MOCK_INTERVIEW', 'CAREER_ADVICE', 'TUTORING']);
 export const MeetingModeSchema = z.enum(['ONLINE', 'IN_PERSON']);
 export const SlotStatusSchema = z.enum(['OPEN', 'CANCELLED']);
 export const StandingSchema = z.enum(['STUDENT', 'PROFESSOR', 'PROFESSIONAL']);
@@ -51,8 +55,42 @@ export const TaskResponseSchema = z.object({
   description: z.string(),
   duration: z.number(),
   category: CategorySchema,
-  mentorId: MentorIdSchema
+  mentorId: MentorIdSchema,
+  course: z.object({ subjectId: SubjectIdSchema, subject: z.string(), number: z.string() }).nullable()
 });
+
+export const SubjectResponseSchema = z.object({
+  subjectId: SubjectIdSchema,
+  name: z.string(),
+  retired: z.boolean()
+});
+
+export const TutoredSubjectResponseSchema = z.object({
+  subjectId: SubjectIdSchema,
+  name: z.string(),
+  courseNumbers: z.array(z.string())
+});
+
+const CourseFieldsSchema = z.object({
+  courseId: CourseIdSchema,
+  subjectId: SubjectIdSchema,
+  subject: z.string(),
+  number: z.string()
+});
+
+const CourseStatusSchema = z.discriminatedUnion('status', [
+  z.object({ status: z.literal('WAITING'), reason: z.null() }),
+  z.object({ status: z.literal('APPROVED'), reason: z.null() }),
+  z.object({ status: z.literal('REFUSED'), reason: z.string() }),
+  z.object({ status: z.literal('WITHDRAWN'), reason: z.string() }),
+  z.object({ status: z.literal('DROPPED'), reason: z.null() })
+]);
+
+export const CourseResponseSchema = CourseFieldsSchema.and(CourseStatusSchema);
+
+export const OwnCourseResponseSchema = CourseFieldsSchema.extend({ upcomingBookings: z.number() }).and(CourseStatusSchema);
+
+export const DroppedCourseResponseSchema = z.object({ cancelledBookings: z.number(), keptBookings: z.number() });
 
 export const MentorProfileResponseSchema = z.object({
   mentorId: MentorIdSchema,
@@ -84,22 +122,34 @@ export const OwnMentorProfileResponseSchema = MentorProfileResponseSchema.and(Ap
 
 export const AdminMentorResponseSchema = MentorProfileResponseSchema.extend({
   email: z.string(),
-  submittedAt: z.string()
+  submittedAt: z.string(),
+  courses: z.array(CourseResponseSchema)
 }).and(ApprovalSchema);
+
+export const AdminCourseResponseSchema = CourseFieldsSchema.extend({
+  mentor: MentorProfileResponseSchema,
+  email: z.string(),
+  requestedAt: z.string(),
+  approvedTutors: z.number()
+});
+
+const CancelledBookingsSchema = z.array(
+  z.object({
+    bookingId: BookingIdSchema,
+    firstName: z.string(),
+    lastName: z.string(),
+    email: z.string(),
+    startsAt: z.string(),
+    endsAt: z.string()
+  })
+);
 
 export const RemovedMentorResponseSchema = z.object({
   mentor: AdminMentorResponseSchema,
-  cancelledBookings: z.array(
-    z.object({
-      bookingId: BookingIdSchema,
-      firstName: z.string(),
-      lastName: z.string(),
-      email: z.string(),
-      startsAt: z.string(),
-      endsAt: z.string()
-    })
-  )
+  cancelledBookings: CancelledBookingsSchema
 });
+
+export const WithdrawnCourseResponseSchema = z.object({ cancelledBookings: CancelledBookingsSchema });
 
 export const StudentProfileResponseSchema = z.object({
   studentId: StudentIdSchema.nullable(),
@@ -169,6 +219,12 @@ export type MentorProfileResponse = z.infer<typeof MentorProfileResponseSchema>;
 export type OwnMentorProfileResponse = z.infer<typeof OwnMentorProfileResponseSchema>;
 export type AdminMentorResponse = z.infer<typeof AdminMentorResponseSchema>;
 export type RemovedMentorResponse = z.infer<typeof RemovedMentorResponseSchema>;
+export type CancelledBookings = z.infer<typeof CancelledBookingsSchema>;
+export type SubjectResponse = z.infer<typeof SubjectResponseSchema>;
+export type CourseResponse = z.infer<typeof CourseResponseSchema>;
+export type OwnCourseResponse = z.infer<typeof OwnCourseResponseSchema>;
+export type AdminCourseResponse = z.infer<typeof AdminCourseResponseSchema>;
+export type DroppedCourseResponse = z.infer<typeof DroppedCourseResponseSchema>;
 export type StudentProfileResponse = z.infer<typeof StudentProfileResponseSchema>;
 export type SlotResponse = z.infer<typeof SlotResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;
@@ -232,4 +288,11 @@ export interface MentorSearchParams {
   keyword?: string;
   industry?: string;
   expertise?: string;
+  subjectId?: SubjectId;
+  courseNumber?: string;
+}
+
+export interface CourseRequest {
+  subjectId: SubjectId;
+  number: string;
 }

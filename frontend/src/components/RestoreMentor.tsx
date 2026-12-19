@@ -6,7 +6,7 @@ import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 
 function RestoreMentor({ mentor, onNotice }: { mentor: AdminMentorResponse; onNotice: Notify }) {
-  const restore = useSave(() => adminMentorService.restore(mentor.mentorId), [KEYS.adminMentors]);
+  const restore = useSave(() => adminMentorService.restore(mentor.mentorId), [KEYS.adminMentors, KEYS.adminCourses]);
 
   const handleRestore = () =>
     withNotice(onNotice, 'Failed to restore this mentor', async () => {

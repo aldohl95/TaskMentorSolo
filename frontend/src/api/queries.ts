@@ -5,6 +5,8 @@ import availabilityService from '../services/availabilityService';
 import bookingService from '../services/bookingService';
 import mentorService from '../services/mentorService';
 import studentService from '../services/studentService';
+import subjectService from '../services/subjectService';
+import courseService from '../services/courseService';
 import type { ApprovalStatus, MentorId } from './schemas.ts';
 
 const nullIfNotFound = async <T>(load: Promise<T>): Promise<T | null> => {
@@ -22,7 +24,11 @@ export const KEYS = {
   mentorSearch: ['mentorSearch'],
   bookings: ['bookings'],
   slots: ['slots'],
-  adminMentors: ['adminMentors']
+  adminMentors: ['adminMentors'],
+  subjects: ['subjects'],
+  tutored: ['tutored'],
+  courses: ['courses'],
+  adminCourses: ['adminCourses']
 } as const;
 
 export const studentProfileQuery = queryOptions({
@@ -40,6 +46,26 @@ export const mentorSearchQuery = (keyword: string) =>
     queryKey: [...KEYS.mentorSearch, keyword],
     queryFn: () => mentorService.searchMentors(keyword ? { keyword } : {})
   });
+
+export const openSubjectsQuery = queryOptions({
+  queryKey: [...KEYS.subjects, 'open'],
+  queryFn: subjectService.listOpen
+});
+
+export const allSubjectsQuery = queryOptions({
+  queryKey: [...KEYS.subjects, 'all'],
+  queryFn: subjectService.listAll
+});
+
+export const myCoursesQuery = queryOptions({
+  queryKey: KEYS.courses,
+  queryFn: courseService.listMine
+});
+
+export const courseRequestsQuery = queryOptions({
+  queryKey: KEYS.adminCourses,
+  queryFn: courseService.listRequests
+});
 
 export const studentBookingsQuery = queryOptions({
   queryKey: [...KEYS.bookings, 'student'],

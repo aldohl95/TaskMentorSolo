@@ -1,13 +1,17 @@
 import { useQuery } from '@tanstack/react-query';
 import { adminMentorsQuery } from '../api/queries.ts';
-import type { AdminMentorResponse, ApprovalStatus, RemovedMentorResponse } from '../api/schemas.ts';
+import type { AdminMentorResponse, ApprovalStatus, CancelledBookings } from '../api/schemas.ts';
+import adminMentorService from '../services/adminMentorService';
+import type { ContactList } from '../utils/contactList';
+import { courseName } from '../utils/courseName';
 import type { Notify } from '../utils/notice';
 import { describeStanding } from '../utils/standing';
 import ChangeStanding from './ChangeStanding';
 import Loaded from './Loaded';
 import RemoveMentor from './RemoveMentor';
 import RestoreMentor from './RestoreMentor';
-import ReviewMentor from './ReviewMentor';
+import Review from './Review';
+import WithdrawCourse from './WithdrawCourse';
 
 const TEXT: Record<ApprovalStatus, { what: string; empty: string }> = {
   WAITING: { what: 'mentors waiting for approval', empty: 'Nobody is waiting for approval.' },
@@ -29,15 +33,19 @@ const dateSent = (submittedAt: string) =>
 interface AdminMentorListProps {
   status: ApprovalStatus;
   onNotice: Notify;
-  onRemoved: (removed: RemovedMentorResponse) => void;
+  onContact: (list: ContactList) => void;
 }
 
 type MentorCardProps = Omit<AdminMentorListProps, 'status'> & { mentor: AdminMentorResponse };
 
-function MentorCard({ mentor, onNotice, onRemoved }: MentorCardProps) {
+function MentorCard({ mentor, onNotice, onContact }: MentorCardProps) {
+  const name = `${mentor.firstName} ${mentor.lastName}`;
+  const withdrawable = mentor.courses.filter(({ status }) => status === 'APPROVED' || status === 'DROPPED');
+  const contactAbout = (course: string | null) => (cancelledBookings: CancelledBookings) =>
+    onContact({ mentorName: name, course, cancelledBookings });
   return (
     <li className="bg-white shadow rounded-lg p-6 space-y-2 text-sm text-gray-700 break-words">
-      <h2 className="font-bold text-lg text-gray-900">{mentor.firstName} {mentor.lastName}</h2>
+      <h2 className="font-bold text-lg text-gray-900">{name}</h2>
       <p className="font-semibold">{describeStanding(mentor)}</p>
       <p>
         <a href={`mailto:${mentor.email}`} className="text-indigo-600 underline">{mentor.email}</a>
@@ -56,11 +64,34 @@ function MentorCard({ mentor, onNotice, onRemoved }: MentorCardProps) {
           <span>{mentor.refusalReason}</span>
         </p>
       )}
-      {mentor.approvalStatus === 'WAITING' && <ReviewMentor mentor={mentor} onNotice={onNotice} />}
+      {mentor.approvalStatus === 'WAITING' && (
+        <>
+          {mentor.courses.length > 0 && (
+            <p>
+              <span className="font-semibold">Wants to tutor:</span>{' '}
+              <span>{mentor.courses.map(courseName).join(', ')}</span>
+            </p>
+          )}
+          <Review
+            what="mentor"
+            approvedText={`${name} is approved.`}
+            refusedText={`${name} was refused, and will see your reason.`}
+            approve={() => adminMentorService.approve(mentor.mentorId, mentor.standing)}
+            refuse={(reason) => adminMentorService.refuse(mentor.mentorId, reason)}
+            onNotice={onNotice}
+          />
+        </>
+      )}
       {mentor.approvalStatus === 'APPROVED' && (
         <>
           <ChangeStanding key={mentor.standing} mentor={mentor} onNotice={onNotice} />
-          <RemoveMentor mentor={mentor} onNotice={onNotice} onRemoved={onRemoved} />
+          {withdrawable.map((course) => (
+            <div key={course.courseId} className="space-y-2">
+              {course.status === 'DROPPED' && <p>{name} dropped {courseName(course)} but kept its bookings.</p>}
+              <WithdrawCourse course={course} onNotice={onNotice} onCancelled={contactAbout(courseName(course))} />
+            </div>
+          ))}
+          <RemoveMentor mentor={mentor} onNotice={onNotice} onCancelled={contactAbout(null)} />
         </>
       )}
       {mentor.approvalStatus === 'REMOVED' && <RestoreMentor mentor={mentor} onNotice={onNotice} />}
@@ -68,7 +99,7 @@ function MentorCard({ mentor, onNotice, onRemoved }: MentorCardProps) {
   );
 }
 
-function AdminMentorList({ status, onNotice, onRemoved }: AdminMentorListProps) {
+function AdminMentorList({ status, onNotice, onContact }: AdminMentorListProps) {
   const mentors = useQuery(adminMentorsQuery(status));
   const { what, empty } = TEXT[status];
   return (
@@ -79,7 +110,7 @@ function AdminMentorList({ status, onNotice, onRemoved }: AdminMentorListProps) 
         ) : (
           <ul className="space-y-4">
             {loaded.map((mentor) => (
-              <MentorCard key={mentor.mentorId} mentor={mentor} onNotice={onNotice} onRemoved={onRemoved} />
+              <MentorCard key={mentor.mentorId} mentor={mentor} onNotice={onNotice} onContact={onContact} />
             ))}
           </ul>
         )

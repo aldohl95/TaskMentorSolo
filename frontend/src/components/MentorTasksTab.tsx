@@ -24,6 +24,8 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
   );
   const remove = useSave(taskService.deleteTask, affected);
 
+  const tutoring = editing !== null && editing.course !== null;
+
   const startOver = () => {
     setEditing(null);
     setForm(EMPTY_FORM);
@@ -39,7 +41,7 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
   };
 
   const handleDelete = (taskId: TaskId) => {
-    if (!window.confirm('Are you sure you want to delete this task?')) return;
+    if (!window.confirm('Delete this task? Sessions already booked for it will go ahead.')) return;
     return withNotice(onNotice, 'Failed to delete task', async () => {
       await remove.mutateAsync(taskId);
       return 'Task deleted successfully!';
@@ -66,19 +68,21 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
         return (
           <div>
             <div className="bg-white shadow rounded-lg p-6 mb-6">
-              <h2 className="text-2xl font-bold mb-6">{editing ? 'Edit Task' : 'Create New Task'}</h2>
+              <h2 className="text-2xl font-bold mb-6">{tutoring ? editing.title : editing ? 'Edit Task' : 'Create New Task'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
-                  <input
-                    type="text"
-                    required
-                    value={form.title}
-                    onChange={(e) => setForm({ ...form, title: e.target.value })}
-                    placeholder="e.g., Resume Review Session"
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                  />
-                </div>
+                {!tutoring && (
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
+                    <input
+                      type="text"
+                      required
+                      value={form.title}
+                      onChange={(e) => setForm({ ...form, title: e.target.value })}
+                      placeholder="e.g., Resume Review Session"
+                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                    />
+                  </div>
+                )}
                 <div>
                   <label className="block text-sm font-medium text-gray-700 mb-1">Description *</label>
                   <textarea
@@ -102,22 +106,24 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
                       className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
                     />
                   </div>
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
-                    <select
-                      required
-                      value={form.category}
-                      onChange={(e) => {
-                        const category = e.target.value;
-                        if (isCategory(category)) setForm({ ...form, category });
-                      }}
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-                    >
-                      <option value="RESUME_REVIEW">Resume Review</option>
-                      <option value="MOCK_INTERVIEW">Mock Interview</option>
-                      <option value="CAREER_ADVICE">Career Advice</option>
-                    </select>
-                  </div>
+                  {!tutoring && (
+                    <div>
+                      <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                      <select
+                        required
+                        value={form.category}
+                        onChange={(e) => {
+                          const category = e.target.value;
+                          if (isCategory(category)) setForm({ ...form, category });
+                        }}
+                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                      >
+                        <option value="RESUME_REVIEW">Resume Review</option>
+                        <option value="MOCK_INTERVIEW">Mock Interview</option>
+                        <option value="CAREER_ADVICE">Career Advice</option>
+                      </select>
+                    </div>
+                  )}
                 </div>
                 <div className="flex gap-2">
                   {editing && (
@@ -152,6 +158,9 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
                         <div className="flex-1">
                           <h3 className="font-bold text-lg">{task.title}</h3>
                           <p className="text-sm text-gray-600 mb-2">{task.description}</p>
+                          {task.course && (
+                            <p className="text-sm text-gray-500 mb-2">Drop the course in Courses to stop offering this.</p>
+                          )}
                           <div className="flex gap-4 text-sm text-gray-700">
                             <span><span className="font-semibold">Duration:</span> {task.duration} min</span>
                             <span><span className="font-semibold">Category:</span> {task.category.replace('_', ' ')}</span>
@@ -164,12 +173,14 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
                           >
                             Edit
                           </button>
-                          <button
-                            onClick={() => handleDelete(task.taskId)}
-                            className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
-                          >
-                            Delete
-                          </button>
+                          {!task.course && (
+                            <button
+                              onClick={() => handleDelete(task.taskId)}
+                              className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
+                            >
+                              Delete
+                            </button>
+                          )}
                         </div>
                       </div>
                     </div>

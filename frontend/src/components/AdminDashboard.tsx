@@ -1,49 +1,56 @@
 import { useState } from 'react';
-import type { ApprovalStatus, RemovedMentorResponse } from '../api/schemas.ts';
+import type { ApprovalStatus } from '../api/schemas.ts';
+import type { ContactList } from '../utils/contactList';
 import type { Notice } from '../utils/notice';
 import AdminMentorList from './AdminMentorList';
+import CourseRequestsTab from './CourseRequestsTab';
 import DashboardTabs from './DashboardTabs';
 import StudentsToContact from './StudentsToContact';
+import SubjectsTab from './SubjectsTab';
 
-const TABS: { id: ApprovalStatus; label: string }[] = [
-  { id: 'WAITING', label: 'Waiting' },
-  { id: 'APPROVED', label: 'Approved' },
-  { id: 'REFUSED', label: 'Refused' },
-  { id: 'REMOVED', label: 'Removed' }
-];
+type TabId = ApprovalStatus | 'COURSES' | 'SUBJECTS';
 
 function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<ApprovalStatus>('WAITING');
+  const [activeTab, setActiveTab] = useState<TabId>('WAITING');
   const [notice, setNotice] = useState<Notice>(null);
-  const [toContact, setToContact] = useState<RemovedMentorResponse[]>([]);
+  const [toContact, setToContact] = useState<ContactList[]>([]);
 
-  const openTab = (id: ApprovalStatus) => {
+  const openTab = (id: TabId) => {
     setNotice(null);
     setActiveTab(id);
   };
 
-  const handleRemoved = (removed: RemovedMentorResponse) => {
-    if (removed.cancelledBookings.length > 0) setToContact((lists) => [...lists, removed]);
+  const handleContact = (list: ContactList) => {
+    if (list.cancelledBookings.length > 0) setToContact((lists) => [...lists, list]);
   };
+
+  const mentorsTab = (status: ApprovalStatus, label: string) => ({
+    id: status,
+    label,
+    content: <AdminMentorList status={status} onNotice={setNotice} onContact={handleContact} />
+  });
 
   return (
     <>
-      {toContact.map((removed) => (
+      {toContact.map((list) => (
         <StudentsToContact
-          key={removed.cancelledBookings[0]?.bookingId}
-          removed={removed}
-          onClose={() => setToContact((lists) => lists.filter((list) => list !== removed))}
+          key={list.cancelledBookings[0]?.bookingId}
+          list={list}
+          onClose={() => setToContact((lists) => lists.filter((other) => other !== list))}
         />
       ))}
-      <DashboardTabs
+      <DashboardTabs<TabId>
         active={activeTab}
         notice={notice}
         onChange={openTab}
-        tabs={TABS.map(({ id, label }) => ({
-          id,
-          label,
-          content: <AdminMentorList status={id} onNotice={setNotice} onRemoved={handleRemoved} />
-        }))}
+        tabs={[
+          mentorsTab('WAITING', 'Waiting'),
+          { id: 'COURSES', label: 'Courses', content: <CourseRequestsTab onNotice={setNotice} /> },
+          mentorsTab('APPROVED', 'Approved'),
+          mentorsTab('REFUSED', 'Refused'),
+          mentorsTab('REMOVED', 'Removed'),
+          { id: 'SUBJECTS', label: 'Subjects', content: <SubjectsTab onNotice={setNotice} /> }
+        ]}
       />
     </>
   );
