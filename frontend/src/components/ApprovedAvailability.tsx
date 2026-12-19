@@ -13,7 +13,7 @@ function ApprovedAvailability({ onNotice }: { onNotice: Notify }) {
         data?.approvalStatus === 'APPROVED' ? (
           <AvailabilityTab onNotice={onNotice} />
         ) : (
-          <NeedsApproval to="publish hours" />
+          <NeedsApproval to="publish hours" status={data?.approvalStatus} />
         )
       }
     </Loaded>

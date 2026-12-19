@@ -59,7 +59,9 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
   return (
     <Loaded query={profile} what="your tasks">
       {(data) => {
-        if (data?.approvalStatus !== 'APPROVED') return <NeedsApproval to="add tasks" />;
+        if (data?.approvalStatus !== 'APPROVED') {
+          return <NeedsApproval to="add tasks" status={data?.approvalStatus} />;
+        }
         const tasks = data.tasks ?? [];
         return (
           <div>

@@ -44,10 +44,10 @@ const EMPTY_FORM: RuleForm = {
 function AvailabilityTab({ onNotice }: { onNotice: Notify }) {
   const [form, setForm] = useState<RuleForm>(EMPTY_FORM);
   const slots = useQuery(mySlotsQuery);
-  const publish = useSave(availabilityService.publish, [KEYS.slots]);
+  const publish = useSave(availabilityService.publish, [KEYS.slots, KEYS.mentorProfile]);
   const cancelSession = useSave(
     ({ slotId, reason }: { slotId: SlotId; reason: string }) => availabilityService.cancelSession(slotId, reason),
-    [KEYS.slots, KEYS.bookings]
+    [KEYS.slots, KEYS.bookings, KEYS.mentorProfile]
   );
 
   const update = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>

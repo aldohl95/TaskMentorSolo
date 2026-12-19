@@ -23,7 +23,7 @@ export const MeetingModeSchema = z.enum(['ONLINE', 'IN_PERSON']);
 export const SlotStatusSchema = z.enum(['OPEN', 'CANCELLED']);
 export const StandingSchema = z.enum(['STUDENT', 'PROFESSOR', 'PROFESSIONAL']);
 export const BookingStatusSchema = z.enum(['BOOKED', 'CANCELLED']);
-export const CancelledBySchema = z.enum(['STUDENT', 'MENTOR']);
+export const CancelledBySchema = z.enum(['STUDENT', 'MENTOR', 'ADMIN']);
 export const DayOfWeekSchema = z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
 
 export type Role = z.infer<typeof RoleSchema>;

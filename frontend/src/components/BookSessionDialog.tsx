@@ -18,7 +18,7 @@ interface BookSessionDialogProps {
 
 function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps) {
   const openTimes = useQuery(openTimesQuery(mentor.mentorId));
-  const book = useSave(bookingService.createBooking, [KEYS.bookings, KEYS.slots]);
+  const book = useSave(bookingService.createBooking, [KEYS.bookings, KEYS.slots, KEYS.mentorSearch]);
   const [selectedId, setSelectedId] = useState<SlotId | null>(null);
   const [taskId, setTaskId] = useState('');
   const [studentMsg, setStudentMsg] = useState('');

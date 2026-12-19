@@ -232,7 +232,13 @@ function MentorProfileTab({ onNotice }: { onNotice: Notify }) {
   const profile = useQuery(mentorProfileQuery);
   return (
     <Loaded query={profile} what="your profile">
-      {(data) => <MentorProfileForm profile={data} onNotice={onNotice} />}
+      {(data) =>
+        data?.approvalStatus === 'REMOVED' ? (
+          <ApprovalBanner profile={data} />
+        ) : (
+          <MentorProfileForm profile={data} onNotice={onNotice} />
+        )
+      }
     </Loaded>
   );
 }
