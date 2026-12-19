@@ -1,0 +1,112 @@
+import {
+  AuthResponseSchema,
+  BookingResponseSchema,
+  MentorProfileResponseSchema,
+  OpenSlotResponseSchema,
+  SlotResponseSchema,
+  StudentProfileResponseSchema,
+  TaskResponseSchema,
+  type CancelledBy,
+  type Role
+} from '../api/schemas.ts';
+
+const base64Url = (value: object) =>
+  btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
+
+const secondsFromNow = (seconds: number) => Math.floor(Date.now() / 1000) + seconds;
+
+interface LoginOptions {
+  userId?: number;
+  email?: string;
+  lastsSeconds?: number;
+}
+
+export const loginAs = (
+  role: Role,
+  { userId = 1, email = `${role.toLowerCase()}@test.example`, lastsSeconds = 3600 }: LoginOptions = {}
+) =>
+  AuthResponseSchema.parse({
+    token: `${base64Url({ alg: 'HS256' })}.${base64Url({ sub: email, exp: secondsFromNow(lastsSeconds) })}.signature`,
+    email,
+    role,
+    roles: [role],
+    userId
+  });
+
+export const task = TaskResponseSchema.parse({
+  taskId: 5,
+  title: 'Resume review',
+  description: 'We read it together',
+  duration: 30,
+  category: 'RESUME_REVIEW',
+  mentorId: 2
+});
+
+export const mentor = MentorProfileResponseSchema.parse({
+  mentorId: 2,
+  userId: 20,
+  firstName: 'Grace',
+  lastName: 'Hopper',
+  bio: 'Compilers',
+  roleTitle: 'Engineer',
+  company: 'Navy',
+  yrsExp: '10',
+  industries: 'Tech',
+  expertise: 'COBOL',
+  photoUrl: null,
+  tasks: [task]
+});
+
+export const student = StudentProfileResponseSchema.parse({
+  studentId: 3,
+  userId: 30,
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  bio: 'Maths',
+  major: 'Computing',
+  gradYear: 2099,
+  interests: 'Engines'
+});
+
+const session = {
+  slotId: 7,
+  startsAt: '2099-03-02T10:00:00-08:00',
+  endsAt: '2099-03-02T10:30:00-08:00',
+  mode: 'IN_PERSON',
+  building: 'Science Hall',
+  room: '101',
+  meetingLink: null
+};
+
+export const slot = SlotResponseSchema.parse({ ...session, capacity: 2, bookedCount: 1, status: 'OPEN' });
+
+export const openSlot = OpenSlotResponseSchema.parse({
+  ...session,
+  seatsLeft: 1,
+  cancelUntil: '2099-03-01T10:00:00-08:00'
+});
+
+export const booking = BookingResponseSchema.parse({
+  ...session,
+  bookingId: 9,
+  student,
+  mentor,
+  task,
+  mentorEmail: 'grace@test.example',
+  studentEmail: 'ada@test.example',
+  status: 'BOOKED',
+  studentMsg: null,
+  cancelUntil: '2099-03-01T10:00:00-08:00',
+  createdAt: '2026-01-01T10:00:00-08:00',
+  cancelledAt: null,
+  cancelledBy: null,
+  cancelReason: null
+});
+
+export const cancelledBooking = (cancelledBy: CancelledBy) =>
+  BookingResponseSchema.parse({
+    ...booking,
+    status: 'CANCELLED',
+    cancelledAt: '2026-01-02T10:00:00-08:00',
+    cancelledBy
+  });

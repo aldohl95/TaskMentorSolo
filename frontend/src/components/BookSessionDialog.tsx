@@ -1,17 +1,16 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState, type FormEvent } from 'react';
+import { KEYS, openTimesQuery } from '../api/queries.ts';
+import useSave from '../api/useSave.ts';
 import bookingService from '../services/bookingService';
 import getErrorMessage from '../utils/errorMessage';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
 import { canStillCancel } from '../utils/bookings';
-import type { MentorProfileResponse, OpenSlotResponse } from '../api/schemas.ts';
+import type { MentorProfileResponse, SlotId } from '../api/schemas.ts';
+import Loaded from './Loaded';
 
 const INPUT_CLASS =
   'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500';
-
-type OpenTimes =
-  | { kind: 'loading' }
-  | { kind: 'failed' }
-  | { kind: 'ready'; slots: OpenSlotResponse[] };
 
 interface BookSessionDialogProps {
   mentor: MentorProfileResponse;
@@ -20,37 +19,20 @@ interface BookSessionDialogProps {
 }
 
 function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps) {
-  const [openTimes, setOpenTimes] = useState<OpenTimes>({ kind: 'loading' });
-  const [selected, setSelected] = useState<OpenSlotResponse | null>(null);
+  const openTimes = useQuery(openTimesQuery(mentor.mentorId));
+  const book = useSave(bookingService.createBooking, [KEYS.bookings, KEYS.slots]);
+  const [selectedId, setSelectedId] = useState<SlotId | null>(null);
   const [taskId, setTaskId] = useState('');
   const [studentMsg, setStudentMsg] = useState('');
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
-  const [failedAttempts, setFailedAttempts] = useState(0);
-
-  useEffect(() => {
-    let current = true;
-    bookingService.getBookableSlots(mentor.mentorId)
-      .then((slots) => {
-        if (current) setOpenTimes({ kind: 'ready', slots });
-      })
-      .catch((err) => {
-        if (!current) return;
-        setOpenTimes((previous) => (previous.kind === 'ready' ? previous : { kind: 'failed' }));
-        setError(getErrorMessage(err, 'Failed to load open times'));
-      });
-    return () => {
-      current = false;
-    };
-  }, [mentor.mentorId, failedAttempts]);
+  const selected = openTimes.data?.find((slot) => slot.slotId === selectedId);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!selected) return;
-    setSaving(true);
     setError('');
     try {
-      await bookingService.createBooking({
+      await book.mutateAsync({
         slotId: selected.slotId,
         taskId: mentor.tasks?.find((task) => String(task.taskId) === taskId)?.taskId ?? null,
         studentMsg: studentMsg.trim() || null
@@ -58,9 +40,7 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
       onBooked();
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to book this session'));
-      setSelected(null);
-      setFailedAttempts((count) => count + 1);
-      setSaving(false);
+      setSelectedId(null);
     }
   };
 
@@ -79,33 +59,37 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
         <form onSubmit={handleSubmit} className="space-y-4">
           <fieldset>
             <legend className="text-sm font-medium text-gray-700 mb-1">Open times</legend>
-            {openTimes.kind === 'loading' && <p className="text-sm text-gray-600">Loading...</p>}
-            {openTimes.kind === 'ready' && openTimes.slots.length === 0 && (
-              <p className="text-sm text-gray-600">No open times right now.</p>
-            )}
-            <div className="max-h-64 overflow-y-auto space-y-3">
-              {groupByCampusDate(openTimes.kind === 'ready' ? openTimes.slots : []).map((day) => (
-                <div key={day[0].slotId}>
-                  <h3 className="text-sm font-semibold text-gray-900 mb-1">{campusDate(day[0].startsAt)}</h3>
-                  {day.map((slot) => (
-                    <label key={slot.slotId} className="flex items-center gap-2 py-1 text-sm text-gray-700">
-                      <input
-                        type="radio"
-                        name="slot"
-                        required
-                        checked={selected?.slotId === slot.slotId}
-                        onChange={() => setSelected(slot)}
-                      />
-                      <span className="font-medium">{campusTimeRange(slot)}</span>
-                      <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
-                      <span className="ml-auto text-gray-500">
-                        {slot.seatsLeft} {slot.seatsLeft === 1 ? 'seat' : 'seats'} left
-                      </span>
-                    </label>
-                  ))}
-                </div>
-              ))}
-            </div>
+            <Loaded query={openTimes} what="open times">
+              {(slots) =>
+                slots.length === 0 ? (
+                  <p className="text-sm text-gray-600">No open times right now.</p>
+                ) : (
+                  <div className="max-h-64 overflow-y-auto space-y-3">
+                    {groupByCampusDate(slots).map((day) => (
+                      <div key={day[0].slotId}>
+                        <h3 className="text-sm font-semibold text-gray-900 mb-1">{campusDate(day[0].startsAt)}</h3>
+                        {day.map((slot) => (
+                          <label key={slot.slotId} className="flex items-center gap-2 py-1 text-sm text-gray-700">
+                            <input
+                              type="radio"
+                              name="slot"
+                              required
+                              checked={selectedId === slot.slotId}
+                              onChange={() => setSelectedId(slot.slotId)}
+                            />
+                            <span className="font-medium">{campusTimeRange(slot)}</span>
+                            <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
+                            <span className="ml-auto text-gray-500">
+                              {slot.seatsLeft} {slot.seatsLeft === 1 ? 'seat' : 'seats'} left
+                            </span>
+                          </label>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )
+              }
+            </Loaded>
           </fieldset>
 
           {mentor.tasks && mentor.tasks.length > 0 && (
@@ -148,10 +132,10 @@ function BookSessionDialog({ mentor, onClose, onBooked }: BookSessionDialogProps
             </button>
             <button
               type="submit"
-              disabled={saving || !selected}
+              disabled={book.isPending || !selected}
               className="flex-1 py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
             >
-              {saving ? 'Booking...' : 'Book'}
+              {book.isPending ? 'Booking...' : 'Book'}
             </button>
           </div>
         </form>

@@ -1,9 +1,13 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { KEYS, mySlotsQuery } from '../api/queries.ts';
+import useSave from '../api/useSave.ts';
 import availabilityService from '../services/availabilityService';
-import getErrorMessage from '../utils/errorMessage';
-import type { Notice } from '../utils/notice';
+import type { Notify } from '../utils/notice';
+import withNotice from '../utils/withNotice';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
-import type { DayOfWeek, MeetingMode, SlotResponse } from '../api/schemas.ts';
+import type { DayOfWeek, MeetingMode, SlotId, SlotResponse } from '../api/schemas.ts';
+import Loaded from './Loaded';
 
 const DAYS: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 const INPUT_CLASS =
@@ -46,74 +50,44 @@ function Field({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-function AvailabilityTab({ onSessionCancelled }: { onSessionCancelled?: () => void }) {
+function AvailabilityTab({ onNotice }: { onNotice: Notify }) {
   const [form, setForm] = useState<RuleForm>(EMPTY_FORM);
-  const [slots, setSlots] = useState<SlotResponse[] | null>(null);
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<Notice>(null);
-
-  const loadSlots = async () => {
-    try {
-      setSlots(await availabilityService.getMyUpcomingSlots());
-    } catch (error) {
-      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to load your slots') });
-    }
-  };
-
-  useEffect(() => {
-    loadSlots();
-  }, []);
+  const slots = useQuery(mySlotsQuery);
+  const publish = useSave(availabilityService.publish, [KEYS.slots]);
+  const cancelSession = useSave(
+    ({ slotId, reason }: { slotId: SlotId; reason: string }) => availabilityService.cancelSession(slotId, reason),
+    [KEYS.slots, KEYS.bookings]
+  );
 
   const update = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
 
-  const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
+  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setSaving(true);
-    setMessage(null);
-    try {
-      const published = await availabilityService.publish({
+    return withNotice(onNotice, 'Failed to publish availability', async () => {
+      const published = await publish.mutateAsync({
         ...form,
         slotMinutes: Number(form.slotMinutes),
         capacity: Number(form.capacity)
       });
-      setMessage({ kind: 'success', text: `Published ${published.slots.length} slots.` });
       setForm(EMPTY_FORM);
-      await loadSlots();
-    } catch (error) {
-      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to publish availability') });
-    } finally {
-      setSaving(false);
-    }
+      return `Published ${published.slots.length} slots.`;
+    });
   };
 
-  const handleCancelSession = async (slot: SlotResponse) => {
+  const handleCancelSession = (slot: SlotResponse) => {
     const reason = window.prompt('Cancel this session? Tell your students why. They will see your reason.', '');
     if (reason === null) return;
-    setMessage(null);
-    try {
-      await availabilityService.cancelSession(slot.slotId, reason.trim());
-      setMessage({ kind: 'success', text: 'Session cancelled. Its bookings were cancelled too.' });
-      onSessionCancelled?.();
-    } catch (error) {
-      setMessage({ kind: 'error', text: getErrorMessage(error, 'Failed to cancel the session') });
-    }
-    await loadSlots();
+    return withNotice(onNotice, 'Failed to cancel the session', async () => {
+      await cancelSession.mutateAsync({ slotId: slot.slotId, reason: reason.trim() });
+      return 'Session cancelled. Its bookings were cancelled too.';
+    });
   };
 
   const inPerson = form.mode === 'IN_PERSON';
 
   return (
     <div>
-      {message && (
-        <div
-          role="status"
-          className={`mb-4 p-4 rounded ${message.kind === 'success' ? 'bg-green-50 text-green-800' : 'bg-red-50 text-red-800'}`}
-        >
-          {message.text}
-        </div>
-      )}
-
       <div className="bg-white shadow rounded-lg p-6 mb-6">
         <h2 className="text-2xl font-bold mb-2">Publish Weekly Availability</h2>
         <p className="text-sm text-gray-600 mb-6">All times are campus time.</p>
@@ -171,45 +145,52 @@ function AvailabilityTab({ onSessionCancelled }: { onSessionCancelled?: () => vo
           </div>
           <button
             type="submit"
-            disabled={saving}
+            disabled={publish.isPending}
             className="w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
           >
-            {saving ? 'Publishing...' : 'Publish Slots'}
+            {publish.isPending ? 'Publishing...' : 'Publish Slots'}
           </button>
         </form>
       </div>
 
       <div className="bg-white shadow rounded-lg p-6">
         <h2 className="text-2xl font-bold mb-6">Your Upcoming Slots</h2>
-        {slots?.length === 0 && <p className="text-gray-600">No upcoming slots.</p>}
-        <div className="space-y-6">
-          {groupByCampusDate(slots || []).map((day) => (
-            <div key={day[0].slotId}>
-              <h3 className="font-semibold text-gray-900 mb-2">{campusDate(day[0].startsAt)}</h3>
-              <ul className="divide-y divide-gray-200 border border-gray-200 rounded-lg">
-                {day.map((slot) => (
-                  <li key={slot.slotId} className="px-4 py-2 flex flex-wrap justify-between gap-x-4 text-sm text-gray-700">
-                    <span className="font-medium">{campusTimeRange(slot)}</span>
-                    <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
-                    {slot.status === 'CANCELLED' ? (
-                      <span className="text-gray-500">Cancelled</span>
-                    ) : (
-                      <span className="flex gap-4">
-                        <span>{slot.bookedCount} of {slot.capacity} booked</span>
-                        <button
-                          onClick={() => handleCancelSession(slot)}
-                          className="text-red-700 underline hover:text-red-800"
-                        >
-                          Cancel session
-                        </button>
-                      </span>
-                    )}
-                  </li>
+        <Loaded query={slots} what="your slots">
+          {(loaded) =>
+            loaded.length === 0 ? (
+              <p className="text-gray-600">No upcoming slots.</p>
+            ) : (
+              <div className="space-y-6">
+                {groupByCampusDate(loaded).map((day) => (
+                  <div key={day[0].slotId}>
+                    <h3 className="font-semibold text-gray-900 mb-2">{campusDate(day[0].startsAt)}</h3>
+                    <ul className="divide-y divide-gray-200 border border-gray-200 rounded-lg">
+                      {day.map((slot) => (
+                        <li key={slot.slotId} className="px-4 py-2 flex flex-wrap justify-between gap-x-4 text-sm text-gray-700">
+                          <span className="font-medium">{campusTimeRange(slot)}</span>
+                          <span>{slot.mode === 'IN_PERSON' ? `${slot.building} ${slot.room}` : 'Online'}</span>
+                          {slot.status === 'CANCELLED' ? (
+                            <span className="text-gray-500">Cancelled</span>
+                          ) : (
+                            <span className="flex gap-4">
+                              <span>{slot.bookedCount} of {slot.capacity} booked</span>
+                              <button
+                                onClick={() => handleCancelSession(slot)}
+                                className="text-red-700 underline hover:text-red-800"
+                              >
+                                Cancel session
+                              </button>
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+              </div>
+            )
+          }
+        </Loaded>
       </div>
     </div>
   );
