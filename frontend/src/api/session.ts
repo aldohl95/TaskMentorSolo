@@ -2,8 +2,14 @@ import { AuthResponseSchema, type AuthResponse } from './schemas.ts';
 
 const STORAGE_KEY = 'user';
 
-export const shouldSignOut = ({ status, sentLogin }: { status: number | undefined; sentLogin: boolean }) =>
-  sentLogin && status === 401;
+interface Refusal {
+  status: number | undefined;
+  needsLogin: boolean;
+  loginReplaced: boolean;
+}
+
+export const shouldSignOut = ({ status, needsLogin, loginReplaced }: Refusal) =>
+  needsLogin && !loginReplaced && status === 401;
 
 const isTokenExpired = (token: string) => {
   try {
@@ -37,4 +43,12 @@ export const readLogin = (): AuthResponse | null => {
     clearLogin();
     return null;
   }
+};
+
+export const onLoginChangedInAnotherTab = (handler: (login: AuthResponse | null) => void) => {
+  const listener = ({ key }: StorageEvent) => {
+    if (key === STORAGE_KEY || key === null) handler(readLogin());
+  };
+  window.addEventListener('storage', listener);
+  return () => window.removeEventListener('storage', listener);
 };

@@ -33,7 +33,9 @@ const send = async ({ method, url, data, params, signedIn = true }: Request): Pr
     });
     return response.data;
   } catch (error) {
-    if (isAxiosError(error) && shouldSignOut({ status: error.response?.status, sentLogin: login !== null })) {
+    const current = readLogin();
+    const loginReplaced = current !== null && current.token !== login?.token;
+    if (isAxiosError(error) && shouldSignOut({ status: error.response?.status, needsLogin: signedIn, loginReplaced })) {
       clearLogin();
       sessionExpired();
     }
