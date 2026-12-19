@@ -7,6 +7,7 @@ import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
 
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -30,6 +31,13 @@ public interface BookingRepository extends Repository<Booking, Long> {
 
     @Query(WITH_DETAILS + "WHERE m.user.userId = :userId ORDER BY s.startsAt, b.bookingId")
     List<Booking> findForMentor(@Param("userId") Long userId);
+
+    @Query("SELECT b.bookingId FROM Booking b WHERE b.slot.slotId IN :slotIds "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
+    List<Long> findBookedIds(@Param("slotIds") Collection<Long> slotIds);
+
+    @Query(WITH_DETAILS + "WHERE b.bookingId IN :bookingIds ORDER BY s.startsAt, b.bookingId")
+    List<Booking> findAllWithDetails(@Param("bookingIds") Collection<Long> bookingIds);
 
     @Query("SELECT b.slot.slotId FROM Booking b WHERE b.bookingId = :bookingId AND b.student.user.userId = :userId")
     Optional<Long> findSlotIdForStudent(@Param("bookingId") Long bookingId, @Param("userId") Long userId);

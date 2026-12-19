@@ -14,6 +14,7 @@ import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 import java.sql.Timestamp;
@@ -21,6 +22,8 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CompletableFuture;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -59,6 +62,9 @@ public abstract class IntegrationTest {
 
     @Autowired
     private JdbcTemplate fixtures;
+
+    @Autowired
+    private TransactionTemplate transaction;
 
     public record Session(String token, long userId, String email) {
     }
@@ -109,6 +115,12 @@ public abstract class IntegrationTest {
         doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student"))
                 .andExpect(status().isCreated());
         return student;
+    }
+
+    protected Session admin() throws Exception {
+        Session user = register("STUDENT");
+        fixtures.update("INSERT INTO user_roles (user_id, role) VALUES (?, 'ADMIN')", user.userId());
+        return user;
     }
 
     public record Mentor(Session session, long mentorId) {
@@ -166,6 +178,38 @@ public abstract class IntegrationTest {
     protected long createBooking(Session student, long slotId) throws Exception {
         return body(doPost("/api/bookings", student, Map.of("slotId", slotId))
                 .andExpect(status().isCreated())).get("bookingId").asLong();
+    }
+
+    protected CompletableFuture<Integer> duringAnUncommitted(String change, Mentor mentor,
+                                                           Callable<ResultActions> request) {
+        return transaction.execute(otherRequest -> {
+            fixtures.update("UPDATE mentors SET " + change + " WHERE mentor_id = ?", mentor.mentorId());
+            CompletableFuture<Integer> running = CompletableFuture.supplyAsync(() -> {
+                try {
+                    return request.call().andReturn().getResponse().getStatus();
+                } catch (Exception e) {
+                    throw new IllegalStateException(e);
+                }
+            });
+            waitUntilSomeoneIsBlocked();
+            return running;
+        });
+    }
+
+    private void waitUntilSomeoneIsBlocked() {
+        for (int attempt = 0; attempt < 100; attempt++) {
+            Integer blocked = fixtures.queryForObject(
+                    "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'", Integer.class);
+            if (blocked != null && blocked > 0) {
+                return;
+            }
+            try {
+                Thread.sleep(50);
+            } catch (InterruptedException e) {
+                throw new IllegalStateException(e);
+            }
+        }
+        throw new IllegalStateException("The request never waited for the uncommitted change");
     }
 
     @BeforeEach

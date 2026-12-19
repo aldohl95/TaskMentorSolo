@@ -1,5 +1,5 @@
 package com.taskmentor.taskmentor.enums;
 
 public enum CancelledBy {
-    STUDENT, MENTOR
+    STUDENT, MENTOR, ADMIN
 }

@@ -24,6 +24,8 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Profiles:** students and mentors each manage their own profile.
 - **Mentor approval:** an admin approves each mentor, or refuses with a reason, before students can find or book them. A
   refused mentor can fix their profile and send it again.
+- **Removing a mentor:** an admin removes an approved mentor with a reason that the mentor sees but students don't. Their
+  upcoming sessions are cancelled, and the admin gets the list of students to contact. Only an admin can restore them.
 - **Standing:** every mentor is a peer, professor or professional, shown to students. After approval, only an admin can
   change it.
 - **Task menu:** mentors create, edit, and delete tasks with a title, description, duration (15-180 min), and
@@ -57,6 +59,7 @@ frontend/             React single-page app
 Done:
 - [x] Authentication, profiles, task menus, mentor search
 - [x] Mentor standing, and approval by an admin
+- [x] Removing and restoring an approved mentor
 - [x] Weekly availability with in-person or online slots, instant booking, and seat limits
 - [x] Secrets kept out of source control; the API refuses to start without a strong JWT secret
 - [x] Correct HTTP status codes, role and ownership checks, and an automated API test suite
@@ -68,7 +71,7 @@ Next:
 - [ ] Moving, shortening, and cancelling published slots, and drop-in hours
 - [ ] Tutored-hours reporting: the tutor logs hours, the student confirms, and an admin settles disputes; tutors and admins can export reports
 - [ ] Email and calendar-invite notifications and reminders
-- [ ] Removing an approved mentor, college-email sign-up, password reset, and rate limiting
+- [ ] College-email sign-up, password reset, and rate limiting
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 
 ---
@@ -181,7 +184,7 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 | `401` | Missing, invalid, or expired token; wrong email or password |
 | `403` | Logged in, but the role or ownership does not allow it (e.g. a student creating a task) |
 | `404` | Not found, or hidden from you (other people's bookings and student profiles) |
-| `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed or not approved yet, standing already approved, or something changed since you looked |
+| `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed or not approved yet, mentor removed, standing already approved, or something changed since you looked |
 
 Profiles are saved with `PUT /api/students/profile` and `PUT /api/mentors/profile` (201 the first time,
 200 afterwards). A mentor's needs a `standing` and the fields that go with it:
@@ -193,15 +196,18 @@ Profiles are saved with `PUT /api/students/profile` and `PUT /api/mentors/profil
 | `PROFESSIONAL` | `roleTitle`, `company` |
 
 To send a refused profile again, include the reason you were given as `refusalReasonSeen`. Otherwise the answer is a 409,
-so a refusal can't be wiped before it's read.
+so a refusal can't be wiped before it's read. A removed mentor can't save their profile at all. Their reason is also in
+`refusalReason`.
 
 Admins only:
 
 | Request | Body | What it does |
 |---|---|---|
-| `GET /api/admin/mentors?status=WAITING` | | Lists mentors who are `WAITING`, `APPROVED` or `REFUSED` |
+| `GET /api/admin/mentors?status=WAITING` | | Lists mentors who are `WAITING`, `APPROVED`, `REFUSED` or `REMOVED` |
 | `POST /api/admin/mentors/{mentorId}/approve` | `{"standing": "PROFESSOR"}`, as the admin saw it | Approves; 409 if the standing has changed |
 | `POST /api/admin/mentors/{mentorId}/refuse` | `{"reason": "..."}` | Refuses; the mentor reads the reason |
+| `POST /api/admin/mentors/{mentorId}/remove` | `{"reason": "..."}` | Removes an approved mentor and cancels their sessions that haven't started. Returns the mentor and the cancelled bookings to follow up |
+| `POST /api/admin/mentors/{mentorId}/restore` | | Approves a removed mentor again; cancelled sessions stay cancelled |
 | `PUT /api/admin/mentors/{mentorId}/standing` | `{"standing": "PROFESSIONAL"}` | Changes an approved mentor's standing and clears the old one's fields |
 
 Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, book one with `POST /api/bookings`, and

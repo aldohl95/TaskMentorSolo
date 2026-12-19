@@ -19,7 +19,8 @@ export const upcomingFirst = <T extends Pick<BookingResponse, 'endsAt'>>(booking
 
 const CANCELLED_BY: Record<CancelledBy, Record<Viewer, string>> = {
   STUDENT: { STUDENT: 'Cancelled by you', MENTOR: 'Cancelled by the student' },
-  MENTOR: { STUDENT: 'Cancelled by your mentor', MENTOR: 'Cancelled by you' }
+  MENTOR: { STUDENT: 'Cancelled by your mentor', MENTOR: 'Cancelled by you' },
+  ADMIN: { STUDENT: 'No longer available', MENTOR: 'Cancelled by an admin' }
 };
 
 export const cancelledByText = (

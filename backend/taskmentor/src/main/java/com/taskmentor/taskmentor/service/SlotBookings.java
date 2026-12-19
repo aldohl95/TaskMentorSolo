@@ -1,7 +1,9 @@
 package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.BookingRequest;
+import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.BookingStatus;
+import com.taskmentor.taskmentor.enums.CancelledBy;
 import com.taskmentor.taskmentor.enums.SlotStatus;
 import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
@@ -94,18 +96,37 @@ public class SlotBookings {
     @Transactional
     public List<Slot> cancelSessions(Long mentorUserId, Collection<Long> slotIds, String reason, Instant now) {
         MentorProfile mentor = lockMentor(mentorUserId);
+        mentor.requireApproved();
         List<Slot> slots = lockSlots(slotIds);
         if (slots.stream().anyMatch(slot -> !slot.getMentor().getMentorId().equals(mentor.getMentorId()))) {
             throw sessionNotFound();
         }
         List<Slot> open = slots.stream().filter(slot -> slot.getStatus() == SlotStatus.OPEN).toList();
         open.forEach(slot -> requireMentorCanCancel(slot, now));
-        open.forEach(slot -> queries.cancelSession(slot, reason, now));
+        queries.cancelSessions(slotIds(open), CancelledBy.MENTOR, reason, now);
+        open.forEach(queries::refresh);
         return slots;
+    }
+
+    @Transactional
+    public List<Booking> cancelAllNotStarted(Long mentorId, Instant now) {
+        lockMentorById(mentorId);
+        List<Long> slotIds = slotIds(lockOpenNotStarted(mentorId, now));
+        List<Long> bookingIds = bookingRepository.findBookedIds(slotIds);
+        queries.cancelSessions(slotIds, CancelledBy.ADMIN, null, now);
+        return bookingRepository.findAllWithDetails(bookingIds);
+    }
+
+    private static List<Long> slotIds(List<Slot> slots) {
+        return slots.stream().map(Slot::getSlotId).toList();
     }
 
     private MentorProfile lockMentor(Long userId) {
         return mentorProfileRepository.findByUserIdForUpdate(userId).orElseThrow(SlotBookings::sessionNotFound);
+    }
+
+    private void lockMentorById(Long mentorId) {
+        mentorProfileRepository.findByIdForUpdate(mentorId).orElseThrow(() -> new NotFoundException("Mentor not found"));
     }
 
     private StudentProfile lockStudent(Long userId) {
@@ -117,6 +138,10 @@ public class SlotBookings {
         return slotIds.stream().sorted()
                 .map(slotId -> slotRepository.findByIdForUpdate(slotId).orElseThrow(SlotBookings::sessionNotFound))
                 .toList();
+    }
+
+    private List<Slot> lockOpenNotStarted(Long mentorId, Instant now) {
+        return slotRepository.findOpenNotStartedForUpdate(mentorId, now);
     }
 
     private void requireMentorCanCancel(Slot slot, Instant now) {
@@ -146,6 +171,9 @@ public class SlotBookings {
         }
         if (slot.getStatus() == SlotStatus.CANCELLED) {
             throw new ConflictException("This session was cancelled");
+        }
+        if (slot.getMentor().getApprovalStatus() != ApprovalStatus.APPROVED) {
+            throw new ConflictException("This mentor is no longer available");
         }
         if (!slot.getStartsAt().isAfter(now)) {
             throw new ConflictException("This session has already started");

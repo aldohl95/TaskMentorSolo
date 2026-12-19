@@ -59,7 +59,7 @@ export const mySlotsQuery = queryOptions({
 export const openTimesQuery = (mentorId: MentorId) =>
   queryOptions({
     queryKey: [...KEYS.slots, 'open', mentorId],
-    queryFn: () => bookingService.getBookableSlots(mentorId)
+    queryFn: async () => (await nullIfNotFound(bookingService.getBookableSlots(mentorId))) ?? []
   });
 
 export const adminMentorsQuery = (status: ApprovalStatus) =>

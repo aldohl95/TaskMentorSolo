@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -157,6 +158,36 @@ class BookingConcurrencyTest extends IntegrationTest {
             assertEquals(List.of(200, 200), statuses.subList(0, 2));
             assertTrue(List.of(201, 409).contains(statuses.get(2)), "booking got " + statuses.get(2));
             assertBookedCount(0, slotId);
+        }
+    }
+
+    @Test
+    void removingAMentorWhileStudentsBookAndCancelAndTheyPublish_leavesNothingBookedOrOpen() throws Exception {
+        Session admin = admin();
+        LocalDate day = LocalDate.now().plusDays(14);
+        Map<String, Object> hours = Map.of("dayOfWeek", day.getDayOfWeek().name(), "startTime", "10:00",
+                "endTime", "10:30", "startDate", day.toString(), "endDate", day.toString(), "slotMinutes", 30,
+                "capacity", 1, "mode", "ONLINE", "meetingLink", "https://meet.example.com/abc");
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            Session leaving = studentWithProfile();
+            long firstSlot = createSlot(mentor, NEXT_WEEK, "IN_PERSON", 3);
+            long secondSlot = createSlot(mentor, Duration.ofDays(8), "IN_PERSON", 3);
+            long leavingBooking = createBooking(leaving, firstSlot);
+            Callable<Integer> remove = () -> doPost("/api/admin/mentors/" + mentor.mentorId() + "/remove", admin,
+                    Map.of("reason", "Complaints")).andReturn().getResponse().getStatus();
+            Callable<Integer> publish = () -> doPost("/api/availability", mentor.session(), hours)
+                    .andReturn().getResponse().getStatus();
+
+            List<Integer> statuses = allAtOnce(List.of(remove, publish, cancel(leaving, leavingBooking),
+                    book(studentWithProfile(), firstSlot), book(studentWithProfile(), secondSlot)));
+
+            assertEquals(List.of(200, 200), statuses.subList(0, 2));
+            assertTrue(List.of(201, 409).containsAll(statuses.subList(2, 5)), "got " + statuses);
+            assertBookedCount(0, firstSlot);
+            assertBookedCount(0, secondSlot);
+            assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM slots WHERE mentor_id = ? AND status = 'OPEN'",
+                    Integer.class, mentor.mentorId()));
         }
     }
 }

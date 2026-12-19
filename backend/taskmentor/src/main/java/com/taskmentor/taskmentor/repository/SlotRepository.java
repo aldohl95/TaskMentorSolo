@@ -25,4 +25,9 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Slot s WHERE s.slotId = :slotId")
     Optional<Slot> findByIdForUpdate(@Param("slotId") Long slotId);
+
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT s FROM Slot s WHERE s.mentor.mentorId = :mentorId AND s.startsAt > :now "
+            + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN ORDER BY s.slotId")
+    List<Slot> findOpenNotStartedForUpdate(@Param("mentorId") Long mentorId, @Param("now") Instant now);
 }

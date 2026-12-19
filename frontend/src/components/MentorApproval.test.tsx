@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
-import { approvedMentor, booking, mentor, student } from '../test/data.ts';
+import { approvedMentor, booking, cancelledBooking, mentor, openSlot, slot, student } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const waiting = { ...approvedMentor, approvalStatus: 'WAITING', tasks: [] };
@@ -142,4 +142,108 @@ test('students see each mentor’s standing with what fits it', async () => {
 
   await openTab(user, 'My Bookings');
   expect((await screen.findAllByText('Professor: History')).length).toBe(2);
+});
+
+const removed = { ...approvedMentor, approvalStatus: 'REMOVED', refusalReason: 'Three complaints' };
+
+test('a removed mentor sees why, and can only look at their bookings', async () => {
+  server.on('GET /mentors/profile', ok(removed));
+  server.on('GET /bookings/mentor', ok([cancelledBooking('ADMIN')]));
+  const user = openAppAsMentor();
+  expect(await screen.findByText('You’ve been removed as a mentor')).toBeTruthy();
+  expect(screen.getByText('Three complaints')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
+
+  await openTab(user, 'My Tasks');
+  expect(await screen.findByText(/can’t add tasks/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Create Task' })).toBeNull();
+
+  await openTab(user, 'Availability');
+  expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Publish Slots' })).toBeNull();
+
+  await openTab(user, 'Bookings');
+  expect(await screen.findByText('Cancelled by an admin')).toBeTruthy();
+});
+
+test('a mentor removed while editing their profile is shown why', async () => {
+  server.on('GET /mentors/profile', ok(approvedMentor));
+  const user = openAppAsMentor();
+  await screen.findByLabelText('Company *');
+  server.on('GET /mentors/profile', ok(removed));
+  server.on('PUT /mentors/profile', fails(409, 'You have been removed'));
+
+  await user.click(screen.getByRole('button', { name: 'Save Profile' }));
+
+  expect(await screen.findByText('Three complaints')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
+});
+
+test('a student whose mentor was removed is told only that they are no longer available', async () => {
+  server.on('GET /students/profile', ok(student));
+  server.on('GET /bookings/student', ok([cancelledBooking('ADMIN')]));
+  const user = openAppAsStudent();
+  await openTab(user, 'My Bookings');
+
+  expect(await screen.findByText('No longer available')).toBeTruthy();
+  expect(screen.queryByText(/admin/i)).toBeNull();
+});
+
+test('a mentor removed while cancelling a session is told, and Availability closes', async () => {
+  server.on('GET /mentors/profile', ok(approvedMentor));
+  server.on('GET /availability/slots', ok([slot]));
+  server.on('POST /availability/slots/7/cancel', () => {
+    server.on('GET /mentors/profile', ok(removed));
+    return fails(409, 'You have been removed');
+  });
+  vi.spyOn(window, 'prompt').mockReturnValue('Ill');
+  const user = openAppAsMentor();
+  await openTab(user, 'Availability');
+  await user.click(await screen.findByRole('button', { name: 'Cancel session' }));
+
+  expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();
+  expect(screen.getByText('You have been removed')).toBeTruthy();
+});
+
+test('a mentor removed while publishing hours is told, and Availability closes', async () => {
+  server.on('GET /mentors/profile', ok(approvedMentor));
+  server.on('POST /availability', () => {
+    server.on('GET /mentors/profile', ok(removed));
+    return fails(409, 'You have been removed');
+  });
+  const user = openAppAsMentor();
+  await openTab(user, 'Availability');
+  await user.type(await screen.findByLabelText('From *'), '10:00');
+  await user.type(screen.getByLabelText('To *'), '10:30');
+  await user.type(screen.getByLabelText('First date *'), '2099-03-02');
+  await user.type(screen.getByLabelText('Last date *'), '2099-03-02');
+  await user.type(screen.getByLabelText('Hall *'), 'Science Hall');
+  await user.type(screen.getByLabelText('Room *'), '101');
+  await user.click(screen.getByRole('button', { name: 'Publish Slots' }));
+
+  expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();
+  expect(screen.getByText('You have been removed')).toBeTruthy();
+});
+
+test('a student booking a mentor who was just removed stops being offered their times', async () => {
+  server.on('GET /students/profile', ok(student));
+  server.on('GET /mentors/search', ok([mentor]));
+  server.on('GET /bookings/student', ok([]));
+  server.on('GET /mentors/2/slots', ok([openSlot]));
+  server.on('POST /bookings', () => {
+    server.on('GET /mentors/search', ok([]));
+    server.on('GET /mentors/2/slots', fails(404, 'Mentor not found'));
+    return fails(409, 'This session was cancelled');
+  });
+  const user = openAppAsStudent();
+  await openTab(user, 'Find Mentors');
+  await user.click(await screen.findByRole('button', { name: 'Book Session' }));
+  await user.click(await screen.findByRole('radio'));
+  await user.click(screen.getByRole('button', { name: 'Book' }));
+
+  expect(await screen.findByText('This session was cancelled')).toBeTruthy();
+  expect(await screen.findByText('No open times right now.')).toBeTruthy();
+  expect(screen.queryByRole('radio')).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Close' }));
+  expect(await screen.findByText('No mentors found.')).toBeTruthy();
 });

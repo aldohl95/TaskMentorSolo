@@ -7,13 +7,11 @@ import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.ResultActions;
-import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.TimeUnit;
 
@@ -32,14 +30,6 @@ class AdminMentorApiTest extends IntegrationTest {
 
     @Autowired
     private JdbcTemplate jdbc;
-    @Autowired
-    private TransactionTemplate transaction;
-
-    private Session admin() throws Exception {
-        Session user = register("STUDENT");
-        jdbc.update("INSERT INTO user_roles (user_id, role) VALUES (?, 'ADMIN')", user.userId());
-        return user;
-    }
 
     private static String url(Mentor mentor, String action) {
         return "/api/admin/mentors/" + mentor.mentorId() + "/" + action;
@@ -210,22 +200,6 @@ class AdminMentorApiTest extends IntegrationTest {
         approve(admin(), new Mentor(null, 999_999), "STUDENT").andExpect(status().isNotFound());
     }
 
-    private CompletableFuture<Integer> duringAnUncommitted(String change, Mentor mentor,
-                                                           Callable<ResultActions> request) {
-        return transaction.execute(otherRequest -> {
-            jdbc.update("UPDATE mentors SET " + change + " WHERE mentor_id = ?", mentor.mentorId());
-            CompletableFuture<Integer> running = CompletableFuture.supplyAsync(() -> {
-                try {
-                    return request.call().andReturn().getResponse().getStatus();
-                } catch (Exception e) {
-                    throw new IllegalStateException(e);
-                }
-            });
-            waitUntilSomeoneIsBlocked();
-            return running;
-        });
-    }
-
     @Test
     void aProfileSavedDuringAnApproval_doesNotUndoIt() throws Exception {
         Mentor mentor = waitingMentor(PEER);
@@ -251,21 +225,5 @@ class AdminMentorApiTest extends IntegrationTest {
         assertEquals(409, approval.get(10, TimeUnit.SECONDS));
         assertOwnProfile(mentor, "approvalStatus", "WAITING");
         assertOwnProfile(mentor, "standing", "PROFESSOR");
-    }
-
-    private void waitUntilSomeoneIsBlocked() {
-        for (int attempt = 0; attempt < 100; attempt++) {
-            Integer blocked = jdbc.queryForObject(
-                    "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'", Integer.class);
-            if (blocked != null && blocked > 0) {
-                return;
-            }
-            try {
-                Thread.sleep(50);
-            } catch (InterruptedException e) {
-                throw new IllegalStateException(e);
-            }
-        }
-        throw new IllegalStateException("The save never waited for the approval");
     }
 }
