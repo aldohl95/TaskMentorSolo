@@ -1,10 +1,11 @@
 import { queryOptions } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import adminMentorService from '../services/adminMentorService';
 import availabilityService from '../services/availabilityService';
 import bookingService from '../services/bookingService';
 import mentorService from '../services/mentorService';
 import studentService from '../services/studentService';
-import type { MentorId } from './schemas.ts';
+import type { ApprovalStatus, MentorId } from './schemas.ts';
 
 const nullIfNotFound = async <T>(load: Promise<T>): Promise<T | null> => {
   try {
@@ -20,7 +21,8 @@ export const KEYS = {
   mentorProfile: ['mentorProfile'],
   mentorSearch: ['mentorSearch'],
   bookings: ['bookings'],
-  slots: ['slots']
+  slots: ['slots'],
+  adminMentors: ['adminMentors']
 } as const;
 
 export const studentProfileQuery = queryOptions({
@@ -58,4 +60,10 @@ export const openTimesQuery = (mentorId: MentorId) =>
   queryOptions({
     queryKey: [...KEYS.slots, 'open', mentorId],
     queryFn: () => bookingService.getBookableSlots(mentorId)
+  });
+
+export const adminMentorsQuery = (status: ApprovalStatus) =>
+  queryOptions({
+    queryKey: [...KEYS.adminMentors, status],
+    queryFn: () => adminMentorService.list(status)
   });

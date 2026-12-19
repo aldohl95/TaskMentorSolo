@@ -1,4 +1,5 @@
 import {
+  AdminMentorResponseSchema,
   AuthResponseSchema,
   BookingResponseSchema,
   MentorProfileResponseSchema,
@@ -66,6 +67,15 @@ export const approvedMentor = OwnMentorProfileResponseSchema.parse({
   ...mentor,
   approvalStatus: 'APPROVED',
   refusalReason: null
+});
+
+export const waitingMentor = AdminMentorResponseSchema.parse({
+  ...mentor,
+  tasks: null,
+  email: 'grace@test.example',
+  approvalStatus: 'WAITING',
+  refusalReason: null,
+  submittedAt: '2026-12-19T18:00:00Z'
 });
 
 export const student = StudentProfileResponseSchema.parse({

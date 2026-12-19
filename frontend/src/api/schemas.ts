@@ -81,6 +81,11 @@ const ApprovalSchema = z.discriminatedUnion('approvalStatus', [
 
 export const OwnMentorProfileResponseSchema = MentorProfileResponseSchema.and(ApprovalSchema);
 
+export const AdminMentorResponseSchema = MentorProfileResponseSchema.extend({
+  email: z.string(),
+  submittedAt: z.string()
+}).and(ApprovalSchema);
+
 export const StudentProfileResponseSchema = z.object({
   studentId: StudentIdSchema.nullable(),
   userId: UserIdSchema.nullable(),
@@ -147,6 +152,7 @@ export type AuthResponse = z.infer<typeof AuthResponseSchema>;
 export type TaskResponse = z.infer<typeof TaskResponseSchema>;
 export type MentorProfileResponse = z.infer<typeof MentorProfileResponseSchema>;
 export type OwnMentorProfileResponse = z.infer<typeof OwnMentorProfileResponseSchema>;
+export type AdminMentorResponse = z.infer<typeof AdminMentorResponseSchema>;
 export type StudentProfileResponse = z.infer<typeof StudentProfileResponseSchema>;
 export type SlotResponse = z.infer<typeof SlotResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;

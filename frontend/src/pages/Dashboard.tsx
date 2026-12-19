@@ -1,11 +1,21 @@
+import type { ComponentType } from 'react';
+import type { Role } from '../api/schemas.ts';
 import useAuth from '../auth/useAuth';
 import StudentDashboard from '../components/StudentDashboard';
+import AdminDashboard from '../components/AdminDashboard';
 import MentorDashboard from '../components/MentorDashboard';
+
+const DASHBOARDS: Record<Role, { label: string; component: ComponentType }> = {
+  STUDENT: { label: 'Student', component: StudentDashboard },
+  MENTOR: { label: 'Mentor', component: MentorDashboard },
+  ADMIN: { label: 'Admin', component: AdminDashboard }
+};
 
 function Dashboard() {
   // ProtectedRoute guarantees a user here; logging out re-renders the route and redirects.
   const { user, logout } = useAuth();
   if (!user) return null;
+  const RoleDashboard = DASHBOARDS[user.role].component;
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -15,7 +25,7 @@ function Dashboard() {
           <div>
             <h1 className="text-2xl font-bold text-gray-900">TaskMentor</h1>
             <p className="text-sm text-gray-600">
-              {user.role === 'STUDENT' ? 'Student' : 'Mentor'} Dashboard
+              {DASHBOARDS[user.role].label} Dashboard
             </p>
           </div>
           <div className="flex items-center space-x-4">
@@ -32,7 +42,7 @@ function Dashboard() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {user.role === 'STUDENT' ? <StudentDashboard key={user.userId} /> : <MentorDashboard key={user.userId} />}
+        <RoleDashboard key={user.userId} />
       </main>
     </div>
   );
