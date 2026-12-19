@@ -1,10 +1,15 @@
 package com.taskmentor.taskmentor.model;
 
+import com.taskmentor.taskmentor.enums.CourseStatus;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.enums.SlotStatus;
 import jakarta.persistence.*;
 
 import java.time.Instant;
+import java.util.Collection;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 
 @Entity
 @Table(name = "slots")
@@ -50,6 +55,14 @@ public class Slot {
     @Column(name = "meeting_link")
     private String meetingLink;
 
+    @Column(name = "courses_only", nullable = false)
+    private boolean coursesOnly;
+
+    @ManyToMany(fetch = FetchType.LAZY)
+    @JoinTable(name = "slot_courses", joinColumns = @JoinColumn(name = "slot_id"),
+            inverseJoinColumns = @JoinColumn(name = "course_id"))
+    private Set<MentorCourse> listedCourses = new HashSet<>();
+
     protected Slot() {
     }
 
@@ -64,6 +77,34 @@ public class Slot {
         this.building = rule.getBuilding();
         this.room = rule.getRoom();
         this.meetingLink = rule.getMeetingLink();
+    }
+
+    public void limitTo(Collection<MentorCourse> courses) {
+        coursesOnly = true;
+        listedCourses = new HashSet<>(courses);
+    }
+
+    public void openToAnyTopic() {
+        coursesOnly = false;
+        listedCourses = new HashSet<>();
+    }
+
+    public boolean isCoursesOnly() {
+        return coursesOnly;
+    }
+
+    public List<MentorCourse> getCourses() {
+        return listedCourses.stream().filter(course -> course.getStatus() == CourseStatus.APPROVED)
+                .sorted(MentorCourse.BY_NAME).toList();
+    }
+
+    public boolean isPaused() {
+        return coursesOnly && getCourses().isEmpty();
+    }
+
+    public boolean allows(Task task) {
+        return !coursesOnly || (task != null && task.getCourse() != null && getCourses().stream()
+                .anyMatch(course -> course.getCourseId().equals(task.getCourse().getCourseId())));
     }
 
     public Long getSlotId() {

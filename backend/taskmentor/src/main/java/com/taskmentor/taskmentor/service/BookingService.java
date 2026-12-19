@@ -5,6 +5,7 @@ import com.taskmentor.taskmentor.dto.BookingResponse;
 import com.taskmentor.taskmentor.dto.MentorProfileResponse;
 import com.taskmentor.taskmentor.dto.OpenSlotResponse;
 import com.taskmentor.taskmentor.dto.StudentProfileResponse;
+import com.taskmentor.taskmentor.dto.TaskCourseResponse;
 import com.taskmentor.taskmentor.dto.TaskResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.BookingStatus;
@@ -54,7 +55,8 @@ public class BookingService {
         if (!mentorProfileRepository.existsByMentorIdAndApprovalStatus(mentorId, ApprovalStatus.APPROVED)) {
             throw new NotFoundException("Mentor not found");
         }
-        return slotRepository.findBookable(mentorId, userId, Instant.now()).stream().map(this::toOpenSlot).toList();
+        return slotRepository.findBookable(mentorId, userId, Instant.now()).stream()
+                .filter(slot -> !slot.isPaused()).map(this::toOpenSlot).toList();
     }
 
     @Transactional
@@ -106,7 +108,9 @@ public class BookingService {
                 slot.getMode(),
                 slot.getBuilding(),
                 slot.getRoom(),
-                campusTime(policy.cancelUntil(slot)));
+                campusTime(policy.cancelUntil(slot)),
+                slot.isCoursesOnly(),
+                TaskCourseResponse.listedOn(slot));
     }
 
     private BookingResponse toMentorView(Booking booking) {

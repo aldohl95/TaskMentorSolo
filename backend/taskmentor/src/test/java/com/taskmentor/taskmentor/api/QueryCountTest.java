@@ -10,6 +10,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Duration;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -99,5 +101,24 @@ class QueryCountTest extends IntegrationTest {
         }
 
         assertEquals(withoutCourses, queriesFor("/api/bookings/student", student));
+    }
+
+    @Test
+    void listingSessions_takesNoExtraQueriesForTheirCourses() throws Exception {
+        Session admin = admin();
+        Session student = studentWithProfile();
+        Mentor mentor = mentorWithProfile();
+        long courseId = approvedCourse(admin, mentor, createSubject(admin, uniqueSubject()), "151");
+        List<String> lists = List.of("/api/availability/slots", "/api/mentors/" + mentor.mentorId() + "/slots");
+        List<Long> counts = new ArrayList<>();
+        for (int day = 7; day < 11; day++) {
+            long slotId = createSlot(mentor, Duration.ofDays(day), "ONLINE", 3);
+            doPut("/api/availability/slots/" + slotId + "/topics", mentor.session(),
+                    Map.of("scope", "SESSION", "courseIds", List.of(courseId))).andExpect(status().isOk());
+            counts.add(queriesFor(lists.get(0), mentor.session()));
+            counts.add(queriesFor(lists.get(1), student));
+        }
+
+        assertEquals(counts.subList(0, 2), counts.subList(6, 8));
     }
 }

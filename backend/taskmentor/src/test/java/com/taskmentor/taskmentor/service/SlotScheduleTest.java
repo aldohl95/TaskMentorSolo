@@ -23,7 +23,7 @@ class SlotScheduleTest {
     private static AvailabilityRule tuesdays(String from, String to, String firstDate, String lastDate) {
         return new AvailabilityRule(null, new AvailabilityRuleRequest(DayOfWeek.TUESDAY,
                 LocalTime.parse(from), LocalTime.parse(to), LocalDate.parse(firstDate), LocalDate.parse(lastDate),
-                30, 1, MeetingMode.ONLINE, null, null, "https://meet.example.com/x"), BEFORE_EVERYTHING);
+                30, 1, MeetingMode.ONLINE, null, null, "https://meet.example.com/x", null), BEFORE_EVERYTHING);
     }
 
     @Test

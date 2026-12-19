@@ -3,9 +3,14 @@ package com.taskmentor.taskmentor.controller;
 import com.taskmentor.taskmentor.dto.AvailabilityRuleRequest;
 import com.taskmentor.taskmentor.dto.AvailabilityRuleResponse;
 import com.taskmentor.taskmentor.dto.SessionCancelRequest;
+import com.taskmentor.taskmentor.dto.SessionTopicsRequest;
+import com.taskmentor.taskmentor.dto.SessionTopicsResponse;
 import com.taskmentor.taskmentor.dto.SlotResponse;
+import com.taskmentor.taskmentor.dto.UncoveredBookingsResponse;
+import com.taskmentor.taskmentor.enums.SessionScope;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.AvailabilityService;
+import com.taskmentor.taskmentor.service.SessionTopics;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -20,9 +25,11 @@ import java.util.List;
 public class AvailabilityController {
 
     private final AvailabilityService availabilityService;
+    private final SessionTopics sessionTopics;
 
-    public AvailabilityController(AvailabilityService availabilityService) {
+    public AvailabilityController(AvailabilityService availabilityService, SessionTopics sessionTopics) {
         this.availabilityService = availabilityService;
+        this.sessionTopics = sessionTopics;
     }
 
     @PostMapping
@@ -36,6 +43,20 @@ public class AvailabilityController {
     public SlotResponse cancelSession(@PathVariable Long slotId, @Valid @RequestBody SessionCancelRequest request,
                                       @AuthenticationPrincipal AuthUser me) {
         return availabilityService.cancelSession(me.userId(), slotId, request);
+    }
+
+    @GetMapping("/slots/{slotId}/topics/uncovered")
+    public UncoveredBookingsResponse findUncovered(@PathVariable Long slotId, @RequestParam SessionScope scope,
+                                                   @RequestParam(required = false) List<Long> courseIds,
+                                                   @AuthenticationPrincipal AuthUser me) {
+        return sessionTopics.findUncovered(me.userId(), slotId, scope, courseIds);
+    }
+
+    @PutMapping("/slots/{slotId}/topics")
+    public SessionTopicsResponse changeTopics(@PathVariable Long slotId,
+                                              @Valid @RequestBody SessionTopicsRequest request,
+                                              @AuthenticationPrincipal AuthUser me) {
+        return sessionTopics.change(me.userId(), slotId, request);
     }
 
     @GetMapping("/slots")

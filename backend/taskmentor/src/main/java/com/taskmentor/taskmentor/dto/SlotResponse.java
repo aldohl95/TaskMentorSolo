@@ -4,6 +4,7 @@ import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.enums.SlotStatus;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 public record SlotResponse(
         Long slotId,
@@ -15,5 +16,7 @@ public record SlotResponse(
         MeetingMode mode,
         String building,
         String room,
-        String meetingLink) {
+        String meetingLink,
+        boolean coursesOnly,
+        List<TaskCourseResponse> courses) {
 }
