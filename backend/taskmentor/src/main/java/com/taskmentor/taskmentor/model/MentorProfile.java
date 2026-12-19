@@ -71,6 +71,12 @@ public class MentorProfile {
     @Column(name = "submitted_at")
     private Instant submittedAt;
 
+    @Column(name = "reviewed_by")
+    private Long reviewedBy;
+
+    @Column(name = "reviewed_at")
+    private Instant reviewedAt;
+
     public MentorProfile() {
 
     }
@@ -207,6 +213,10 @@ public class MentorProfile {
         return refusalReason;
     }
 
+    public Instant getSubmittedAt() {
+        return submittedAt;
+    }
+
     public void submit(Standing requested, String refusalReasonSeen, Instant now) {
         if (approvalStatus == ApprovalStatus.APPROVED) {
             if (requested != standing) {
@@ -237,6 +247,42 @@ public class MentorProfile {
             roleTitle = null;
             company = null;
         }
+    }
+
+    public void approve(Standing standingSeen, Long adminId, Instant now) {
+        if (approvalStatus == ApprovalStatus.APPROVED) {
+            return;
+        }
+        if (approvalStatus == ApprovalStatus.REFUSED) {
+            throw new ConflictException("This mentor was refused. They need to send their profile again first");
+        }
+        if (standing != standingSeen) {
+            throw new ConflictException("This mentor changed their standing since you opened the page. Check it again");
+        }
+        approvalStatus = ApprovalStatus.APPROVED;
+        recordReview(adminId, now);
+    }
+
+    public void refuse(String reason, Long adminId, Instant now) {
+        if (approvalStatus != ApprovalStatus.WAITING) {
+            throw new ConflictException("Only a mentor who is waiting for approval can be refused");
+        }
+        approvalStatus = ApprovalStatus.REFUSED;
+        refusalReason = reason;
+        recordReview(adminId, now);
+    }
+
+    public void changeStanding(Standing newStanding, Long adminId, Instant now) {
+        if (approvalStatus != ApprovalStatus.APPROVED) {
+            throw new ConflictException("Only an approved mentor's standing can be changed here");
+        }
+        setStanding(newStanding);
+        recordReview(adminId, now);
+    }
+
+    private void recordReview(Long adminId, Instant now) {
+        reviewedBy = adminId;
+        reviewedAt = now;
     }
 
     public void requireApproved() {

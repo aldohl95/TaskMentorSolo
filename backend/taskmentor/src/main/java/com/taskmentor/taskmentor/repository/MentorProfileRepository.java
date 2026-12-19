@@ -24,6 +24,13 @@ public interface MentorProfileRepository extends JpaRepository<MentorProfile, Lo
     @Query("SELECT m FROM MentorProfile m WHERE m.user.userId = :userId")
     Optional<MentorProfile> findByUserIdForUpdate(@Param("userId") Long userId);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT m FROM MentorProfile m WHERE m.mentorId = :mentorId")
+    Optional<MentorProfile> findByIdForUpdate(@Param("mentorId") Long mentorId);
+
+    @EntityGraph(attributePaths = {"user", "user.roles"})
+    List<MentorProfile> findByApprovalStatusOrderBySubmittedAt(ApprovalStatus approvalStatus);
+
     Optional<MentorProfile> findByMentorIdAndApprovalStatus(Long mentorId, ApprovalStatus approvalStatus);
 
     boolean existsByMentorIdAndApprovalStatus(Long mentorId, ApprovalStatus approvalStatus);
