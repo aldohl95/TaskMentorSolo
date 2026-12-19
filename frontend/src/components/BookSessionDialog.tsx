@@ -7,10 +7,8 @@ import getErrorMessage from '../utils/errorMessage';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
 import { canStillCancel } from '../utils/bookings';
 import type { MentorProfileResponse, SlotId } from '../api/schemas.ts';
+import { INPUT_CLASS } from '../utils/inputClass';
 import Loaded from './Loaded';
-
-const INPUT_CLASS =
-  'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500';
 
 interface BookSessionDialogProps {
   mentor: MentorProfileResponse;

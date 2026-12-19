@@ -7,6 +7,7 @@ import taskService from '../services/taskService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Loaded from './Loaded';
+import NeedsApproval from './NeedsApproval';
 
 type TaskForm = Omit<TaskRequest, 'duration'> & { duration: string };
 
@@ -58,7 +59,8 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
   return (
     <Loaded query={profile} what="your tasks">
       {(data) => {
-        const tasks = data?.tasks ?? [];
+        if (data?.approvalStatus !== 'APPROVED') return <NeedsApproval to="add tasks" />;
+        const tasks = data.tasks ?? [];
         return (
           <div>
             <div className="bg-white shadow rounded-lg p-6 mb-6">

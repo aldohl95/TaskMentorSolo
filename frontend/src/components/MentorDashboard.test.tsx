@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { openAppAsMentor, openTab } from '../test/app.tsx';
-import { booking, cancelledBooking, mentor, slot, task } from '../test/data.ts';
+import { approvedMentor as mentor, booking, cancelledBooking, slot, task } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 beforeEach(() => {

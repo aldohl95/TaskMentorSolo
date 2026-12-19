@@ -21,6 +21,7 @@ export const RoleSchema = z.enum(['STUDENT', 'MENTOR', 'ADMIN']);
 export const CategorySchema = z.enum(['RESUME_REVIEW', 'MOCK_INTERVIEW', 'CAREER_ADVICE']);
 export const MeetingModeSchema = z.enum(['ONLINE', 'IN_PERSON']);
 export const SlotStatusSchema = z.enum(['OPEN', 'CANCELLED']);
+export const StandingSchema = z.enum(['STUDENT', 'PROFESSOR', 'PROFESSIONAL']);
 export const BookingStatusSchema = z.enum(['BOOKED', 'CANCELLED']);
 export const CancelledBySchema = z.enum(['STUDENT', 'MENTOR']);
 export const DayOfWeekSchema = z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
@@ -28,6 +29,8 @@ export const DayOfWeekSchema = z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSD
 export type Role = z.infer<typeof RoleSchema>;
 export type Category = z.infer<typeof CategorySchema>;
 export type MeetingMode = z.infer<typeof MeetingModeSchema>;
+export type Standing = z.infer<typeof StandingSchema>;
+export type ApprovalStatus = z.infer<typeof ApprovalSchema>['approvalStatus'];
 export type BookingStatus = z.infer<typeof BookingStatusSchema>;
 export type CancelledBy = z.infer<typeof CancelledBySchema>;
 export type DayOfWeek = z.infer<typeof DayOfWeekSchema>;
@@ -57,14 +60,26 @@ export const MentorProfileResponseSchema = z.object({
   firstName: z.string(),
   lastName: z.string(),
   bio: z.string().nullable(),
-  roleTitle: z.string(),
-  company: z.string(),
+  standing: StandingSchema,
+  major: z.string().nullable(),
+  gradYear: z.number().nullable(),
+  department: z.string().nullable(),
+  roleTitle: z.string().nullable(),
+  company: z.string().nullable(),
   yrsExp: z.string().nullable(),
   industries: z.string().nullable(),
   expertise: z.string().nullable(),
   photoUrl: z.string().nullable(),
   tasks: z.array(TaskResponseSchema).nullable()
 });
+
+const ApprovalSchema = z.discriminatedUnion('approvalStatus', [
+  z.object({ approvalStatus: z.literal('WAITING'), refusalReason: z.null() }),
+  z.object({ approvalStatus: z.literal('APPROVED'), refusalReason: z.null() }),
+  z.object({ approvalStatus: z.literal('REFUSED'), refusalReason: z.string() })
+]);
+
+export const OwnMentorProfileResponseSchema = MentorProfileResponseSchema.and(ApprovalSchema);
 
 export const StudentProfileResponseSchema = z.object({
   studentId: StudentIdSchema.nullable(),
@@ -131,6 +146,7 @@ export const BookingResponseSchema = z.object({
 export type AuthResponse = z.infer<typeof AuthResponseSchema>;
 export type TaskResponse = z.infer<typeof TaskResponseSchema>;
 export type MentorProfileResponse = z.infer<typeof MentorProfileResponseSchema>;
+export type OwnMentorProfileResponse = z.infer<typeof OwnMentorProfileResponseSchema>;
 export type StudentProfileResponse = z.infer<typeof StudentProfileResponseSchema>;
 export type SlotResponse = z.infer<typeof SlotResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;
@@ -148,12 +164,17 @@ export interface MentorProfileRequest {
   firstName: string;
   lastName: string;
   bio: string;
+  standing: Standing;
+  major: string;
+  gradYear: number | string;
+  department: string;
   roleTitle: string;
   company: string;
   yrsExp: string;
   industries: string;
   expertise: string;
   photoUrl: string;
+  refusalReasonSeen: string | null;
 }
 
 export interface StudentProfileRequest {

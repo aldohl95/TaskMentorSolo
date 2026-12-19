@@ -3,6 +3,7 @@ import {
   BookingResponseSchema,
   MentorProfileResponseSchema,
   OpenSlotResponseSchema,
+  OwnMentorProfileResponseSchema,
   SlotResponseSchema,
   StudentProfileResponseSchema,
   TaskResponseSchema,
@@ -48,6 +49,10 @@ export const mentor = MentorProfileResponseSchema.parse({
   firstName: 'Grace',
   lastName: 'Hopper',
   bio: 'Compilers',
+  standing: 'PROFESSIONAL',
+  major: null,
+  gradYear: null,
+  department: null,
   roleTitle: 'Engineer',
   company: 'Navy',
   yrsExp: '10',
@@ -55,6 +60,12 @@ export const mentor = MentorProfileResponseSchema.parse({
   expertise: 'COBOL',
   photoUrl: null,
   tasks: [task]
+});
+
+export const approvedMentor = OwnMentorProfileResponseSchema.parse({
+  ...mentor,
+  approvalStatus: 'APPROVED',
+  refusalReason: null
 });
 
 export const student = StudentProfileResponseSchema.parse({

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { Notice } from '../utils/notice';
-import AvailabilityTab from './AvailabilityTab';
+import ApprovedAvailability from './ApprovedAvailability';
 import DashboardTabs from './DashboardTabs';
 import MentorBookingsTab from './MentorBookingsTab';
 import MentorProfileTab from './MentorProfileTab';
@@ -25,7 +25,7 @@ function MentorDashboard() {
       tabs={[
         { id: 'profile', label: 'My Profile', content: <MentorProfileTab onNotice={setNotice} /> },
         { id: 'tasks', label: 'My Tasks', content: <MentorTasksTab onNotice={setNotice} /> },
-        { id: 'availability', label: 'Availability', content: <AvailabilityTab onNotice={setNotice} /> },
+        { id: 'availability', label: 'Availability', content: <ApprovedAvailability onNotice={setNotice} /> },
         { id: 'bookings', label: 'Bookings', content: <MentorBookingsTab /> }
       ]}
     />
