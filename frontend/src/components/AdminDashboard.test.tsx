@@ -103,3 +103,112 @@ test('a list that fails to load offers a retry and never looks empty', async () 
   await user.click(screen.getByRole('button', { name: 'Try again' }));
   expect(await screen.findByText('Which company?')).toBeTruthy();
 });
+
+const approved = { ...waitingMentor, approvalStatus: 'APPROVED' };
+const removed = { ...approved, approvalStatus: 'REMOVED', refusalReason: 'Three complaints' };
+const adaBooked = {
+  bookingId: 9,
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+  email: 'ada@test.example',
+  startsAt: '2099-03-02T10:00:00-08:00',
+  endsAt: '2099-03-02T10:30:00-08:00'
+};
+
+const openApprovedTab = async () => {
+  const user = openAppAsAdmin();
+  await openTab(user, 'Approved');
+  return user;
+};
+
+const removeFirstMentor = async (user: Awaited<ReturnType<typeof openApprovedTab>>, reason: string) => {
+  const [remove] = await screen.findAllByRole('button', { name: 'Remove' });
+  if (!remove) throw new Error('No Remove button');
+  await user.click(remove);
+  await user.type(screen.getByLabelText(/the mentor will read this/), reason);
+  await user.click(screen.getByRole('button', { name: 'Remove mentor' }));
+};
+
+test('removing a mentor warns first, sends the reason, and lists who to contact until it is closed', async () => {
+  lists({ APPROVED: ok([approved]) });
+  server.on('POST /admin/mentors/2/remove', () => {
+    lists({ REMOVED: ok([removed]) });
+    return ok({ mentor: removed, cancelledBookings: [adaBooked] });
+  });
+  const user = await openApprovedTab();
+  await user.click(await screen.findByRole('button', { name: 'Remove' }));
+  expect(screen.getByText(/upcoming sessions will be cancelled/)).toBeTruthy();
+  expect(screen.getByText(/Students won’t see/)).toBeTruthy();
+  await user.type(screen.getByLabelText(/the mentor will read this/), 'Three complaints');
+  await user.click(screen.getByRole('button', { name: 'Remove mentor' }));
+
+  expect(await screen.findByText('No approved mentors yet.')).toBeTruthy();
+  expect(server.requests('POST /admin/mentors/2/remove')[0]?.body).toEqual({ reason: 'Three complaints' });
+
+  await openTab(user, 'Removed');
+  expect(await screen.findByText('Three complaints')).toBeTruthy();
+  expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'ada@test.example' }).getAttribute('href')).toBe('mailto:ada@test.example');
+  expect(screen.getByText(/Monday, Mar 2, 2099, 10:00 AM to 10:30 AM/)).toBeTruthy();
+
+  await user.click(screen.getByRole('button', { name: 'Close list' }));
+  expect(screen.queryByText('Ada Lovelace')).toBeNull();
+});
+
+test('removing a second mentor keeps the first list of students to contact', async () => {
+  const alan = { ...approved, mentorId: 4, firstName: 'Alan', lastName: 'Turing' };
+  lists({ APPROVED: ok([approved, alan]) });
+  server.on('POST /admin/mentors/2/remove', () => {
+    lists({ APPROVED: ok([alan]) });
+    return ok({ mentor: removed, cancelledBookings: [adaBooked] });
+  });
+  server.on('POST /admin/mentors/4/remove', () => {
+    lists({});
+    return ok({
+      mentor: { ...alan, approvalStatus: 'REMOVED', refusalReason: 'Left' },
+      cancelledBookings: [{ ...adaBooked, bookingId: 10, firstName: 'Katherine', lastName: 'Johnson' }]
+    });
+  });
+  const user = await openApprovedTab();
+  await removeFirstMentor(user, 'Three complaints');
+  await screen.findByText('Ada Lovelace');
+  await removeFirstMentor(user, 'Left');
+
+  expect(await screen.findByText('Katherine Johnson')).toBeTruthy();
+  expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+});
+
+test('removing a mentor nobody booked says there is nobody to contact', async () => {
+  lists({ APPROVED: ok([approved]) });
+  server.on('POST /admin/mentors/2/remove', ok({ mentor: removed, cancelledBookings: [] }));
+  const user = await openApprovedTab();
+  await removeFirstMentor(user, 'Three complaints');
+
+  expect(await screen.findByText(/Grace Hopper was removed. No students had upcoming bookings/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Close list' })).toBeNull();
+});
+
+test('a removal that fails says so and keeps the reason the admin typed', async () => {
+  lists({ APPROVED: ok([approved]) });
+  server.on('POST /admin/mentors/2/remove', fails(409, 'Only an approved mentor can be removed'));
+  const user = await openApprovedTab();
+  await removeFirstMentor(user, 'Three complaints');
+
+  expect(await screen.findByText('Only an approved mentor can be removed')).toBeTruthy();
+  expect(screen.getByDisplayValue('Three complaints')).toBeTruthy();
+});
+
+test('an admin restores a removed mentor', async () => {
+  lists({ REMOVED: ok([removed]) });
+  server.on('POST /admin/mentors/2/restore', () => {
+    lists({ APPROVED: ok([approved]) });
+    return ok(approved);
+  });
+  const user = openAppAsAdmin();
+  await openTab(user, 'Removed');
+  expect(await screen.findByText('Reason for removal:')).toBeTruthy();
+  await user.click(screen.getByRole('button', { name: 'Restore' }));
+
+  expect(await screen.findByText('No removed mentors.')).toBeTruthy();
+  expect(screen.getByText(/Grace Hopper is a mentor again/)).toBeTruthy();
+});

@@ -76,7 +76,8 @@ export const MentorProfileResponseSchema = z.object({
 const ApprovalSchema = z.discriminatedUnion('approvalStatus', [
   z.object({ approvalStatus: z.literal('WAITING'), refusalReason: z.null() }),
   z.object({ approvalStatus: z.literal('APPROVED'), refusalReason: z.null() }),
-  z.object({ approvalStatus: z.literal('REFUSED'), refusalReason: z.string() })
+  z.object({ approvalStatus: z.literal('REFUSED'), refusalReason: z.string() }),
+  z.object({ approvalStatus: z.literal('REMOVED'), refusalReason: z.string() })
 ]);
 
 export const OwnMentorProfileResponseSchema = MentorProfileResponseSchema.and(ApprovalSchema);
@@ -85,6 +86,20 @@ export const AdminMentorResponseSchema = MentorProfileResponseSchema.extend({
   email: z.string(),
   submittedAt: z.string()
 }).and(ApprovalSchema);
+
+export const RemovedMentorResponseSchema = z.object({
+  mentor: AdminMentorResponseSchema,
+  cancelledBookings: z.array(
+    z.object({
+      bookingId: BookingIdSchema,
+      firstName: z.string(),
+      lastName: z.string(),
+      email: z.string(),
+      startsAt: z.string(),
+      endsAt: z.string()
+    })
+  )
+});
 
 export const StudentProfileResponseSchema = z.object({
   studentId: StudentIdSchema.nullable(),
@@ -153,6 +168,7 @@ export type TaskResponse = z.infer<typeof TaskResponseSchema>;
 export type MentorProfileResponse = z.infer<typeof MentorProfileResponseSchema>;
 export type OwnMentorProfileResponse = z.infer<typeof OwnMentorProfileResponseSchema>;
 export type AdminMentorResponse = z.infer<typeof AdminMentorResponseSchema>;
+export type RemovedMentorResponse = z.infer<typeof RemovedMentorResponseSchema>;
 export type StudentProfileResponse = z.infer<typeof StudentProfileResponseSchema>;
 export type SlotResponse = z.infer<typeof SlotResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;

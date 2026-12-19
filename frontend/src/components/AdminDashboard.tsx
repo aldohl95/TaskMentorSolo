@@ -1,30 +1,51 @@
 import { useState } from 'react';
+import type { ApprovalStatus, RemovedMentorResponse } from '../api/schemas.ts';
 import type { Notice } from '../utils/notice';
 import AdminMentorList from './AdminMentorList';
 import DashboardTabs from './DashboardTabs';
+import StudentsToContact from './StudentsToContact';
 
-type TabId = 'waiting' | 'approved' | 'refused';
+const TABS: { id: ApprovalStatus; label: string }[] = [
+  { id: 'WAITING', label: 'Waiting' },
+  { id: 'APPROVED', label: 'Approved' },
+  { id: 'REFUSED', label: 'Refused' },
+  { id: 'REMOVED', label: 'Removed' }
+];
 
 function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState<TabId>('waiting');
+  const [activeTab, setActiveTab] = useState<ApprovalStatus>('WAITING');
   const [notice, setNotice] = useState<Notice>(null);
+  const [toContact, setToContact] = useState<RemovedMentorResponse[]>([]);
 
-  const openTab = (id: TabId) => {
+  const openTab = (id: ApprovalStatus) => {
     setNotice(null);
     setActiveTab(id);
   };
 
+  const handleRemoved = (removed: RemovedMentorResponse) => {
+    if (removed.cancelledBookings.length > 0) setToContact((lists) => [...lists, removed]);
+  };
+
   return (
-    <DashboardTabs
-      active={activeTab}
-      notice={notice}
-      onChange={openTab}
-      tabs={[
-        { id: 'waiting', label: 'Waiting', content: <AdminMentorList status="WAITING" onNotice={setNotice} /> },
-        { id: 'approved', label: 'Approved', content: <AdminMentorList status="APPROVED" onNotice={setNotice} /> },
-        { id: 'refused', label: 'Refused', content: <AdminMentorList status="REFUSED" onNotice={setNotice} /> }
-      ]}
-    />
+    <>
+      {toContact.map((removed) => (
+        <StudentsToContact
+          key={removed.cancelledBookings[0]?.bookingId}
+          removed={removed}
+          onClose={() => setToContact((lists) => lists.filter((list) => list !== removed))}
+        />
+      ))}
+      <DashboardTabs
+        active={activeTab}
+        notice={notice}
+        onChange={openTab}
+        tabs={TABS.map(({ id, label }) => ({
+          id,
+          label,
+          content: <AdminMentorList status={id} onNotice={setNotice} onRemoved={handleRemoved} />
+        }))}
+      />
+    </>
   );
 }
 
