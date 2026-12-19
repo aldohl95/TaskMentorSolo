@@ -42,7 +42,7 @@ class QueryCountTest extends IntegrationTest {
     private Mentor mentorNamed(String lastName, int tasks) throws Exception {
         Mentor mentor = mentorWithProfile();
         doPut("/api/mentors/profile", mentor.session(), Map.of("firstName", "Mia", "lastName", lastName,
-                "roleTitle", "Engineer", "company", "Acme")).andExpect(status().isOk());
+                "standing", "PROFESSIONAL", "roleTitle", "Engineer", "company", "Acme")).andExpect(status().isOk());
         for (int i = 0; i < tasks; i++) {
             createTask(mentor.session());
         }

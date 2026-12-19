@@ -5,6 +5,7 @@ import {
   BookingResponseSchema,
   MentorProfileResponseSchema,
   OpenSlotResponseSchema,
+  OwnMentorProfileResponseSchema,
   SlotResponseSchema,
   type MentorId,
   type UserId
@@ -16,6 +17,10 @@ const mentor = {
   firstName: 'Mia',
   lastName: 'Mentor',
   bio: null,
+  standing: 'PROFESSIONAL',
+  major: null,
+  gradYear: null,
+  department: null,
   roleTitle: 'Engineer',
   company: 'Acme',
   yrsExp: null,
@@ -111,4 +116,13 @@ test('gives each kind of ID its own type', () => {
   // @ts-expect-error a UserId is not a MentorId, even though both are numbers
   const mixedUp: MentorId = userId;
   assert.deepEqual([mentorId, userId, mixedUp], [3, 17, 17]);
+});
+
+test('a refusal always has a reason, and nothing else does', () => {
+  const accepts = (approvalStatus: string, refusalReason: string | null) =>
+    OwnMentorProfileResponseSchema.safeParse({ ...mentor, approvalStatus, refusalReason }).success;
+  assert.equal(accepts('REFUSED', 'Which company?'), true);
+  assert.equal(accepts('WAITING', null), true);
+  assert.equal(accepts('REFUSED', null), false);
+  assert.equal(accepts('APPROVED', 'Which company?'), false);
 });

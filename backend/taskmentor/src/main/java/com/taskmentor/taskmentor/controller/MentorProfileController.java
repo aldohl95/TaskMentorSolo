@@ -2,6 +2,7 @@ package com.taskmentor.taskmentor.controller;
 
 import com.taskmentor.taskmentor.dto.MentorProfileRequest;
 import com.taskmentor.taskmentor.dto.MentorProfileResponse;
+import com.taskmentor.taskmentor.dto.OwnMentorProfileResponse;
 import com.taskmentor.taskmentor.dto.SaveResult;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.MentorProfileService;
@@ -27,15 +28,15 @@ public class MentorProfileController {
     /** Idempotent save of the caller's own profile: 201 the first time, 200 afterwards. */
     @PutMapping("/profile")
     @PreAuthorize("hasRole('MENTOR')")
-    public ResponseEntity<MentorProfileResponse> saveMyProfile(@Valid @RequestBody MentorProfileRequest request,
-                                                               @AuthenticationPrincipal AuthUser me) {
-        SaveResult<MentorProfileResponse> result = mentorProfileService.createOrUpdateProfile(me.userId(), request);
+    public ResponseEntity<OwnMentorProfileResponse> saveMyProfile(@Valid @RequestBody MentorProfileRequest request,
+                                                                  @AuthenticationPrincipal AuthUser me) {
+        SaveResult<OwnMentorProfileResponse> result = mentorProfileService.createOrUpdateProfile(me.userId(), request);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.body());
     }
 
     @GetMapping("/profile")
     @PreAuthorize("hasRole('MENTOR')")
-    public MentorProfileResponse getMyProfile(@AuthenticationPrincipal AuthUser me) {
+    public OwnMentorProfileResponse getMyProfile(@AuthenticationPrincipal AuthUser me) {
         return mentorProfileService.getProfileByUserId(me.userId());
     }
 

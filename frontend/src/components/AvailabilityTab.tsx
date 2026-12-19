@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState, type ChangeEvent, type FormEvent, type ReactNode } from 'react';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { KEYS, mySlotsQuery } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
 import availabilityService from '../services/availabilityService';
@@ -7,11 +7,11 @@ import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import { campusDate, campusTimeRange, groupByCampusDate } from '../utils/campusTime';
 import type { DayOfWeek, MeetingMode, SlotId, SlotResponse } from '../api/schemas.ts';
+import { INPUT_CLASS } from '../utils/inputClass';
+import Field from './Field';
 import Loaded from './Loaded';
 
 const DAYS: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
-const INPUT_CLASS =
-  'w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500';
 
 interface RuleForm {
   dayOfWeek: DayOfWeek;
@@ -40,15 +40,6 @@ const EMPTY_FORM: RuleForm = {
   room: '',
   meetingLink: ''
 };
-
-function Field({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <label className="block text-sm font-medium text-gray-700">
-      <span className="block mb-1">{label}</span>
-      {children}
-    </label>
-  );
-}
 
 function AvailabilityTab({ onNotice }: { onNotice: Notify }) {
   const [form, setForm] = useState<RuleForm>(EMPTY_FORM);

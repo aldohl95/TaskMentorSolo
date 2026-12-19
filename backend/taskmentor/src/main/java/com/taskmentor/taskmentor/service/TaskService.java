@@ -31,6 +31,7 @@ public class TaskService {
     public TaskResponse createTask(Long userId, TaskRequest request) {
         MentorProfile mentor = mentorProfileRepository.findByUser_UserId(userId)
                 .orElseThrow(() -> new ConflictException("Complete your mentor profile before creating tasks"));
+        mentor.requireApproved();
 
         Task task = new Task();
         task.setMentor(mentor);

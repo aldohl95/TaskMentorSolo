@@ -5,6 +5,7 @@ import type { BookingId } from '../api/schemas.ts';
 import bookingService from '../services/bookingService';
 import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
 import type { Notify } from '../utils/notice';
+import { describeStanding } from '../utils/standing';
 import withNotice from '../utils/withNotice';
 import BookingCard from './BookingCard';
 import Loaded from './Loaded';
@@ -37,6 +38,7 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
             <div className="space-y-4">
               {upcomingFirst(loaded).map((booking) => (
                 <BookingCard key={booking.bookingId} booking={booking} person={booking.mentor} viewer="STUDENT">
+                  <p>{describeStanding(booking.mentor)}</p>
                   {booking.studentMsg && (
                     <p><span className="font-semibold">Your message:</span> {booking.studentMsg}</p>
                   )}

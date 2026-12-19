@@ -1,8 +1,10 @@
 import {
+  AdminMentorResponseSchema,
   AuthResponseSchema,
   BookingResponseSchema,
   MentorProfileResponseSchema,
   OpenSlotResponseSchema,
+  OwnMentorProfileResponseSchema,
   SlotResponseSchema,
   StudentProfileResponseSchema,
   TaskResponseSchema,
@@ -48,6 +50,10 @@ export const mentor = MentorProfileResponseSchema.parse({
   firstName: 'Grace',
   lastName: 'Hopper',
   bio: 'Compilers',
+  standing: 'PROFESSIONAL',
+  major: null,
+  gradYear: null,
+  department: null,
   roleTitle: 'Engineer',
   company: 'Navy',
   yrsExp: '10',
@@ -55,6 +61,21 @@ export const mentor = MentorProfileResponseSchema.parse({
   expertise: 'COBOL',
   photoUrl: null,
   tasks: [task]
+});
+
+export const approvedMentor = OwnMentorProfileResponseSchema.parse({
+  ...mentor,
+  approvalStatus: 'APPROVED',
+  refusalReason: null
+});
+
+export const waitingMentor = AdminMentorResponseSchema.parse({
+  ...mentor,
+  tasks: null,
+  email: 'grace@test.example',
+  approvalStatus: 'WAITING',
+  refusalReason: null,
+  submittedAt: '2026-12-19T18:00:00Z'
 });
 
 export const student = StudentProfileResponseSchema.parse({

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { api } from '../api/client.ts';
 import {
   MentorProfileResponseSchema,
+  OwnMentorProfileResponseSchema,
   type MentorId,
   type MentorProfileRequest,
   type MentorSearchParams
@@ -9,8 +10,8 @@ import {
 
 const mentorService = {
   createOrUpdateProfile: (profile: MentorProfileRequest) =>
-    api.put('/mentors/profile', profile, MentorProfileResponseSchema),
-  getMyProfile: () => api.get('/mentors/profile', MentorProfileResponseSchema),
+    api.put('/mentors/profile', profile, OwnMentorProfileResponseSchema),
+  getMyProfile: () => api.get('/mentors/profile', OwnMentorProfileResponseSchema),
   getMentorProfile: (mentorId: MentorId) =>
     api.get(`/mentors/${mentorId}/profile`, MentorProfileResponseSchema, { signedIn: false }),
   searchMentors: (params: MentorSearchParams = {}) =>

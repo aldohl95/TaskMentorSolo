@@ -41,6 +41,7 @@ class FieldLengthApiTest extends IntegrationTest {
         profile.put("firstName", chars(100));
         profile.put("lastName", chars(100));
         profile.put("bio", chars(2000));
+        profile.put("standing", "PROFESSIONAL");
         profile.put("roleTitle", chars(100));
         profile.put("company", chars(100));
         profile.put("yrsExp", chars(50));
@@ -49,6 +50,14 @@ class FieldLengthApiTest extends IntegrationTest {
         profile.put("photoUrl", chars(500));
 
         doPut("/api/mentors/profile", register("MENTOR"), profile).andExpect(status().isCreated());
+    }
+
+    @Test
+    void standingFields_acceptTheirMaximumLength() throws Exception {
+        waitingMentor(Map.of("firstName", "Pat", "lastName", "Peer", "standing", "STUDENT",
+                "major", chars(100), "gradYear", 2100));
+        waitingMentor(Map.of("firstName", "Lee", "lastName", "Professor", "standing", "PROFESSOR",
+                "department", chars(100)));
     }
 
     @Test

@@ -22,6 +22,10 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Role-based access:** students and mentors can only do what their role allows, and people can only see
   their own bookings and private profiles (covered by automated tests).
 - **Profiles:** students and mentors each manage their own profile.
+- **Mentor approval:** an admin approves each mentor, or refuses with a reason, before students can find or book them. A
+  refused mentor can fix their profile and send it again.
+- **Standing:** every mentor is a peer, professor or professional, shown to students. After approval, only an admin can
+  change it.
 - **Task menu:** mentors create, edit, and delete tasks with a title, description, duration (15-180 min), and
   category (resume review, mock interview, career advice).
 - **Mentor search:** students search the mentor directory by keyword (the API also filters by industry and expertise).
@@ -52,6 +56,7 @@ frontend/             React single-page app
 
 Done:
 - [x] Authentication, profiles, task menus, mentor search
+- [x] Mentor standing, and approval by an admin
 - [x] Weekly availability with in-person or online slots, instant booking, and seat limits
 - [x] Secrets kept out of source control; the API refuses to start without a strong JWT secret
 - [x] Correct HTTP status codes, role and ownership checks, and an automated API test suite
@@ -63,7 +68,7 @@ Next:
 - [ ] Moving, shortening, and cancelling published slots, and drop-in hours
 - [ ] Tutored-hours reporting: the tutor logs hours, the student confirms, and an admin settles disputes; tutors and admins can export reports
 - [ ] Email and calendar-invite notifications and reminders
-- [ ] Mentor approval, college-email sign-up, password reset, and rate limiting
+- [ ] Removing an approved mentor, college-email sign-up, password reset, and rate limiting
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 
 ---
@@ -130,7 +135,21 @@ npm run dev                 # http://localhost:5173
 The frontend calls the API at `/api` on its own address. In development, Vite forwards `/api` to `http://localhost:8080`.
 When deployed, whatever serves the site must route `/api` to the backend.
 
-### 4. Checks
+### 4. Create the first admin
+Admins approve mentors, so nobody can mentor until there is one. The app has no way to make someone an admin; it's done
+once, by hand, in the database:
+
+1. Sign up in the app with a new account for this. An admin account shows only the admin page.
+2. Run this against the database, with that account's email:
+   ```sql
+   INSERT INTO user_roles (user_id, role)
+   SELECT user_id, 'ADMIN' FROM users WHERE email = 'you@example.com'
+   ON CONFLICT DO NOTHING;
+   ```
+   It should report one row added (`INSERT 0 1`). `INSERT 0 0` means the email wasn't found, or is already an admin.
+3. Sign out and sign in again.
+
+### 5. Checks
 ```bash
 cd backend/taskmentor && ./mvnw test     # needs Docker running
 cd frontend && npm run lint && npm test && npm run build
@@ -162,10 +181,28 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 | `401` | Missing, invalid, or expired token; wrong email or password |
 | `403` | Logged in, but the role or ownership does not allow it (e.g. a student creating a task) |
 | `404` | Not found, or hidden from you (other people's bookings and student profiles) |
-| `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed yet |
+| `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed or not approved yet, standing already approved, or something changed since you looked |
 
 Profiles are saved with `PUT /api/students/profile` and `PUT /api/mentors/profile` (201 the first time,
-200 afterwards).
+200 afterwards). A mentor's needs a `standing` and the fields that go with it:
+
+| `standing` | Required fields |
+|---|---|
+| `STUDENT` | `major`, `gradYear` |
+| `PROFESSOR` | `department` |
+| `PROFESSIONAL` | `roleTitle`, `company` |
+
+To send a refused profile again, include the reason you were given as `refusalReasonSeen`. Otherwise the answer is a 409,
+so a refusal can't be wiped before it's read.
+
+Admins only:
+
+| Request | Body | What it does |
+|---|---|---|
+| `GET /api/admin/mentors?status=WAITING` | | Lists mentors who are `WAITING`, `APPROVED` or `REFUSED` |
+| `POST /api/admin/mentors/{mentorId}/approve` | `{"standing": "PROFESSOR"}`, as the admin saw it | Approves; 409 if the standing has changed |
+| `POST /api/admin/mentors/{mentorId}/refuse` | `{"reason": "..."}` | Refuses; the mentor reads the reason |
+| `PUT /api/admin/mentors/{mentorId}/standing` | `{"standing": "PROFESSIONAL"}` | Changes an approved mentor's standing and clears the old one's fields |
 
 Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, book one with `POST /api/bookings`, and
 cancel with `POST /api/bookings/{bookingId}/cancel`. Repeating a cancel is safe: it returns the cancelled booking and

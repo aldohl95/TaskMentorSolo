@@ -16,8 +16,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class RolesApiTest extends IntegrationTest {
 
     private static final Map<String, Object> STUDENT_PROFILE = Map.of("firstName", "Sam", "lastName", "Student");
-    private static final Map<String, Object> MENTOR_PROFILE =
-            Map.of("firstName", "Mia", "lastName", "Mentor", "roleTitle", "Engineer", "company", "Acme");
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -65,7 +63,7 @@ class RolesApiTest extends IntegrationTest {
         grant(user, "MENTOR");
 
         doPut("/api/students/profile", user, STUDENT_PROFILE).andExpect(status().isCreated());
-        doPut("/api/mentors/profile", user, MENTOR_PROFILE).andExpect(status().isCreated());
+        doPut("/api/mentors/profile", user, PROFESSIONAL).andExpect(status().isCreated());
 
         doPost("/api/auth/login", null, Map.of("email", user.email(), "password", "password123"))
                 .andExpect(jsonPath("$.roles.length()").value(2));
@@ -74,21 +72,21 @@ class RolesApiTest extends IntegrationTest {
     @Test
     void roleGrantedAfterLogin_appliesToTheSameToken() throws Exception {
         Session user = register("STUDENT");
-        doPut("/api/mentors/profile", user, MENTOR_PROFILE).andExpect(status().isForbidden());
+        doPut("/api/mentors/profile", user, PROFESSIONAL).andExpect(status().isForbidden());
 
         grant(user, "MENTOR");
 
-        doPut("/api/mentors/profile", user, MENTOR_PROFILE).andExpect(status().isCreated());
+        doPut("/api/mentors/profile", user, PROFESSIONAL).andExpect(status().isCreated());
     }
 
     @Test
     void roleRemovedAfterLogin_appliesToTheSameToken() throws Exception {
         Session mentor = register("MENTOR");
-        doPut("/api/mentors/profile", mentor, MENTOR_PROFILE).andExpect(status().isCreated());
+        doPut("/api/mentors/profile", mentor, PROFESSIONAL).andExpect(status().isCreated());
 
         jdbc.update("DELETE FROM user_roles WHERE user_id = ? AND role = 'MENTOR'", mentor.userId());
 
-        doPut("/api/mentors/profile", mentor, MENTOR_PROFILE).andExpect(status().isForbidden());
+        doPut("/api/mentors/profile", mentor, PROFESSIONAL).andExpect(status().isForbidden());
     }
 
     @Test
