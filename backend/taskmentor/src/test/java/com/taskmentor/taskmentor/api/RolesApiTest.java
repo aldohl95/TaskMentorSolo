@@ -63,7 +63,7 @@ class RolesApiTest extends IntegrationTest {
         grant(user, "MENTOR");
 
         doPut("/api/students/profile", user, STUDENT_PROFILE).andExpect(status().isCreated());
-        doPut("/api/mentors/profile", user, PROFESSIONAL).andExpect(status().isCreated());
+        doPut("/api/mentors/profile", user, PEER).andExpect(status().isCreated());
 
         doPost("/api/auth/login", null, Map.of("email", user.email(), "password", "password123"))
                 .andExpect(jsonPath("$.roles.length()").value(2));
@@ -72,11 +72,11 @@ class RolesApiTest extends IntegrationTest {
     @Test
     void roleGrantedAfterLogin_appliesToTheSameToken() throws Exception {
         Session user = register("STUDENT");
-        doPut("/api/mentors/profile", user, PROFESSIONAL).andExpect(status().isForbidden());
+        doGet("/api/availability/slots", user).andExpect(status().isForbidden());
 
         grant(user, "MENTOR");
 
-        doPut("/api/mentors/profile", user, PROFESSIONAL).andExpect(status().isCreated());
+        doGet("/api/availability/slots", user).andExpect(status().isOk());
     }
 
     @Test

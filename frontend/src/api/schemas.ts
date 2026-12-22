@@ -123,7 +123,8 @@ export const OwnMentorProfileResponseSchema = MentorProfileResponseSchema.and(Ap
 export const AdminMentorResponseSchema = MentorProfileResponseSchema.extend({
   email: z.string(),
   submittedAt: z.string(),
-  courses: z.array(CourseResponseSchema)
+  courses: z.array(CourseResponseSchema),
+  alsoStudent: z.boolean()
 }).and(ApprovalSchema);
 
 export const AdminCourseResponseSchema = CourseTagSchema.extend({

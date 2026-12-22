@@ -6,11 +6,15 @@ import com.taskmentor.taskmentor.dto.OwnMentorProfileResponse;
 import com.taskmentor.taskmentor.dto.SaveResult;
 import com.taskmentor.taskmentor.dto.TaskResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
+import com.taskmentor.taskmentor.enums.Role;
+import com.taskmentor.taskmentor.enums.Standing;
 import com.taskmentor.taskmentor.exception.BadRequestException;
+import com.taskmentor.taskmentor.exception.ConflictException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.User;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
+import com.taskmentor.taskmentor.repository.StudentProfileRepository;
 import com.taskmentor.taskmentor.repository.UserRepository;
 import com.taskmentor.taskmentor.util.CourseNumber;
 import org.springframework.stereotype.Service;
@@ -25,10 +29,13 @@ public class MentorProfileService {
 
     private final MentorProfileRepository mentorProfileRepository;
     private final UserRepository userRepository;
+    private final StudentProfileRepository studentProfileRepository;
 
-    public MentorProfileService(MentorProfileRepository mentorProfileRepository, UserRepository userRepository) {
+    public MentorProfileService(MentorProfileRepository mentorProfileRepository, UserRepository userRepository,
+                                StudentProfileRepository studentProfileRepository) {
         this.mentorProfileRepository = mentorProfileRepository;
         this.userRepository = userRepository;
+        this.studentProfileRepository = studentProfileRepository;
     }
 
     @Transactional
@@ -37,6 +44,14 @@ public class MentorProfileService {
                 .orElseThrow(() -> new NotFoundException("User not found"));
 
         Optional<MentorProfile> existing = mentorProfileRepository.findByUserIdForUpdate(userId);
+        boolean approved = existing.map(found -> found.getApprovalStatus() == ApprovalStatus.APPROVED).orElse(false);
+        if (user.hasRole(Role.STUDENT) && !studentProfileRepository.existsByUser_UserId(userId)) {
+            throw new ConflictException("Save your student profile before applying to tutor");
+        }
+        if (user.hasRole(Role.STUDENT) && !approved && request.standing() != Standing.STUDENT) {
+            throw new BadRequestException("Students apply to mentor as a peer");
+        }
+        user.addRole(Role.MENTOR);
         MentorProfile profile = existing.orElseGet(MentorProfile::new);
         profile.setUser(user);
         profile.setFirstName(request.firstName());

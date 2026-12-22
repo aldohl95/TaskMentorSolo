@@ -28,6 +28,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   upcoming sessions are cancelled, and the admin gets the list of students to contact. Only an admin can restore them.
 - **Standing:** every mentor is a peer, professor or professional, shown to students. After approval, only an admin can
   change it.
+- **Students who tutor:** a student can apply to tutor from their own account, with the same admin approval as other mentors.
+  People with both roles switch between the Student and Mentor sides, and can't book a time they teach or teach a time they
+  booked.
 - **Tutoring:** mentors ask to tutor a course, such as Math 151, and an admin approves each one. The app then adds a tutoring
   task for it. An admin can withdraw an approval, and a mentor can drop a course.
 - **Task menu:** mentors create, edit, and delete tasks with a title, description, duration (15-180 min), and
@@ -66,6 +69,7 @@ Done:
 - [x] Removing and restoring an approved mentor
 - [x] Tutoring by course: subjects, course approval, and search by subject and course
 - [x] Group sessions that list the courses they cover
+- [x] Students who apply to tutor from their own account, with a Student / Mentor switch
 - [x] Weekly availability with in-person or online slots, instant booking, and seat limits
 - [x] Secrets kept out of source control; the API refuses to start without a strong JWT secret
 - [x] Correct HTTP status codes, role and ownership checks, and an automated API test suite
@@ -73,7 +77,6 @@ Done:
 - [x] Continuous integration: lint, tests, and build on every pull request
 
 Next:
-- [ ] Peer tutoring: students apply to mentor from their own account
 - [ ] Moving, shortening, and cancelling published slots, and drop-in hours
 - [ ] Tutored-hours reporting: the tutor logs hours, the student confirms, and an admin settles disputes; tutors and admins can export reports
 - [ ] Email and calendar-invite notifications and reminders
@@ -222,6 +225,11 @@ Admins only:
 | `POST /api/admin/courses/{courseId}/refuse` | `{"reason": "..."}` | Refuses; the mentor reads the reason |
 | `POST /api/admin/courses/{courseId}/withdraw` | `{"reason": "..."}` | Takes an approval back and cancels that course's upcoming bookings, even if the mentor dropped it and kept them. Returns them to follow up |
 | `PUT /api/admin/mentors/{mentorId}/standing` | `{"standing": "PROFESSIONAL"}` | Changes an approved mentor's standing and clears the old one's fields |
+
+A student applies to tutor by saving a mentor profile with `PUT /api/mentors/profile` and `"standing": "STUDENT"`. They need a saved
+student profile first (409 otherwise). The first save adds the mentor role; any other standing is a 400 until they're approved.
+`GET /api/mentors/profile` is open to students too, and returns 404 until they apply. Booking a time you teach, or publishing over a
+session you booked, is a 409.
 
 Mentors manage their own courses:
 

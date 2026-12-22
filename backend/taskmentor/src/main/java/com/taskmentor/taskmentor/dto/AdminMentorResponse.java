@@ -12,5 +12,6 @@ public record AdminMentorResponse(
         ApprovalStatus approvalStatus,
         String refusalReason,
         Instant submittedAt,
-        List<CourseResponse> courses) {
+        List<CourseResponse> courses,
+        boolean alsoStudent) {
 }

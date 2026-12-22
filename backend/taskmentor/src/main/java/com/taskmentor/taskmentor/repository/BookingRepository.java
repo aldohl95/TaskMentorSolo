@@ -2,6 +2,7 @@ package com.taskmentor.taskmentor.repository;
 
 import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.model.Booking;
+import com.taskmentor.taskmentor.model.Slot;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
 import org.springframework.data.repository.query.Param;
@@ -53,6 +54,10 @@ public interface BookingRepository extends Repository<Booking, Long> {
             + "LEFT JOIN b.task t LEFT JOIN t.course c WHERE b.slot.slotId IN :slotIds "
             + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED ORDER BY b.slot.startsAt, b.bookingId")
     List<BookedCourse> findBookedCourses(@Param("slotIds") Collection<Long> slotIds);
+
+    @Query("SELECT b.slot FROM Booking b WHERE b.student.user.userId = :userId "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED AND b.slot.endsAt > :now")
+    List<Slot> findBookedSlotsOf(@Param("userId") Long userId, @Param("now") Instant now);
 
     @Query("SELECT COUNT(b) FROM Booking b WHERE b.task.taskId = :taskId AND b.slot.startsAt > :now "
             + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")

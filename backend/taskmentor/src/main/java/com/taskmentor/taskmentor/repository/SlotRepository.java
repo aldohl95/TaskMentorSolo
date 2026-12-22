@@ -12,6 +12,7 @@ import org.springframework.data.repository.query.Param;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 public interface SlotRepository extends JpaRepository<Slot, Long> {
 
@@ -45,6 +46,12 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
             + "WHERE s.mentor.mentorId = :mentorId "
             + "AND s.rule.ruleId = (SELECT chosen.rule.ruleId FROM Slot chosen WHERE chosen.slotId = :slotId)")
     List<SlotTime> findSeries(@Param("slotId") Long slotId, @Param("mentorId") Long mentorId);
+
+    @Query("SELECT s FROM Slot s WHERE s.mentor.user.userId = :userId "
+            + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN "
+            + "AND s.startsAt < :endsAt AND s.endsAt > :startsAt ORDER BY s.startsAt LIMIT 1")
+    Optional<Slot> findTaughtOverlap(@Param("userId") Long userId, @Param("startsAt") Instant startsAt,
+                                     @Param("endsAt") Instant endsAt);
 
     @Query("SELECT s.capacity FROM Slot s WHERE s.slotId = :slotId")
     int findCapacity(@Param("slotId") Long slotId);

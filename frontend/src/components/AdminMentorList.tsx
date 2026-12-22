@@ -47,6 +47,7 @@ function MentorCard({ mentor, onNotice, onContact }: MentorCardProps) {
     <li className="bg-white shadow rounded-lg p-6 space-y-2 text-sm text-gray-700 break-words">
       <h2 className="font-bold text-lg text-gray-900">{name}</h2>
       <p className="font-semibold">{describeStanding(mentor)}</p>
+      {mentor.alsoStudent && <p>Also a student</p>}
       <p>
         <a href={`mailto:${mentor.email}`} className="text-indigo-600 underline">{mentor.email}</a>
       </p>

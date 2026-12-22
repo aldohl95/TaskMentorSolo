@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { KEYS, mentorProfileQuery } from '../api/queries.ts';
+import useAuth from '../auth/useAuth';
 import useSave from '../api/useSave.ts';
 import type { MentorProfileRequest, OwnMentorProfileResponse, Standing } from '../api/schemas.ts';
 import mentorService from '../services/mentorService';
@@ -48,52 +49,59 @@ const toRequest = (
 
 interface ProfileFormProps {
   profile: OwnMentorProfileResponse | null;
+  mode: 'edit' | 'apply';
   onNotice: Notify;
+  onApplied?: () => void;
 }
 
-function MentorProfileForm({ profile, onNotice }: ProfileFormProps) {
+export function MentorProfileForm({ profile, mode, onNotice, onApplied }: ProfileFormProps) {
   const [form, setForm] = useState(() => toForm(profile));
   const save = useSave(mentorService.createOrUpdateProfile, [KEYS.mentorProfile]);
 
   const approved = profile?.approvalStatus === 'APPROVED';
   const refused = profile?.approvalStatus === 'REFUSED';
-  const standing = approved ? profile.standing : form.standing;
+  const { user } = useAuth();
+  const applying = mode === 'apply';
+  const peerOnly = !approved && (applying || (user?.roles.includes('STUDENT') ?? false));
+  const standing = approved ? profile.standing : peerOnly ? 'STUDENT' : form.standing;
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (!standing) return;
     return withNotice(onNotice, 'Failed to update profile', async () => {
       setForm(toForm(await save.mutateAsync(toRequest(form, standing, profile))));
+      if (applying) {
+        onApplied?.();
+        return 'You applied to tutor. An admin will review your profile.';
+      }
       return 'Profile updated successfully!';
     });
   };
 
   return (
     <div className="bg-white shadow rounded-lg p-6">
-      <h2 className="text-2xl font-bold mb-6">Mentor Profile</h2>
-      <ApprovalBanner profile={profile} />
+      <h2 className="text-2xl font-bold mb-6">{applying ? 'Apply to Tutor' : 'Mentor Profile'}</h2>
+      {!applying && <ApprovalBanner profile={profile} />}
       <form onSubmit={handleSubmit} className="space-y-4">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">First Name *</label>
+          <Field label="First Name *">
             <input
               type="text"
               required
               value={form.firstName}
               onChange={(e) => setForm({ ...form, firstName: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+              className={INPUT_CLASS}
             />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Last Name *</label>
+          </Field>
+          <Field label="Last Name *">
             <input
               type="text"
               required
               value={form.lastName}
               onChange={(e) => setForm({ ...form, lastName: e.target.value })}
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+              className={INPUT_CLASS}
             />
-          </div>
+          </Field>
         </div>
         <div>
           <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
@@ -104,7 +112,9 @@ function MentorProfileForm({ profile, onNotice }: ProfileFormProps) {
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
-        {approved ? (
+        {peerOnly ? (
+          <p className="text-sm text-gray-700">You apply as a student, shown to others as a Peer.</p>
+        ) : approved ? (
           <p className="text-sm text-gray-700">
             <span className="font-semibold">Standing:</span> {STANDING_LABEL[profile.standing]}. Ask an admin to change it.
           </p>
@@ -221,7 +231,7 @@ function MentorProfileForm({ profile, onNotice }: ProfileFormProps) {
           disabled={save.isPending}
           className="w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
         >
-          {save.isPending ? 'Saving...' : refused ? 'Save and send again' : 'Save Profile'}
+          {save.isPending ? 'Saving...' : applying ? 'Apply to tutor' : refused ? 'Save and send again' : 'Save Profile'}
         </button>
       </form>
     </div>
@@ -236,7 +246,7 @@ function MentorProfileTab({ onNotice }: { onNotice: Notify }) {
         data?.approvalStatus === 'REMOVED' ? (
           <ApprovalBanner profile={data} />
         ) : (
-          <MentorProfileForm profile={data} onNotice={onNotice} />
+          <MentorProfileForm profile={data} mode="edit" onNotice={onNotice} />
         )
       }
     </Loaded>

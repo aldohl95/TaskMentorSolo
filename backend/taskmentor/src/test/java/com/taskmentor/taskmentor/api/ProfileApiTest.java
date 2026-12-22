@@ -62,11 +62,6 @@ class ProfileApiTest extends IntegrationTest {
     // ---- role enforcement: the role is no longer cosmetic -----------------------------------
 
     @Test
-    void aStudentCannotBecomeAMentor() throws Exception {
-        doPut("/api/mentors/profile", register("STUDENT"), PROFESSIONAL).andExpect(status().isForbidden());
-    }
-
-    @Test
     void aMentorCannotSaveAStudentProfile() throws Exception {
         doPut("/api/students/profile", register("MENTOR"), Map.of("firstName", "Mia", "lastName", "Mentor"))
                 .andExpect(status().isForbidden());
