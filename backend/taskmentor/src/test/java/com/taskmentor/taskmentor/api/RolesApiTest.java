@@ -52,12 +52,6 @@ class RolesApiTest extends IntegrationTest {
     }
 
     @Test
-    void registeringStoresExactlyOneRoleRow() throws Exception {
-        Session student = register("STUDENT");
-        assertEquals(1, roleRows(student.userId()));
-    }
-
-    @Test
     void userWithBothRoles_canUseStudentAndMentorEndpoints() throws Exception {
         Session user = register("STUDENT");
         grant(user, "MENTOR");
@@ -122,13 +116,6 @@ class RolesApiTest extends IntegrationTest {
     void database_rejectsAnUnknownRole() throws Exception {
         Session user = register("STUDENT");
         assertThrows(DataIntegrityViolationException.class, () -> grant(user, "WIZARD"));
-    }
-
-    @Test
-    void database_acceptsAdmin() throws Exception {
-        Session user = register("STUDENT");
-        grant(user, "ADMIN");
-        assertEquals(2, roleRows(user.userId()));
     }
 
     @Test

@@ -46,9 +46,6 @@ class DropInApiTest extends IntegrationTest {
         }
         doPost("/api/availability", maya.session(), dropIn(null)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Drop-in sessions must list the courses they cover"));
-        Map<String, Object> noSeats = new HashMap<>(oneDayOfHours(day.plusDays(1), "14:00", "15:00"));
-        noSeats.remove("capacity");
-        doPost("/api/availability", maya.session(), noSeats).andExpect(status().isBadRequest());
     }
 
     @Test

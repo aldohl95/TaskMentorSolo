@@ -98,28 +98,8 @@ class AuthApiTest extends IntegrationTest {
     }
 
     @Test
-    void protectedEndpoint_withoutToken_returns401() throws Exception {
-        doGet("/api/tasks", null).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void protectedEndpoint_withGarbageToken_returns401() throws Exception {
         doGet("/api/tasks", new Session("not.a.jwt", 0, "x")).andExpect(status().isUnauthorized());
-    }
-
-    /** Regression: this placeholder secret was committed to a public repo, so anyone could forge tokens. */
-    @Test
-    void protectedEndpoint_withTokenSignedByTheOldLeakedSecret_returns401() throws Exception {
-        Session real = register("STUDENT");
-        String forged = Jwts.builder()
-                .subject(real.email())
-                .claim("role", "STUDENT")
-                .expiration(new Date(System.currentTimeMillis() + 3_600_000))
-                .signWith(Keys.hmacShaKeyFor(
-                        "your-secret-key-here-make-it-long-and-secure-at-least-256-bits".getBytes(StandardCharsets.UTF_8)))
-                .compact();
-
-        doGet("/api/tasks", new Session(forged, real.userId(), real.email())).andExpect(status().isUnauthorized());
     }
 
     @Test

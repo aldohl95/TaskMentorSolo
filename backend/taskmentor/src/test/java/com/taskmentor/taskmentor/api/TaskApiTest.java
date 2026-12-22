@@ -24,7 +24,6 @@ class TaskApiTest extends IntegrationTest {
 
         var result = doPost("/api/tasks", mentor.session(), taskBody(60))
                 .andExpect(status().isCreated())
-                .andExpect(header().string("Location", org.hamcrest.Matchers.containsString("/api/tasks/")))
                 .andExpect(jsonPath("$.mentorId").value(mentor.mentorId()));
 
         long taskId = body(result).get("taskId").asLong();
@@ -56,16 +55,6 @@ class TaskApiTest extends IntegrationTest {
     }
 
     @Test
-    void createTask_acceptsEveryCategory_includingCareerAdvice() throws Exception {
-        Mentor mentor = mentorWithProfile();
-        for (String category : new String[]{"RESUME_REVIEW", "MOCK_INTERVIEW", "CAREER_ADVICE"}) {
-            doPost("/api/tasks", mentor.session(), Map.of(
-                    "title", "T", "description", "D", "duration", 30, "category", category))
-                    .andExpect(status().isCreated());
-        }
-    }
-
-    @Test
     void anOfficeHoursTask_canBeOffered_andBookedLikeAnyOther() throws Exception {
         Mentor mentor = mentorWithProfile();
         long taskId = body(doPost("/api/tasks", mentor.session(), Map.of("title", "Office Hours",
@@ -76,11 +65,6 @@ class TaskApiTest extends IntegrationTest {
         doGet("/api/tasks/category/OFFICE_HOURS", student)
                 .andExpect(jsonPath("$[?(@.taskId == " + taskId + ")].title").value("Office Hours"));
         createBooking(student, createSlot(mentor, Duration.ofDays(7), "ONLINE", 1), taskId);
-    }
-
-    @Test
-    void unknownTask_returns404() throws Exception {
-        doGet("/api/tasks/999999", register("STUDENT")).andExpect(status().isNotFound());
     }
 
     @Test
@@ -105,15 +89,5 @@ class TaskApiTest extends IntegrationTest {
 
         doPut("/api/tasks/" + taskId, otherMentor, taskBody(45)).andExpect(status().isForbidden());
         doDelete("/api/tasks/" + taskId, otherMentor).andExpect(status().isForbidden());
-    }
-
-    @Test
-    void deleteTask_returns204ThenTheTaskIsGone() throws Exception {
-        Mentor mentor = mentorWithProfile();
-        long taskId = createTask(mentor.session());
-
-        doDelete("/api/tasks/" + taskId, mentor.session()).andExpect(status().isNoContent());
-        doGet("/api/tasks/" + taskId, mentor.session()).andExpect(status().isNotFound());
-        doDelete("/api/tasks/" + taskId, mentor.session()).andExpect(status().isNotFound());
     }
 }

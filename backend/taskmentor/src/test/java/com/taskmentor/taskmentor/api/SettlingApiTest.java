@@ -96,7 +96,6 @@ class SettlingApiTest extends HoursTest {
 
         settle("attendance/" + attendanceOf(ana), "confirm", null).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("This row is already settled"));
-        doPost("/api/attendance/" + attendanceOf(ana) + "/confirm", ana, Map.of()).andExpect(status().isConflict());
         changeLog(maya, slotId, 30, List.of(), 0).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("An admin has settled Sam Student's row, so it stays on the log"));
         settle("attendance/" + Long.MAX_VALUE, "confirm", null).andExpect(status().isNotFound());

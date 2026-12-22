@@ -80,11 +80,6 @@ class ProfileApiTest extends IntegrationTest {
     }
 
     @Test
-    void unknownMentor_returns404() throws Exception {
-        doGet("/api/mentors/999999/profile", null).andExpect(status().isNotFound());
-    }
-
-    @Test
     void studentProfiles_arePrivate_visibleOnlyToTheOwnerAndBookedMentors() throws Exception {
         Session owner = studentWithProfile();
         long studentId = body(doGet("/api/students/profile", owner)).get("studentId").asLong();

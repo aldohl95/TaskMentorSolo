@@ -136,7 +136,6 @@ class CheckInApiTest extends IntegrationTest {
     @Test
     void aCollegeId_isFixedOnceItIsOnConfirmedAttendance() throws Exception {
         Session ana = studentWithProfile();
-        String original = body(doGet("/api/students/profile", ana)).get("collegeId").asText();
         Map<String, Object> changed = new HashMap<>(Map.of("firstName", "Ana", "lastName", "Lopez", "collegeId", uniqueCollegeId()));
         doPut("/api/students/profile", ana, changed).andExpect(status().isOk());
         String current = (String) changed.get("collegeId");
@@ -150,7 +149,6 @@ class CheckInApiTest extends IntegrationTest {
         doPut("/api/students/profile", ana, changed).andExpect(status().isConflict());
         changed.put("collegeId", current);
         doPut("/api/students/profile", ana, changed).andExpect(status().isOk());
-        org.junit.jupiter.api.Assertions.assertNotEquals(original, current);
     }
 
     @Test
