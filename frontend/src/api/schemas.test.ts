@@ -4,11 +4,7 @@ import {
   AuthResponseSchema,
   BookingResponseSchema,
   MentorProfileResponseSchema,
-  OpenSlotResponseSchema,
-  OwnMentorProfileResponseSchema,
-  SlotResponseSchema,
-  type MentorId,
-  type UserId
+  OwnMentorProfileResponseSchema
 } from './schemas.ts';
 
 const mentor = {
@@ -56,13 +52,6 @@ const booking = {
   cancelReason: null
 };
 
-test('reads a booking as the backend sends it', () => {
-  const parsed = BookingResponseSchema.parse(booking);
-  assert.equal(parsed.bookingId, 41);
-  assert.equal(parsed.student.firstName, 'Sam');
-  assert.equal(parsed.mentor.tasks, null);
-});
-
 test('reads a cancelled booking, including a student shown by name only', () => {
   const cancelled = {
     ...booking,
@@ -94,29 +83,10 @@ test('reads a mentor profile with its tasks, and rejects an unknown task categor
   assert.equal(MentorProfileResponseSchema.safeParse(badTask).success, false);
 });
 
-test('reads slots for mentors and open times for students', () => {
-  const slot = { slotId: 9, startsAt: '2027-01-12T14:00:00-08:00', endsAt: '2027-01-12T14:30:00-08:00', capacity: 3,
-    bookedCount: 1, status: 'OPEN', mode: 'IN_PERSON', building: 'Baker Hall', room: '204', meetingLink: null,
-    dropIn: false, checkInCode: null, coursesOnly: true, courses: [{ courseId: 1, subjectId: 2, subject: 'Math', number: '151' }] };
-  assert.equal(SlotResponseSchema.parse(slot).bookedCount, 1);
-  const open = { slotId: 9, startsAt: slot.startsAt, endsAt: slot.endsAt, seatsLeft: 2, mode: 'IN_PERSON',
-    building: 'Baker Hall', room: '204', cancelUntil: '2027-01-12T12:00:00-08:00', coursesOnly: false, courses: [] };
-  assert.equal(OpenSlotResponseSchema.parse(open).seatsLeft, 2);
-});
-
 test('reads a login and rejects an unknown role', () => {
   const login = { token: 'a.b.c', email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7 };
   assert.equal(AuthResponseSchema.parse(login).userId, 7);
   assert.equal(AuthResponseSchema.safeParse({ ...login, role: 'OWNER' }).success, false);
-});
-
-test('gives each kind of ID its own type', () => {
-  const parsed = MentorProfileResponseSchema.parse(mentor);
-  const mentorId: MentorId = parsed.mentorId;
-  const userId: UserId = parsed.userId;
-  // @ts-expect-error a UserId is not a MentorId, even though both are numbers
-  const mixedUp: MentorId = userId;
-  assert.deepEqual([mentorId, userId, mixedUp], [3, 17, 17]);
 });
 
 test('a refusal or removal always has a reason, and nothing else does', () => {

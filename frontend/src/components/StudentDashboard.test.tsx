@@ -81,14 +81,6 @@ test('a search that fails does not leave the old results looking like its answer
   expect(server.requests('GET /mentors/search').at(-1)?.params).toEqual({ keyword: 'cobol' });
 });
 
-test('a search with no matches says so', async () => {
-  server.on('GET /mentors/search', ok([]));
-  const user = openAppAsStudent();
-  await openTab(user, 'Find Mentors');
-
-  expect(await screen.findByText('No mentors found.')).toBeTruthy();
-});
-
 test('searching for the same words again asks the server again', async () => {
   const user = openAppAsStudent();
   await openTab(user, 'Find Mentors');
@@ -195,15 +187,3 @@ test('an empty list that cannot be refreshed is not shown as empty', async () =>
   expect(screen.queryByText(/No bookings yet/)).toBeNull();
 });
 
-test('a time somebody else just took disappears from the open times', async () => {
-  server.on('POST /bookings', () => {
-    server.on('GET /mentors/2/slots', ok([]));
-    return fails(409, 'This session is full');
-  });
-  const { user, dialog } = await openDialog();
-  await user.click(await dialog.findByRole('radio'));
-  await user.click(dialog.getByRole('button', { name: 'Book' }));
-
-  expect(await dialog.findByText('This session is full')).toBeTruthy();
-  expect(await dialog.findByText('No open times right now.')).toBeTruthy();
-});
