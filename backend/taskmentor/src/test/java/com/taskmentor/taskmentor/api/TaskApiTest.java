@@ -3,6 +3,7 @@ package com.taskmentor.taskmentor.api;
 import com.taskmentor.taskmentor.IntegrationTest;
 import org.junit.jupiter.api.Test;
 
+import java.time.Duration;
 import java.util.Map;
 
 import static org.hamcrest.Matchers.endsWith;
@@ -62,6 +63,19 @@ class TaskApiTest extends IntegrationTest {
                     "title", "T", "description", "D", "duration", 30, "category", category))
                     .andExpect(status().isCreated());
         }
+    }
+
+    @Test
+    void anOfficeHoursTask_canBeOffered_andBookedLikeAnyOther() throws Exception {
+        Mentor mentor = mentorWithProfile();
+        long taskId = body(doPost("/api/tasks", mentor.session(), Map.of("title", "Office Hours",
+                "description", "Bring any question", "duration", 30, "category", "OFFICE_HOURS"))
+                .andExpect(status().isCreated())).get("taskId").asLong();
+
+        Session student = studentWithProfile();
+        doGet("/api/tasks/category/OFFICE_HOURS", student)
+                .andExpect(jsonPath("$[?(@.taskId == " + taskId + ")].title").value("Office Hours"));
+        createBooking(student, createSlot(mentor, Duration.ofDays(7), "ONLINE", 1), taskId);
     }
 
     @Test

@@ -34,7 +34,7 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Tutoring:** mentors ask to tutor a course, such as Math 151, and an admin approves each one. The app then adds a tutoring
   task for it. An admin can withdraw an approval, and a mentor can drop a course.
 - **Task menu:** mentors create, edit, and delete tasks with a title, description, duration (15-180 min), and
-  category (resume review, mock interview, career advice).
+  category (resume review, mock interview, career advice, office hours).
 - **Mentor search:** students search the mentor directory by keyword, and by subject and course for tutoring (the API also filters by industry and expertise).
 - **Availability:** mentors publish weekly hours, in person or online, split into slots with a seat limit.
 - **Courses per group session:** a mentor can limit a group session to chosen courses, and change that week by week. If that

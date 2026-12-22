@@ -121,6 +121,7 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
                         <option value="RESUME_REVIEW">Resume Review</option>
                         <option value="MOCK_INTERVIEW">Mock Interview</option>
                         <option value="CAREER_ADVICE">Career Advice</option>
+                        <option value="OFFICE_HOURS">Office Hours</option>
                       </select>
                     </div>
                   )}

@@ -22,7 +22,7 @@ export type SubjectId = z.infer<typeof SubjectIdSchema>;
 export type CourseId = z.infer<typeof CourseIdSchema>;
 
 export const RoleSchema = z.enum(['STUDENT', 'MENTOR', 'ADMIN']);
-export const CategorySchema = z.enum(['RESUME_REVIEW', 'MOCK_INTERVIEW', 'CAREER_ADVICE', 'TUTORING']);
+export const CategorySchema = z.enum(['RESUME_REVIEW', 'MOCK_INTERVIEW', 'CAREER_ADVICE', 'TUTORING', 'OFFICE_HOURS']);
 export const MeetingModeSchema = z.enum(['ONLINE', 'IN_PERSON']);
 export const SlotStatusSchema = z.enum(['OPEN', 'CANCELLED']);
 export const StandingSchema = z.enum(['STUDENT', 'PROFESSOR', 'PROFESSIONAL']);
