@@ -44,6 +44,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Tutoring hours:** after a tutoring session, its tutor logs the minutes and who came, within 7 days. Each student
   confirms their own hours or says they weren't there. An admin settles disputed rows, rows unanswered after 3 days, and
   sessions nobody came to. Confirmed and settled hours can't change, and every change is recorded.
+- **Hours reports:** tutors see their own report for any dates, and admins see everyone's with a filter by tutor. Each row is
+  one student at one session, with their name and college ID, plus a line for unverified walk-ins. Two totals: student-minutes
+  (each confirmed row) and tutor-minutes (each session once). Both download as a CSV that spreadsheets can't run as formulas.
 - **Courses per group session:** a mentor can limit a group session to chosen courses, and change that week by week. If that
   leaves out someone who already booked, the mentor chooses whether to keep or cancel those bookings.
 - **Booking:** students choose a topic, pick an open slot that allows it, and are confirmed immediately. Simultaneous requests cannot overfill a slot,
@@ -86,7 +89,7 @@ Done:
 Next:
 - [ ] Moving, shortening, and cancelling published slots, and drop-in hours
 - [x] Tutored hours: the tutor logs them, each student confirms, and an admin settles disputes
-- [ ] Tutored-hours reports that tutors and admins can export
+- [x] Tutored-hours reports that tutors and admins can export
 - [ ] Email and calendar-invite notifications and reminders
 - [ ] College-email sign-up, password reset, and rate limiting
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
@@ -279,6 +282,9 @@ Hours for tutoring sessions:
 | `POST /api/admin/attendance/{attendanceId}/confirm`, `/reject` | Admin | `{"reason": "..."}` to reject | Settles a row for good; the tutor and student read the reason |
 | `POST /api/admin/hours/{hourLogId}/confirm`, `/reject` | Admin | `{"reason": "..."}` to reject | Settles a session nobody came to. An empty drop-in waits until check-in closes |
 | `POST /api/admin/students/search` | Admin | `{"email": "..."}` | Finds a student by their whole email, never part of it; a blank email is a 400. The email goes in the body so it stays out of URLs and logs |
+| `GET /api/reports/hours?from=2026-12-01&to=2026-12-31` | Mentor | | Your report: one row per student at your logged sessions in those dates (campus time, both ends included), lines for sessions nobody came to and for walk-ins, and the two totals. Without dates it covers this month so far on campus, and the response says which dates it used. 400 if `from` is after `to`, or the dates are a year or more apart |
+| `GET /api/reports/hours.csv?from=&to=` | Mentor | | The same as a CSV file |
+| `GET /api/admin/reports/hours?from=&to=&mentorId=` and `.csv` | Admin | | Everyone's report with the tutor's name, or one tutor's with `mentorId` |
 | `PUT /api/admin/students/{studentId}/college-id` | Admin | `{"collegeId": "012345678", "reason": "..."}` | Changes a college ID and records the old and new ID, who and when |
 
 ## 🗄️ Database migrations

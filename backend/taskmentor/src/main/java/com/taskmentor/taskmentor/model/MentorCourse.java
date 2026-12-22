@@ -96,8 +96,12 @@ public class MentorCourse {
         return requestedAt;
     }
 
+    public static String nameOf(String subject, String number) {
+        return subject + " " + number;
+    }
+
     public String getName() {
-        return subject.getName() + " " + number;
+        return nameOf(subject.getName(), number);
     }
 
     public void askAgain(Instant now) {

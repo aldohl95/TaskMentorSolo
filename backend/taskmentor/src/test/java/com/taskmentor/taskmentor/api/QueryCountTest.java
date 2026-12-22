@@ -1,6 +1,5 @@
 package com.taskmentor.taskmentor.api;
 
-import com.taskmentor.taskmentor.IntegrationTest;
 import jakarta.persistence.EntityManagerFactory;
 import org.hibernate.SessionFactory;
 import org.hibernate.stat.Statistics;
@@ -10,6 +9,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.time.Duration;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-class QueryCountTest extends IntegrationTest {
+class QueryCountTest extends HoursTest {
 
     @Autowired
     private EntityManagerFactory entityManagerFactory;
@@ -120,5 +120,19 @@ class QueryCountTest extends IntegrationTest {
         }
 
         assertEquals(counts.subList(0, 2), counts.subList(6, 8));
+    }
+
+    @Test
+    void theHoursReport_takesNoExtraQueriesForMoreSessions() throws Exception {
+        String report = "/api/reports/hours?from=" + LocalDate.now(CAMPUS).minusDays(7) + "&to=" + LocalDate.now(CAMPUS);
+        logged(maya, math151Task, 30, studentWithProfile(), studentWithProfile());
+        logDropIn(dropInWithCheckIns(studentWithProfile()), 30, 2).andExpect(status().isCreated());
+        long few = queriesFor(report, maya.session());
+
+        logged(maya, math151Task, 30, studentWithProfile());
+        logged(maya, math151Task, 30, studentWithProfile(), studentWithProfile());
+        logDropIn(dropInWithCheckIns(studentWithProfile(), studentWithProfile()), 30, 1).andExpect(status().isCreated());
+
+        assertEquals(few, queriesFor(report, maya.session()));
     }
 }

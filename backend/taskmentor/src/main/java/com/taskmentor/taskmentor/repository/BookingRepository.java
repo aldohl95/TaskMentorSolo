@@ -2,6 +2,7 @@ package com.taskmentor.taskmentor.repository;
 
 import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.model.Booking;
+import com.taskmentor.taskmentor.model.MentorCourse;
 import com.taskmentor.taskmentor.model.Slot;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.Repository;
@@ -25,6 +26,25 @@ public interface BookingRepository extends Repository<Booking, Long> {
 
         Long getCourseId();
     }
+
+    interface BookedCourseName {
+        Long getSlotId();
+
+        Long getStudentId();
+
+        String getSubject();
+
+        String getNumber();
+
+        default String getName() {
+            return MentorCourse.nameOf(getSubject(), getNumber());
+        }
+    }
+
+    @Query("SELECT b.slot.slotId AS slotId, b.student.studentId AS studentId, sub.name AS subject, c.number AS number "
+            + "FROM Booking b JOIN b.task t JOIN t.course c JOIN c.subject sub WHERE b.slot.slotId IN :slotIds "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED")
+    List<BookedCourseName> findBookedCourseNames(@Param("slotIds") Collection<Long> slotIds);
 
     boolean existsBySlot_Mentor_User_UserIdAndStudent_StudentIdAndStatus(Long mentorUserId, Long studentId,
                                                                         BookingStatus status);

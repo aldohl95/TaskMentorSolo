@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { KEYS, toSettleQuery } from '../api/queries.ts';
 import hoursService from '../services/hoursService';
 import type { Notify } from '../utils/notice';
+import { collegeIdOrNoId } from '../utils/collegeId';
 import { sessionTime } from '../utils/sessionTime';
 import Loaded from './Loaded';
 import Review from './Review';
@@ -26,7 +27,7 @@ function SettleHoursTab({ onNotice }: { onNotice: Notify }) {
             {rows.map((row) => (
               <li key={`row-${row.attendanceId}`} className="bg-white shadow rounded-lg p-6 space-y-1 text-sm text-gray-700">
                 <h2 className="font-bold text-lg text-gray-900">
-                  {row.studentName} ({row.collegeId ?? 'No ID'})
+                  {row.studentName} ({collegeIdOrNoId(row.collegeId)})
                 </h2>
                 <p>{sessionTime(row)} with {row.mentorName}, {row.minutes} minutes logged</p>
                 <p className="font-semibold">

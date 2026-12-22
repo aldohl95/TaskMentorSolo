@@ -69,6 +69,10 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
             + "AND NOT EXISTS (SELECT a2 FROM Attendance a2 WHERE a2.slot = s))))) ORDER BY s.startsAt DESC")
     List<Slot> findLoggable(@Param("userId") Long userId, @Param("now") Instant now, @Param("since") Instant since);
 
+    @Query("SELECT DISTINCT s FROM Slot s LEFT JOIN FETCH s.listedCourses c LEFT JOIN FETCH c.subject "
+            + "WHERE s.slotId IN :slotIds")
+    List<Slot> findWithCourses(@Param("slotIds") Collection<Long> slotIds);
+
     @Query("SELECT s.slotId FROM Slot s WHERE s.checkInCode = :code")
     Optional<Long> findIdByCheckInCode(@Param("code") String code);
 

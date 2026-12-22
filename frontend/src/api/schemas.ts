@@ -304,6 +304,31 @@ export const ToSettleResponseSchema = z.object({
   sessions: z.array(AdminSessionResponseSchema)
 });
 
+const ReportRowStatusSchema = z.enum([...AttendanceStatusSchema.options, 'UNVERIFIED']);
+
+export const HoursReportRowSchema = z.object({
+  slotId: SlotIdSchema,
+  kind: z.enum(['STUDENT', 'NOBODY_CAME', 'NO_CHECK_INS', 'WALK_INS']),
+  startsAt: z.string(),
+  endsAt: z.string(),
+  tutorName: z.string(),
+  course: z.string().nullable(),
+  studentName: z.string().nullable(),
+  collegeId: z.string().nullable(),
+  minutes: z.number(),
+  walkIns: z.number().nullable(),
+  status: ReportRowStatusSchema,
+  counted: z.boolean()
+});
+
+export const HoursReportResponseSchema = z.object({
+  from: z.string(),
+  to: z.string(),
+  rows: z.array(HoursReportRowSchema),
+  studentMinutes: z.number(),
+  tutorMinutes: z.number()
+});
+
 export const AdminStudentResponseSchema = z.object({
   studentId: StudentIdSchema,
   firstName: z.string().nullable(),
@@ -372,6 +397,8 @@ export type MyAttendanceResponse = z.infer<typeof MyAttendanceResponseSchema>;
 export type AdminAttendanceResponse = z.infer<typeof AdminAttendanceResponseSchema>;
 export type AdminSessionResponse = z.infer<typeof AdminSessionResponseSchema>;
 export type AdminStudentResponse = z.infer<typeof AdminStudentResponseSchema>;
+export type HoursReportResponse = z.infer<typeof HoursReportResponseSchema>;
+export type HoursReportRow = z.infer<typeof HoursReportRowSchema>;
 
 export interface TaskRequest {
   title: string;
@@ -446,6 +473,11 @@ export interface MentorSearchParams {
   expertise?: string;
   subjectId?: SubjectId;
   courseNumber?: string;
+}
+
+export interface ReportRange {
+  from: string;
+  to: string;
 }
 
 export interface LogHoursRequest {
