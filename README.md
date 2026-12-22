@@ -40,6 +40,10 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Drop-in sessions:** a mentor can publish group hours as drop-in. Students don't book; they turn up and check in with the
   session's code, which the tutor shows. Checking in needs a signed-in student with a college ID.
 - **College IDs:** students add their 9-digit college ID, needed only for tutoring. Other people never see it in the app.
+  Once it's on confirmed hours, only an admin can change it, with a reason that is recorded.
+- **Tutoring hours:** after a tutoring session, its tutor logs the minutes and who came, within 7 days. Each student
+  confirms their own hours or says they weren't there. An admin settles disputed rows, rows unanswered after 3 days, and
+  sessions nobody came to. Confirmed and settled hours can't change, and every change is recorded.
 - **Courses per group session:** a mentor can limit a group session to chosen courses, and change that week by week. If that
   leaves out someone who already booked, the mentor chooses whether to keep or cancel those bookings.
 - **Booking:** students choose a topic, pick an open slot that allows it, and are confirmed immediately. Simultaneous requests cannot overfill a slot,
@@ -81,7 +85,8 @@ Done:
 
 Next:
 - [ ] Moving, shortening, and cancelling published slots, and drop-in hours
-- [ ] Tutored-hours reporting: the tutor logs hours, the student confirms, and an admin settles disputes; tutors and admins can export reports
+- [x] Tutored hours: the tutor logs them, each student confirms, and an admin settles disputes
+- [ ] Tutored-hours reports that tutors and admins can export
 - [ ] Email and calendar-invite notifications and reminders
 - [ ] College-email sign-up, password reset, and rate limiting
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
@@ -261,6 +266,20 @@ cancel with `POST /api/bookings/{bookingId}/cancel`. Booking a topic the session
 check in to a drop-in with `POST /api/check-ins` and `{"code": "..."}`; a wrong code is a 404, and outside the window from
 15 minutes before to 15 minutes after the session it's a 409. Repeating a cancel is safe: it returns the cancelled booking and
 frees the seat only once.
+
+Hours for tutoring sessions:
+
+| Request | Who | Body | What it does |
+|---|---|---|---|
+| `GET /api/availability/hours` | Mentor | | Your sessions that ended in the last 7 days and can be logged, with their tutoring students, check-ins and any log. Older logged sessions stay while a row is undecided or was decided in the last 7 days, so you see the outcome; `open` says whether the log can still change |
+| `POST`, `PUT /api/availability/slots/{slotId}/hours` | That session's mentor | `{"minutes": 30, "presentBookingIds": [9], "walkIns": 0}` | Logs the session once, or changes the log. 409 before the end, after 7 days, once a student has confirmed (for the minutes and adding people), or once an admin has settled it. Only rows still waiting can be removed. Walk-ins are for drop-ins only |
+| `GET /api/attendance/mine` | Student | | Your attendance rows, with the minutes logged |
+| `POST /api/attendance/{attendanceId}/confirm`, `/dispute` | That student | | Answers a waiting row once |
+| `GET /api/admin/attendance` | Admin | | Disputed rows, rows unanswered after 3 days, and sessions nobody came to |
+| `POST /api/admin/attendance/{attendanceId}/confirm`, `/reject` | Admin | `{"reason": "..."}` to reject | Settles a row for good; the tutor and student read the reason |
+| `POST /api/admin/hours/{hourLogId}/confirm`, `/reject` | Admin | `{"reason": "..."}` to reject | Settles a session nobody came to. An empty drop-in waits until check-in closes |
+| `POST /api/admin/students/search` | Admin | `{"email": "..."}` | Finds a student by their whole email, never part of it; a blank email is a 400. The email goes in the body so it stays out of URLs and logs |
+| `PUT /api/admin/students/{studentId}/college-id` | Admin | `{"collegeId": "012345678", "reason": "..."}` | Changes a college ID and records the old and new ID, who and when |
 
 ## 🗄️ Database migrations
 

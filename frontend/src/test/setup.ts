@@ -7,6 +7,9 @@ server.install();
 beforeEach(() => {
   server.on('GET /subjects/tutored', ok([]));
   server.on('GET /mentors/profile', fails(404));
+  server.on('GET /availability/hours', ok([]));
+  server.on('GET /attendance/mine', ok([]));
+  server.on('GET /admin/attendance', ok({ rows: [], sessions: [] }));
 });
 
 afterEach(() => {
