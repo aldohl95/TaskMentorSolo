@@ -11,6 +11,7 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -99,5 +100,16 @@ abstract class HoursTest extends IntegrationTest {
 
     protected static List<String> kinds(JsonNode log) {
         return log.get("changes").findValuesAsText("kind");
+    }
+
+    protected long logged(Mentor mentor, long taskId, int minutes, Session... present) throws Exception {
+        long slotId = bookedSession(mentor, taskId, present);
+        endedRecently(slotId);
+        List<Long> bookings = new ArrayList<>();
+        for (Session student : present) {
+            bookings.add(bookingOf(student, slotId));
+        }
+        logHours(mentor, slotId, minutes, bookings).andExpect(status().isCreated());
+        return slotId;
     }
 }
