@@ -23,7 +23,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 class HoursReportApiTest extends HoursTest {
 
-    private static final LocalDate TODAY = LocalDate.now(CAMPUS);
+    private final LocalDate today = LocalDate.now(CAMPUS);
 
     private ResultActions report(Session as, LocalDate from, LocalDate to) throws Exception {
         return doGet("/api/reports/hours?from=" + from + "&to=" + to, as);
@@ -38,7 +38,7 @@ class HoursReportApiTest extends HoursTest {
         Session ana = studentWithProfile();
         long slotId = logged(maya, math151Task, 25, ana);
 
-        JsonNode rows = body(report(maya.session(), TODAY.minusDays(7), TODAY).andExpect(status().isOk())).get("rows");
+        JsonNode rows = body(report(maya.session(), today.minusDays(7), today).andExpect(status().isOk())).get("rows");
 
         assertEquals(1, rows.size());
         JsonNode row = rows.get(0);
@@ -77,13 +77,13 @@ class HoursReportApiTest extends HoursTest {
         logged(sam, tutoringTask(approvedCourse(admin, sam, createSubject(admin, uniqueSubject()), "151")), 30,
                 studentWithProfile());
 
-        JsonNode rows = body(report(maya.session(), TODAY.minusDays(5), TODAY)).get("rows");
+        JsonNode rows = body(report(maya.session(), today.minusDays(5), today)).get("rows");
 
         assertEquals(List.of(inRange), rows.findValues("slotId").stream().map(JsonNode::asLong).toList());
-        report(maya.session(), TODAY, TODAY.minusDays(1)).andExpect(status().isBadRequest())
+        report(maya.session(), today, today.minusDays(1)).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("The start date must not be after the end date"));
-        report(studentWithProfile(), TODAY.minusDays(5), TODAY).andExpect(status().isForbidden());
-        doGet("/api/reports/hours?from=yesterday&to=" + TODAY, maya.session()).andExpect(status().isBadRequest());
+        report(studentWithProfile(), today.minusDays(5), today).andExpect(status().isForbidden());
+        doGet("/api/reports/hours?from=yesterday&to=" + today, maya.session()).andExpect(status().isBadRequest());
     }
 
     @Test
@@ -101,7 +101,7 @@ class HoursReportApiTest extends HoursTest {
         confirm(kai);
         dispute(zoe);
 
-        JsonNode report = body(report(maya.session(), TODAY.minusDays(7), TODAY));
+        JsonNode report = body(report(maya.session(), today.minusDays(7), today));
 
         assertEquals(30 + 30 + 20, report.get("studentMinutes").asInt());
         assertEquals(30 + 20, report.get("tutorMinutes").asInt());
@@ -115,7 +115,7 @@ class HoursReportApiTest extends HoursTest {
         long dropIn = dropInWithCheckIns(ana);
         logDropIn(dropIn, 30, 4).andExpect(status().isCreated());
 
-        JsonNode report = body(report(maya.session(), TODAY.minusDays(7), TODAY));
+        JsonNode report = body(report(maya.session(), today.minusDays(7), today));
         JsonNode rows = report.get("rows");
 
         assertEquals(List.of("STUDENT", "WALK_INS"), rows.findValuesAsText("kind"));
@@ -134,14 +134,14 @@ class HoursReportApiTest extends HoursTest {
         endedRecently(slotId);
         long hourLogId = body(logHours(maya, slotId, 30, List.of()).andExpect(status().isCreated())).get("hourLogId").asLong();
 
-        JsonNode waiting = body(report(maya.session(), TODAY.minusDays(7), TODAY));
+        JsonNode waiting = body(report(maya.session(), today.minusDays(7), today));
         assertEquals(List.of("NOBODY_CAME"), waiting.get("rows").findValuesAsText("kind"));
         assertEquals("WAITING", waiting.get("rows").get(0).get("status").asText());
         assertEquals(0, waiting.get("tutorMinutes").asInt());
 
         doPost("/api/admin/hours/" + hourLogId + "/confirm", admin, Map.of()).andExpect(status().isOk());
 
-        JsonNode confirmed = body(report(maya.session(), TODAY.minusDays(7), TODAY));
+        JsonNode confirmed = body(report(maya.session(), today.minusDays(7), today));
         assertEquals("ADMIN_CONFIRMED", confirmed.get("rows").get(0).get("status").asText());
         assertEquals(30, confirmed.get("tutorMinutes").asInt());
         assertEquals(0, confirmed.get("studentMinutes").asInt());
@@ -153,7 +153,7 @@ class HoursReportApiTest extends HoursTest {
         logged(maya, math151Task, 30, ana);
         jdbc.update("UPDATE students SET college_id = NULL WHERE user_id = ?", ana.userId());
 
-        JsonNode row = body(report(maya.session(), TODAY.minusDays(7), TODAY)).get("rows").get(0);
+        JsonNode row = body(report(maya.session(), today.minusDays(7), today)).get("rows").get(0);
 
         assertTrue(row.get("collegeId").isNull());
     }
@@ -164,7 +164,7 @@ class HoursReportApiTest extends HoursTest {
         long mayas = logged(maya, math151Task, 30, studentWithProfile());
         long sams = logged(sam, tutoringTask(approvedCourse(admin, sam, createSubject(admin, uniqueSubject()), "151")), 30,
                 studentWithProfile());
-        String range = "?from=" + TODAY.minusDays(7) + "&to=" + TODAY;
+        String range = "?from=" + today.minusDays(7) + "&to=" + today;
 
         List<Long> all = body(doGet("/api/admin/reports/hours" + range, admin).andExpect(status().isOk()))
                 .get("rows").findValues("slotId").stream().map(JsonNode::asLong).toList();
@@ -186,12 +186,12 @@ class HoursReportApiTest extends HoursTest {
         long dropIn = dropInWithCheckIns();
         logDropIn(dropIn, 30, 4).andExpect(status().isCreated());
 
-        var response = doGet("/api/reports/hours.csv?from=" + TODAY.minusDays(7) + "&to=" + TODAY, maya.session())
+        var response = doGet("/api/reports/hours.csv?from=" + today.minusDays(7) + "&to=" + today, maya.session())
                 .andExpect(status().isOk()).andReturn().getResponse();
         List<String> lines = csvLines(response.getContentAsString(StandardCharsets.UTF_8));
 
         assertTrue(response.getContentType().startsWith("text/csv"));
-        assertEquals("attachment; filename=\"hours-" + TODAY.minusDays(7) + "-to-" + TODAY + ".csv\"",
+        assertEquals("attachment; filename=\"hours-" + today.minusDays(7) + "-to-" + today + ".csv\"",
                 response.getHeader("Content-Disposition"));
         assertEquals("\"Date\",\"Start\",\"End\",\"Course\",\"Student\",\"College ID\",\"Minutes\",\"Status\",\"Counted\"",
                 lines.get(0));
@@ -212,7 +212,7 @@ class HoursReportApiTest extends HoursTest {
         logged(maya, math151Task, 25, ana);
         jdbc.update("UPDATE students SET college_id = NULL WHERE user_id = ?", ana.userId());
 
-        String csv = doGet("/api/admin/reports/hours.csv?from=" + TODAY.minusDays(7) + "&to=" + TODAY + "&mentorId="
+        String csv = doGet("/api/admin/reports/hours.csv?from=" + today.minusDays(7) + "&to=" + today + "&mentorId="
                 + maya.mentorId(), admin).andExpect(status().isOk()).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);
         List<String> lines = csvLines(csv);
@@ -231,7 +231,7 @@ class HoursReportApiTest extends HoursTest {
             logged(maya, math151Task, 25, student);
         }
 
-        String csv = doGet("/api/reports/hours.csv?from=" + TODAY.minusDays(7) + "&to=" + TODAY, maya.session())
+        String csv = doGet("/api/reports/hours.csv?from=" + today.minusDays(7) + "&to=" + today, maya.session())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
 
         for (String name : risky) {
@@ -247,22 +247,22 @@ class HoursReportApiTest extends HoursTest {
     void withoutDates_theReportCoversThisMonthSoFarOnCampus_andSaysWhichDates() throws Exception {
         JsonNode report = body(doGet("/api/reports/hours", maya.session()).andExpect(status().isOk()));
 
-        assertEquals(TODAY.withDayOfMonth(1).toString(), report.get("from").asText());
-        assertEquals(TODAY.toString(), report.get("to").asText());
+        assertEquals(today.withDayOfMonth(1).toString(), report.get("from").asText());
+        assertEquals(today.toString(), report.get("to").asText());
     }
 
     @Test
     void aRangeOfAYearOrMore_isRefused() throws Exception {
-        report(maya.session(), TODAY.minusDays(365), TODAY).andExpect(status().isOk());
-        report(maya.session(), TODAY.minusDays(366), TODAY).andExpect(status().isBadRequest())
+        report(maya.session(), today.minusDays(365), today).andExpect(status().isOk());
+        report(maya.session(), today.minusDays(366), today).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Choose dates less than a year apart"));
         doGet("/api/admin/reports/hours?from=1900-01-01&to=2999-12-31", admin).andExpect(status().isBadRequest());
     }
 
     @Test
     void theRange_followsCampusMidnightAtBothEnds() throws Exception {
-        LocalDate from = TODAY.minusDays(20);
-        LocalDate to = TODAY.minusDays(10);
+        LocalDate from = today.minusDays(20);
+        LocalDate to = today.minusDays(10);
         List<Long> sessions = new ArrayList<>();
         for (int i = 0; i < 4; i++) {
             sessions.add(logged(maya, math151Task, 1, studentWithProfile()));
@@ -292,7 +292,7 @@ class HoursReportApiTest extends HoursTest {
         endedAgo(dropIn, Duration.ofHours(30));
         doPost("/api/admin/hours/" + dropInLog + "/confirm", admin, Map.of()).andExpect(status().isOk());
 
-        JsonNode rows = body(report(maya.session(), TODAY.minusDays(7), TODAY)).get("rows");
+        JsonNode rows = body(report(maya.session(), today.minusDays(7), today)).get("rows");
         JsonNode empty = rows.findParents("kind").stream().filter(row -> row.get("kind").asText().equals("NOBODY_CAME"))
                 .findFirst().orElseThrow();
         JsonNode noCheckIns = rows.findParents("kind").stream()
@@ -312,7 +312,7 @@ class HoursReportApiTest extends HoursTest {
         doPost("/api/attendance/" + anas + "/dispute", ana, Map.of()).andExpect(status().isOk());
         doPost("/api/admin/attendance/" + anas + "/reject", admin, Map.of("reason", "Not there")).andExpect(status().isOk());
 
-        JsonNode report = body(report(maya.session(), TODAY.minusDays(7), TODAY));
+        JsonNode report = body(report(maya.session(), today.minusDays(7), today));
 
         assertEquals("REJECTED", report.get("rows").get(0).get("status").asText());
         assertEquals(0, report.get("studentMinutes").asInt());
@@ -327,7 +327,7 @@ class HoursReportApiTest extends HoursTest {
         long samsCourse = approvedCourse(admin, sam, createSubject(admin, "@Calc " + UUID.randomUUID()), "151");
         logged(sam, tutoringTask(samsCourse), 30, studentWithProfile());
         logged(maya, math151Task, 25, studentWithProfile());
-        String range = "?from=" + TODAY.minusDays(7) + "&to=" + TODAY;
+        String range = "?from=" + today.minusDays(7) + "&to=" + today;
 
         String mayas = doGet("/api/reports/hours.csv" + range, maya.session()).andReturn().getResponse()
                 .getContentAsString(StandardCharsets.UTF_8);

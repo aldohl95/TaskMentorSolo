@@ -31,18 +31,13 @@ class JwtUtilTest {
     }
 
     @Test
-    void rejectsTokenSignedWithAnotherKey() {
-        String forged = jwt(OTHER_SECRET, 60_000).generateToken("mentor@example.com", "MENTOR");
-
-        assertThrows(JwtException.class, () -> jwt(SECRET, 60_000).extractEmail(forged));
-    }
-
-    @Test
-    void rejectsTamperedToken() {
+    void rejectsATokenWhoseSignatureDoesNotMatch() {
         JwtUtil util = jwt(SECRET, 60_000);
+        String forged = jwt(OTHER_SECRET, 60_000).generateToken("mentor@example.com", "MENTOR");
         String token = util.generateToken("student@college.edu", "STUDENT");
         String tampered = token.substring(0, token.length() - 2) + (token.endsWith("A") ? "BB" : "AA");
 
+        assertThrows(JwtException.class, () -> util.extractEmail(forged));
         assertThrows(JwtException.class, () -> util.extractEmail(tampered));
     }
 
