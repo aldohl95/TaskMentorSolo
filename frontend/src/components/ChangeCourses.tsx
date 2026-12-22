@@ -91,7 +91,13 @@ function ChangeCourses({ slot, courses, onNotice, onClose }: ChangeCoursesProps)
           This replaces any courses you listed for those sessions, including special weeks.
         </p>
       )}
-      <TopicChoice name={`topics-${slot.slotId}`} courses={courses} chosen={chosen} onChoose={handleCourses} />
+      <TopicChoice
+        name={`topics-${slot.slotId}`}
+        courses={courses}
+        chosen={chosen}
+        onChoose={handleCourses}
+        coursesRequired={slot.dropIn}
+      />
       {limiting && refused && (
         <p role="alert" className="p-3 rounded bg-red-50 text-red-800">{getErrorMessage(uncovered.error)}</p>
       )}

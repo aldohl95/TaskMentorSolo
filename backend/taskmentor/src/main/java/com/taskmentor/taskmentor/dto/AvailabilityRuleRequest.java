@@ -33,7 +33,6 @@ public record AvailabilityRuleRequest(
         @Max(value = 180, message = "Slots must be at most 180 minutes")
         Integer slotMinutes,
 
-        @NotNull(message = "Capacity is required")
         @Min(value = 1, message = "Capacity must be at least 1")
         @Max(value = 50, message = "Capacity must be at most 50")
         Integer capacity,
@@ -51,5 +50,7 @@ public record AvailabilityRuleRequest(
         @Pattern(regexp = "^(https?://\\S+)?$", message = "Meeting link must start with http:// or https://")
         String meetingLink,
 
-        List<@NotNull Long> courseIds) {
+        List<@NotNull Long> courseIds,
+
+        boolean dropIn) {
 }

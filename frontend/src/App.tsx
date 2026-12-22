@@ -1,15 +1,26 @@
-import type { ReactNode } from 'react';
-import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
+import { useEffect, type ReactNode } from 'react';
+import { BrowserRouter as Router, Routes, Route, Navigate, useNavigate, useParams } from 'react-router-dom';
 import Register from './pages/Register';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import AuthProvider from './auth/AuthProvider';
 import ProtectedRoute from './auth/ProtectedRoute';
 import useAuth from './auth/useAuth';
+import { rememberCheckInCode } from './utils/pendingCheckIn';
 
 function PublicOnly({ children }: { children: ReactNode }) {
   const { user } = useAuth();
   return user ? <Navigate to="/dashboard" replace /> : children;
+}
+
+function RememberCheckIn() {
+  const { code = '' } = useParams();
+  const navigate = useNavigate();
+  useEffect(() => {
+    rememberCheckInCode(code);
+    navigate('/dashboard', { replace: true });
+  }, [code, navigate]);
+  return null;
 }
 
 function App() {
@@ -27,6 +38,7 @@ function App() {
               </ProtectedRoute>
             }
           />
+          <Route path="/check-in/:code" element={<RememberCheckIn />} />
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>
       </Router>

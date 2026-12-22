@@ -22,10 +22,14 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ThreadLocalRandom;
+import java.util.concurrent.atomic.AtomicLong;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -42,6 +46,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 public abstract class IntegrationTest {
+
+    private static final AtomicLong COLLEGE_IDS = new AtomicLong(ThreadLocalRandom.current().nextLong(100_000_000L, 900_000_000L));
 
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
@@ -114,9 +120,20 @@ public abstract class IntegrationTest {
     /** Registers a student and saves their profile. Returns the session. */
     protected Session studentWithProfile() throws Exception {
         Session student = register("STUDENT");
+        doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student",
+                "collegeId", uniqueCollegeId())).andExpect(status().isCreated());
+        return student;
+    }
+
+    protected Session studentWithoutCollegeId() throws Exception {
+        Session student = register("STUDENT");
         doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student"))
                 .andExpect(status().isCreated());
         return student;
+    }
+
+    protected static String uniqueCollegeId() {
+        return String.format("%09d", COLLEGE_IDS.incrementAndGet());
     }
 
     protected Session admin() throws Exception {
@@ -147,6 +164,14 @@ public abstract class IntegrationTest {
         return Map.of("dayOfWeek", day.getDayOfWeek().name(), "startTime", from, "endTime", to,
                 "startDate", day.toString(), "endDate", day.toString(), "slotMinutes", 30, "capacity", 1,
                 "mode", "ONLINE", "meetingLink", "https://meet.example.com/leo");
+    }
+
+    protected JsonNode publishDropIns(Mentor mentor, long courseId, LocalDate day, String from, String to) throws Exception {
+        Map<String, Object> hours = new HashMap<>(oneDayOfHours(day, from, to));
+        hours.remove("capacity");
+        hours.put("dropIn", true);
+        hours.put("courseIds", List.of(courseId));
+        return body(doPost("/api/availability", mentor.session(), hours).andExpect(status().isCreated())).get("slots");
     }
 
     protected Mentor mentorWithProfile() throws Exception {

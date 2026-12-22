@@ -2,7 +2,7 @@ import { act, cleanup, screen } from '@testing-library/react';
 import { saveLogin } from '../api/session.ts';
 import { beforeEach, expect, test } from 'vitest';
 import { openApp, openAppAsStudent } from '../test/app.tsx';
-import { approvedMentor, loginAs, mentor, student } from '../test/data.ts';
+import { approvedMentor, loginAs, mentor, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const BOTH = ['STUDENT' as const, 'MENTOR' as const];
@@ -13,7 +13,7 @@ const waitingPeer = { ...approvedMentor, standing: 'STUDENT', major: 'Maths', gr
   company: null, approvalStatus: 'WAITING' };
 
 beforeEach(() => {
-  server.on('GET /students/profile', ok(student));
+  server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /mentors/profile', ok(approvedMentor));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /bookings/mentor', ok([]));

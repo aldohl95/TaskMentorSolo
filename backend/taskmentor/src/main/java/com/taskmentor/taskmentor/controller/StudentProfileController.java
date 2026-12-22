@@ -1,5 +1,6 @@
 package com.taskmentor.taskmentor.controller;
 
+import com.taskmentor.taskmentor.dto.OwnStudentProfileResponse;
 import com.taskmentor.taskmentor.dto.SaveResult;
 import com.taskmentor.taskmentor.dto.StudentProfileRequest;
 import com.taskmentor.taskmentor.dto.StudentProfileResponse;
@@ -25,15 +26,15 @@ public class StudentProfileController {
     /** Idempotent save of the caller's own profile: 201 the first time, 200 afterwards. */
     @PutMapping("/profile")
     @PreAuthorize("hasRole('STUDENT')")
-    public ResponseEntity<StudentProfileResponse> saveMyProfile(@Valid @RequestBody StudentProfileRequest request,
+    public ResponseEntity<OwnStudentProfileResponse> saveMyProfile(@Valid @RequestBody StudentProfileRequest request,
                                                                 @AuthenticationPrincipal AuthUser me) {
-        SaveResult<StudentProfileResponse> result = studentProfileService.createOrUpdateProfile(me.userId(), request);
+        SaveResult<OwnStudentProfileResponse> result = studentProfileService.createOrUpdateProfile(me.userId(), request);
         return ResponseEntity.status(result.created() ? HttpStatus.CREATED : HttpStatus.OK).body(result.body());
     }
 
     @GetMapping("/profile")
     @PreAuthorize("hasRole('STUDENT')")
-    public StudentProfileResponse getMyProfile(@AuthenticationPrincipal AuthUser me) {
+    public OwnStudentProfileResponse getMyProfile(@AuthenticationPrincipal AuthUser me) {
         return studentProfileService.getProfileByUserId(me.userId());
     }
 

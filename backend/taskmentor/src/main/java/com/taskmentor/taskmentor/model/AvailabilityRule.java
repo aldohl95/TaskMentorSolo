@@ -13,6 +13,8 @@ import java.time.LocalTime;
 @Table(name = "availability_rules")
 public class AvailabilityRule {
 
+    public static final int DROP_IN_CAPACITY = 50;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "rule_id")
@@ -44,6 +46,9 @@ public class AvailabilityRule {
     @Column(nullable = false)
     private int capacity;
 
+    @Column(name = "drop_in", nullable = false)
+    private boolean dropIn;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private MeetingMode mode;
@@ -70,7 +75,8 @@ public class AvailabilityRule {
         this.startDate = request.startDate();
         this.endDate = request.endDate();
         this.slotMinutes = request.slotMinutes();
-        this.capacity = request.capacity();
+        this.dropIn = request.dropIn();
+        this.capacity = request.dropIn() ? DROP_IN_CAPACITY : request.capacity();
         this.mode = request.mode();
         this.building = inPerson ? request.building().trim() : null;
         this.room = inPerson ? request.room().trim() : null;
@@ -108,6 +114,10 @@ public class AvailabilityRule {
 
     public int getSlotMinutes() {
         return slotMinutes;
+    }
+
+    public boolean isDropIn() {
+        return dropIn;
     }
 
     public int getCapacity() {

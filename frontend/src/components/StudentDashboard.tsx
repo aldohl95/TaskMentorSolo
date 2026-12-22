@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import useAuth from '../auth/useAuth';
 import type { Notice } from '../utils/notice';
+import { pendingCheckInCode } from '../utils/pendingCheckIn';
 import ApplyToMentor from './ApplyToMentor';
 import DashboardTabs from './DashboardTabs';
 import FindMentorsTab from './FindMentorsTab';
@@ -12,7 +13,7 @@ type TabId = 'profile' | 'mentors' | 'bookings' | 'apply';
 function StudentDashboard({ onApplied }: { onApplied: () => void }) {
   const { user } = useAuth();
   const canApply = user !== null && !user.roles.includes('MENTOR');
-  const [activeTab, setActiveTab] = useState<TabId>('profile');
+  const [activeTab, setActiveTab] = useState<TabId>(() => (pendingCheckInCode() ? 'bookings' : 'profile'));
   const [notice, setNotice] = useState<Notice>(null);
 
   const openTab = (id: TabId) => {

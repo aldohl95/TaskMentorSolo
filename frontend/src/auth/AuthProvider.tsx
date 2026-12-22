@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react
 import authService from '../services/authService';
 import { onSessionExpired } from '../api/client.ts';
 import { onLoginChangedInAnotherTab, saveLogin } from '../api/session.ts';
+import { forgetCheckInCode } from '../utils/pendingCheckIn';
 import { AuthContext } from './authContext';
 import type { Credentials } from '../services/authService';
 import type { Role } from '../api/schemas.ts';
@@ -60,6 +61,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(() => {
     authService.logout();
+    forgetCheckInCode();
     setUser(null);
     setSessionExpired(false);
     queryClient.clear();

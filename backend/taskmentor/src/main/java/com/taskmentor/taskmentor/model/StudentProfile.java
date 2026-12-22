@@ -34,6 +34,9 @@ public class StudentProfile{
     @Column(name = "career_interests")
     private String interests;
 
+    @Column(name = "college_id")
+    private String collegeId;
+
     public StudentProfile() {
 
     }
@@ -104,6 +107,14 @@ public class StudentProfile{
 
     public void setGradYear(Integer gradYear) {
         this.gradYear = gradYear;
+    }
+
+    public String getCollegeId() {
+        return collegeId;
+    }
+
+    public void setCollegeId(String collegeId) {
+        this.collegeId = collegeId;
     }
 
     public String getInterests() {

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { Role, UserId } from '../api/schemas.ts';
 import useAuth from '../auth/useAuth';
 import { readSide, saveSide } from '../api/side.ts';
+import { pendingCheckInCode } from '../utils/pendingCheckIn';
 import StudentDashboard from '../components/StudentDashboard';
 import AdminDashboard from '../components/AdminDashboard';
 import MentorDashboard from '../components/MentorDashboard';
@@ -12,7 +13,9 @@ function Dashboard() {
   // ProtectedRoute guarantees a user here; logging out re-renders the route and redirects.
   const { user, logout } = useAuth();
   const bothSides = user !== null && user.roles.includes('STUDENT') && user.roles.includes('MENTOR');
-  const [chosen, setChosen] = useState<{ userId: UserId; side: Role } | null>(null);
+  const [chosen, setChosen] = useState<{ userId: UserId; side: Role } | null>(() =>
+    bothSides && pendingCheckInCode() !== null ? { userId: user.userId, side: 'STUDENT' } : null
+  );
   if (!user) return null;
   const side = chosen?.userId === user.userId ? chosen.side : readSide(user.userId);
   const shown: Role = bothSides ? (side === 'MENTOR' ? 'MENTOR' : 'STUDENT') : user.role;

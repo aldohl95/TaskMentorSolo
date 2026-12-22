@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { z } from 'zod';
 import { openAppAsStudent, openTab } from '../test/app.tsx';
-import { booking, mentor, openSlot, student, task, tutoringTask } from '../test/data.ts';
+import { booking, mentor, openSlot, task, tutoringTask, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const maya = { ...mentor, mentorId: 2, firstName: 'Maya', lastName: 'Tutor', tasks: [task, tutoringTask] };
@@ -11,7 +11,7 @@ const math = { subjectId: 40, name: 'Math', courseNumbers: ['101', '151'] };
 const history = { subjectId: 41, name: 'History', courseNumbers: ['9'] };
 
 beforeEach(() => {
-  server.on('GET /students/profile', ok(student));
+  server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /subjects/tutored', ok([history, math]));
   server.on('GET /mentors/2/slots', ok([openSlot]));

@@ -47,8 +47,11 @@ const EMPTY_FORM: RuleForm = {
 function AvailabilityTab({ courses, onNotice }: { courses: CourseTag[]; onNotice: Notify }) {
   const [form, setForm] = useState<RuleForm>(EMPTY_FORM);
   const [picked, setPicked] = useState<CourseId[] | null>(null);
+  const [wantsDropIn, setWantsDropIn] = useState(false);
   const isGroup = Number(form.capacity) > 1;
   const courseIds = isGroup && picked ? stillApproved(picked, courses) : null;
+  const listsCourses = courseIds !== null && courseIds.length > 0;
+  const dropIn = wantsDropIn && listsCourses;
   const slots = useQuery(mySlotsQuery);
   const publish = useSave(availabilityService.publish, [KEYS.slots, KEYS.mentorProfile]);
   const cancelSession = useSave(
@@ -66,10 +69,12 @@ function AvailabilityTab({ courses, onNotice }: { courses: CourseTag[]; onNotice
         ...form,
         slotMinutes: Number(form.slotMinutes),
         capacity: Number(form.capacity),
-        courseIds
+        courseIds,
+        dropIn
       });
       setForm(EMPTY_FORM);
       setPicked(null);
+      setWantsDropIn(false);
       return `Published ${published.slots.length} slots.`;
     });
   };
@@ -116,9 +121,11 @@ function AvailabilityTab({ courses, onNotice }: { courses: CourseTag[]; onNotice
             <Field label="Slot length (minutes) *">
               <input type="number" name="slotMinutes" required min={15} max={180} value={form.slotMinutes} onChange={update} className={INPUT_CLASS} />
             </Field>
-            <Field label="Students per slot *">
-              <input type="number" name="capacity" required min={1} max={50} value={form.capacity} onChange={update} className={INPUT_CLASS} />
-            </Field>
+            {!dropIn && (
+              <Field label="Students per slot *">
+                <input type="number" name="capacity" required min={1} max={50} value={form.capacity} onChange={update} className={INPUT_CLASS} />
+              </Field>
+            )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Field label="Meeting type *">
@@ -144,6 +151,12 @@ function AvailabilityTab({ courses, onNotice }: { courses: CourseTag[]; onNotice
           </div>
           {isGroup && (courses.length > 0 || courseIds) && (
             <TopicChoice name="publish-topics" courses={courses} chosen={courseIds} onChoose={setPicked} />
+          )}
+          {listsCourses && (
+            <label className="flex items-center gap-2 text-sm text-gray-700">
+              <input type="checkbox" checked={wantsDropIn} onChange={(e) => setWantsDropIn(e.target.checked)} />
+              <span>Drop-in: students turn up and check in with a code, with no bookings or seat limit</span>
+            </label>
           )}
           <button
             type="submit"

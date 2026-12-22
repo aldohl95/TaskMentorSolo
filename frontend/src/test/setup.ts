@@ -14,6 +14,7 @@ afterEach(() => {
   vi.useRealTimers();
   server.reset();
   localStorage.clear();
+  sessionStorage.clear();
   vi.restoreAllMocks();
   window.history.replaceState(null, '', '/');
 });
