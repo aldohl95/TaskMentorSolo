@@ -1,11 +1,11 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { makeTimeSkippable, openAppAsStudent, openTab, skipMinutes } from '../test/app.tsx';
-import { booking, cancelledBooking, mentor, openSlot, student } from '../test/data.ts';
+import { booking, cancelledBooking, mentor, openSlot, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 beforeEach(() => {
-  server.on('GET /students/profile', ok(student));
+  server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /mentors/search', ok([mentor]));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/2/slots', ok([openSlot]));
@@ -20,7 +20,7 @@ test('a profile that fails to load offers a retry and no form to overwrite it wi
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load your profile");
   expect(screen.queryByRole('button', { name: 'Save Profile' })).toBeNull();
 
-  server.on('GET /students/profile', ok(student));
+  server.on('GET /students/profile', ok(ownStudent));
   await user.click(screen.getByRole('button', tryAgain));
   expect(await screen.findByDisplayValue('Ada')).toBeTruthy();
 });
@@ -46,7 +46,7 @@ test('unsaved profile edits survive a long visit to another tab', async () => {
 });
 
 test('saving the profile sends the edits and confirms', async () => {
-  server.on('PUT /students/profile', ok({ ...student, bio: 'Maths and poetry' }));
+  server.on('PUT /students/profile', ok({ ...ownStudent, bio: 'Maths and poetry' }));
   const user = openAppAsStudent();
   await user.type(await screen.findByDisplayValue('Maths'), ' and poetry');
   await user.click(screen.getByRole('button', { name: 'Save Profile' }));

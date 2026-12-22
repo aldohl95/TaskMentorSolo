@@ -97,7 +97,7 @@ test('reads a mentor profile with its tasks, and rejects an unknown task categor
 test('reads slots for mentors and open times for students', () => {
   const slot = { slotId: 9, startsAt: '2027-01-12T14:00:00-08:00', endsAt: '2027-01-12T14:30:00-08:00', capacity: 3,
     bookedCount: 1, status: 'OPEN', mode: 'IN_PERSON', building: 'Baker Hall', room: '204', meetingLink: null,
-    coursesOnly: true, courses: [{ courseId: 1, subjectId: 2, subject: 'Math', number: '151' }] };
+    dropIn: false, checkInCode: null, coursesOnly: true, courses: [{ courseId: 1, subjectId: 2, subject: 'Math', number: '151' }] };
   assert.equal(SlotResponseSchema.parse(slot).bookedCount, 1);
   const open = { slotId: 9, startsAt: slot.startsAt, endsAt: slot.endsAt, seatsLeft: 2, mode: 'IN_PERSON',
     building: 'Baker Hall', room: '204', cancelUntil: '2027-01-12T12:00:00-08:00', coursesOnly: false, courses: [] };

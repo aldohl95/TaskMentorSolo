@@ -8,6 +8,7 @@ import type { Notify } from '../utils/notice';
 import { describeStanding } from '../utils/standing';
 import withNotice from '../utils/withNotice';
 import BookingCard from './BookingCard';
+import CheckInForm from './CheckInForm';
 import Loaded from './Loaded';
 
 function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
@@ -30,6 +31,7 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
   return (
     <div className="bg-white shadow rounded-lg p-6">
       <h2 className="text-2xl font-bold mb-6">My Bookings</h2>
+      <CheckInForm onNotice={onNotice} />
       <Loaded query={bookings} what="your bookings">
         {(loaded) =>
           loaded.length === 0 ? (

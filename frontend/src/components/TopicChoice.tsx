@@ -6,19 +6,22 @@ interface TopicChoiceProps {
   courses: CourseTag[];
   chosen: CourseId[] | null;
   onChoose: (chosen: CourseId[] | null) => void;
+  coursesRequired?: boolean;
 }
 
-function TopicChoice({ name, courses, chosen, onChoose }: TopicChoiceProps) {
+function TopicChoice({ name, courses, chosen, onChoose, coursesRequired = false }: TopicChoiceProps) {
   const toggle = (courseId: CourseId, listed: boolean) =>
     onChoose(listed ? [...(chosen ?? []), courseId] : (chosen ?? []).filter((id) => id !== courseId));
 
   return (
     <fieldset className="space-y-1 text-sm text-gray-700">
       <legend className="font-medium mb-1">What can students book?</legend>
-      <label className="flex items-center gap-2">
-        <input type="radio" name={name} checked={chosen === null} onChange={() => onChoose(null)} />
-        <span>Any topic</span>
-      </label>
+      {!coursesRequired && (
+        <label className="flex items-center gap-2">
+          <input type="radio" name={name} checked={chosen === null} onChange={() => onChoose(null)} />
+          <span>Any topic</span>
+        </label>
+      )}
       <label className="flex items-center gap-2">
         <input
           type="radio"

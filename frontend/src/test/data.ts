@@ -6,6 +6,7 @@ import {
   OpenSlotResponseSchema,
   OwnMentorProfileResponseSchema,
   OwnCourseResponseSchema,
+  OwnStudentProfileResponseSchema,
   SlotResponseSchema,
   StudentProfileResponseSchema,
   SubjectResponseSchema,
@@ -126,7 +127,8 @@ const session = {
   meetingLink: null
 };
 
-export const slot = SlotResponseSchema.parse({ ...session, capacity: 2, bookedCount: 1, status: 'OPEN', coursesOnly: false, courses: [] });
+export const slot = SlotResponseSchema.parse({ ...session, capacity: 2, bookedCount: 1, status: 'OPEN', dropIn: false,
+  checkInCode: null, coursesOnly: false, courses: [] });
 
 export const openSlot = OpenSlotResponseSchema.parse({
   ...session,
@@ -135,6 +137,8 @@ export const openSlot = OpenSlotResponseSchema.parse({
   coursesOnly: false,
   courses: []
 });
+
+export const ownStudent = OwnStudentProfileResponseSchema.parse({ ...student, collegeId: null });
 
 export const booking = BookingResponseSchema.parse({
   ...session,

@@ -37,6 +37,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   category (resume review, mock interview, career advice, office hours).
 - **Mentor search:** students search the mentor directory by keyword, and by subject and course for tutoring (the API also filters by industry and expertise).
 - **Availability:** mentors publish weekly hours, in person or online, split into slots with a seat limit.
+- **Drop-in sessions:** a mentor can publish group hours as drop-in. Students don't book; they turn up and check in with the
+  session's code, which the tutor shows. Checking in needs a signed-in student with a college ID.
+- **College IDs:** students add their 9-digit college ID, needed only for tutoring. Other people never see it in the app.
 - **Courses per group session:** a mentor can limit a group session to chosen courses, and change that week by week. If that
   leaves out someone who already booked, the mentor chooses whether to keep or cancel those bookings.
 - **Booking:** students choose a topic, pick an open slot that allows it, and are confirmed immediately. Simultaneous requests cannot overfill a slot,
@@ -254,7 +257,9 @@ Anyone can find tutors with `GET /api/subjects/tutored`, then
 `GET /api/mentors/search?subjectId=1&courseNumber=151`. Deleting a task hides it, so bookings already made keep its name.
 
 Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, book one with `POST /api/bookings`, and
-cancel with `POST /api/bookings/{bookingId}/cancel`. Booking a topic the session doesn't allow is a 409. Repeating a cancel is safe: it returns the cancelled booking and
+cancel with `POST /api/bookings/{bookingId}/cancel`. Booking a topic the session doesn't allow is a 409, and so is booking a drop-in, or tutoring without a college ID. Students
+check in to a drop-in with `POST /api/check-ins` and `{"code": "..."}`; a wrong code is a 404, and outside the window from
+15 minutes before to 15 minutes after the session it's a 409. Repeating a cancel is safe: it returns the cancelled booking and
 frees the seat only once.
 
 ## 🗄️ Database migrations

@@ -2,23 +2,26 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { KEYS, studentProfileQuery } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
-import type { StudentProfileRequest, StudentProfileResponse } from '../api/schemas.ts';
+import type { OwnStudentProfileResponse, StudentProfileRequest } from '../api/schemas.ts';
 import studentService from '../services/studentService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
+import { INPUT_CLASS } from '../utils/inputClass';
+import Field from './Field';
 import Loaded from './Loaded';
 
-const toForm = (profile: StudentProfileResponse | null): StudentProfileRequest => ({
+const toForm = (profile: OwnStudentProfileResponse | null): StudentProfileRequest => ({
   firstName: profile?.firstName ?? '',
   lastName: profile?.lastName ?? '',
   bio: profile?.bio ?? '',
   major: profile?.major ?? '',
   gradYear: profile?.gradYear ?? '',
-  interests: profile?.interests ?? ''
+  interests: profile?.interests ?? '',
+  collegeId: profile?.collegeId ?? ''
 });
 
 interface ProfileFormProps {
-  profile: StudentProfileResponse | null;
+  profile: OwnStudentProfileResponse | null;
   onNotice: Notify;
 }
 
@@ -99,6 +102,20 @@ function ProfileForm({ profile, onNotice }: ProfileFormProps) {
             className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
           />
         </div>
+        <Field label="College ID (for tutoring)">
+          <input
+            inputMode="numeric"
+            pattern="[0-9]{9}"
+            maxLength={9}
+            title="Exactly 9 digits"
+            value={form.collegeId}
+            onChange={(e) => setForm({ ...form, collegeId: e.target.value.trim() })}
+            className={INPUT_CLASS}
+          />
+        </Field>
+        <p className="text-sm text-gray-600">
+          Needed to book tutoring or check in at a drop-in. Only you, staff and your tutors' hours reports show it.
+        </p>
         <button
           type="submit"
           disabled={save.isPending}

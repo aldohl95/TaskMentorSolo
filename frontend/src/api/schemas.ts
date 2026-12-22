@@ -163,6 +163,8 @@ export const StudentProfileResponseSchema = z.object({
   interests: z.string().nullable()
 });
 
+export const OwnStudentProfileResponseSchema = StudentProfileResponseSchema.extend({ collegeId: z.string().nullable() });
+
 export const SlotResponseSchema = z.object({
   slotId: SlotIdSchema,
   startsAt: z.string(),
@@ -174,6 +176,8 @@ export const SlotResponseSchema = z.object({
   building: z.string().nullable(),
   room: z.string().nullable(),
   meetingLink: z.string().nullable(),
+  dropIn: z.boolean(),
+  checkInCode: z.string().nullable(),
   coursesOnly: z.boolean(),
   courses: z.array(CourseTagSchema)
 });
@@ -200,6 +204,17 @@ export const SessionTopicsResponseSchema = z.object({
   changedSessions: z.number(),
   cancelledBookings: z.number(),
   keptBookings: z.number()
+});
+
+export const AttendanceIdSchema = id<'AttendanceId'>();
+
+export const CheckInResponseSchema = z.object({
+  attendanceId: AttendanceIdSchema,
+  slotId: SlotIdSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  mentorName: z.string(),
+  status: z.enum(['WAITING', 'CONFIRMED', 'DISPUTED', 'ADMIN_CONFIRMED', 'REJECTED'])
 });
 
 export const AvailabilityRuleResponseSchema = z.object({
@@ -243,6 +258,7 @@ export type OwnCourseResponse = z.infer<typeof OwnCourseResponseSchema>;
 export type AdminCourseResponse = z.infer<typeof AdminCourseResponseSchema>;
 export type DroppedCourseResponse = z.infer<typeof DroppedCourseResponseSchema>;
 export type StudentProfileResponse = z.infer<typeof StudentProfileResponseSchema>;
+export type OwnStudentProfileResponse = z.infer<typeof OwnStudentProfileResponseSchema>;
 export type SlotResponse = z.infer<typeof SlotResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;
 export type AvailabilityRuleResponse = z.infer<typeof AvailabilityRuleResponseSchema>;
@@ -279,6 +295,7 @@ export interface StudentProfileRequest {
   major: string;
   gradYear: number | string;
   interests: string;
+  collegeId: string;
 }
 
 export interface AvailabilityRuleRequest {
@@ -294,6 +311,7 @@ export interface AvailabilityRuleRequest {
   room: string;
   meetingLink: string;
   courseIds: CourseId[] | null;
+  dropIn: boolean;
 }
 
 export const SESSION_SCOPES = ['SESSION', 'DAY', 'LATER'] as const;
