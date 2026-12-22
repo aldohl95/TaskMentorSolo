@@ -1,6 +1,8 @@
 package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.BookingRequest;
+import com.taskmentor.taskmentor.dto.SessionChangePreview;
+import com.taskmentor.taskmentor.dto.SessionChangeResponse;
 import com.taskmentor.taskmentor.dto.SessionTopicsResponse;
 import com.taskmentor.taskmentor.dto.UncoveredBookingsResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
@@ -9,6 +11,7 @@ import com.taskmentor.taskmentor.enums.CancelledBy;
 import com.taskmentor.taskmentor.enums.SlotStatus;
 import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
+import com.taskmentor.taskmentor.exception.FieldException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.MentorCourse;
@@ -31,6 +34,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 
@@ -128,6 +132,45 @@ public class SlotBookings {
         queries.cancelSessions(slotIds(open), CancelledBy.MENTOR, reason, now);
         open.forEach(queries::refresh);
         return slots;
+    }
+
+    @Transactional(readOnly = true)
+    public SessionChangePreview previewCancelOutsideNotice(Collection<Long> slotIds, Instant now) {
+        List<Slot> open = openNotStarted(slotRepository.findAllById(slotIds), now);
+        List<Slot> cancelling = outsideNotice(open, now);
+        List<Slot> kept = open.stream().filter(slot -> !cancelling.contains(slot)).toList();
+        return new SessionChangePreview(slotIds(cancelling), slotIds(kept), bookingRepository.findBookedIds(slotIds(cancelling)));
+    }
+
+    @Transactional
+    public SessionChangeResponse cancelSessionsOutsideNotice(Collection<Long> slotIds, Set<Long> seenBookingIds,
+                                                             String reason, Instant now) {
+        List<Slot> open = openNotStarted(lockSlots(slotIds), now);
+        List<Slot> cancelling = outsideNotice(open, now);
+        List<Long> bookingIds = bookingRepository.findBookedIds(slotIds(cancelling));
+        if (!seenBookingIds.equals(Set.copyOf(bookingIds))) {
+            throw new ConflictException("The bookings for these sessions just changed. Check them and save again");
+        }
+        if (!bookingIds.isEmpty() && (reason == null || reason.isBlank())) {
+            throw new FieldException("cancelReason", "Tell your students why their bookings are cancelled");
+        }
+        queries.cancelSessions(slotIds(cancelling), CancelledBy.MENTOR, reason, now);
+        return new SessionChangeResponse(cancelling.size(), open.size() - cancelling.size(), bookingIds.size());
+    }
+
+    private static List<Slot> openNotStarted(List<Slot> slots, Instant now) {
+        return slots.stream()
+                .filter(slot -> slot.getStatus() == SlotStatus.OPEN && slot.getStartsAt().isAfter(now))
+                .sorted(Comparator.comparing(Slot::getStartsAt))
+                .toList();
+    }
+
+    private List<Slot> outsideNotice(List<Slot> open, Instant now) {
+        List<Slot> cancelling = open.stream().filter(slot -> policy.mentorCanCancel(slot, now)).toList();
+        if (cancelling.isEmpty()) {
+            throw tooLateToCancel();
+        }
+        return cancelling;
     }
 
     @Transactional
@@ -233,9 +276,13 @@ public class SlotBookings {
             throw new ConflictException("This session has already started");
         }
         if (!policy.mentorCanCancel(slot, now)) {
-            throw new ConflictException("Sessions can be cancelled up to " + describe(policy.mentorCancelNotice())
-                    + " before they start. Email your students instead");
+            throw tooLateToCancel();
         }
+    }
+
+    private ConflictException tooLateToCancel() {
+        return new ConflictException("Sessions can be cancelled up to " + describe(policy.mentorCancelNotice())
+                + " before they start. Email your students instead");
     }
 
     private static String describe(Duration duration) {

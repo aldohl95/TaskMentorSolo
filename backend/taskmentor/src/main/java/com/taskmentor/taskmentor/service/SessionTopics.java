@@ -5,7 +5,6 @@ import com.taskmentor.taskmentor.dto.SessionTopicsResponse;
 import com.taskmentor.taskmentor.dto.UncoveredBookingsResponse;
 import com.taskmentor.taskmentor.enums.CourseStatus;
 import com.taskmentor.taskmentor.enums.SessionScope;
-import com.taskmentor.taskmentor.enums.SlotStatus;
 import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
@@ -14,13 +13,11 @@ import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.repository.MentorCourseRepository;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
-import org.springframework.beans.factory.annotation.Value;
+import com.taskmentor.taskmentor.repository.SlotRepository.SlotTime;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -32,18 +29,18 @@ public class SessionTopics {
     private final MentorProfileRepository mentorProfileRepository;
     private final MentorCourseRepository courseRepository;
     private final SlotBookings slotBookings;
-    private final ZoneId campusZone;
+    private final SessionSeries sessionSeries;
 
     public SessionTopics(SlotRepository slotRepository,
                          MentorProfileRepository mentorProfileRepository,
                          MentorCourseRepository courseRepository,
                          SlotBookings slotBookings,
-                         @Value("${campus.timezone}") ZoneId campusZone) {
+                         SessionSeries sessionSeries) {
         this.slotRepository = slotRepository;
         this.mentorProfileRepository = mentorProfileRepository;
         this.courseRepository = courseRepository;
         this.slotBookings = slotBookings;
-        this.campusZone = campusZone;
+        this.sessionSeries = sessionSeries;
     }
 
     @Transactional(readOnly = true)
@@ -88,30 +85,16 @@ public class SessionTopics {
     }
 
     private List<Long> slotsToChange(MentorProfile mentor, Long slotId, SessionScope scope, Instant now) {
-        List<SlotRepository.SlotTime> series = slotRepository.findSeries(slotId, mentor.getMentorId());
-        SlotRepository.SlotTime chosen = series.stream().filter(slot -> slot.getSlotId().equals(slotId)).findAny()
-                .orElseThrow(SessionTopics::sessionNotFound);
-        if (chosen.getStatus() == SlotStatus.CANCELLED) {
-            throw new ConflictException("This session was cancelled");
-        }
-        if (!chosen.getStartsAt().isAfter(now)) {
-            throw new ConflictException("This session has already started");
-        }
-        return series.stream()
-                .filter(slot -> slot.getStatus() == SlotStatus.OPEN && slot.getStartsAt().isAfter(now))
-                .filter(slot -> switch (scope) {
-                    case SESSION -> slot.getSlotId().equals(slotId);
-                    case DAY -> campusDay(slot).equals(campusDay(chosen));
-                    case LATER -> !slot.getStartsAt().isBefore(chosen.getStartsAt());
-                })
-                .map(SlotRepository.SlotTime::getSlotId).toList();
-    }
-
-    private LocalDate campusDay(SlotRepository.SlotTime slot) {
-        return slot.getStartsAt().atZone(campusZone).toLocalDate();
+        SessionSeries.Series series = sessionSeries.around(slotId, mentor, now);
+        SlotTime chosen = series.chosen();
+        return SessionSeries.slotIds(sessionSeries.upcoming(series, now, slot -> switch (scope) {
+            case SESSION -> slot.getSlotId().equals(slotId);
+            case DAY -> sessionSeries.campusDay(slot).equals(sessionSeries.campusDay(chosen));
+            case LATER -> !slot.getStartsAt().isBefore(chosen.getStartsAt());
+        }));
     }
 
     private static NotFoundException sessionNotFound() {
-        return new NotFoundException("Session not found");
+        return SessionSeries.sessionNotFound();
     }
 }

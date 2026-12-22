@@ -18,6 +18,7 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
 
     String COURSES = "listedCourses";
     String COURSE_SUBJECTS = "listedCourses.subject";
+    String RULE = "rule";
 
     interface SlotTime {
         Long getSlotId();
@@ -27,7 +28,7 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
         SlotStatus getStatus();
     }
 
-    @EntityGraph(attributePaths = {COURSES, COURSE_SUBJECTS})
+    @EntityGraph(attributePaths = {COURSES, COURSE_SUBJECTS, RULE})
     @Query("SELECT s FROM Slot s WHERE s.mentor.user.userId = :userId "
             + "AND (s.endsAt > :now OR (s.dropIn = true AND s.endsAt > :checkInClosing)) ORDER BY s.startsAt")
     List<Slot> findForMentor(@Param("userId") Long userId, @Param("now") Instant now,
