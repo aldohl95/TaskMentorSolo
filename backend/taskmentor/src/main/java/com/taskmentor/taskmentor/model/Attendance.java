@@ -14,11 +14,14 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import java.time.Duration;
 import java.time.Instant;
 
 @Entity
 @Table(name = "attendance")
 public class Attendance {
+
+    public static final Duration ANSWER_WINDOW = Duration.ofDays(3);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -41,6 +44,14 @@ public class Attendance {
     @Column(nullable = false)
     private AttendanceStatus status;
 
+    @Column(name = "decided_by")
+    private Long decidedBy;
+
+    @Column(name = "decided_at")
+    private Instant decidedAt;
+
+    private String reason;
+
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
@@ -57,6 +68,34 @@ public class Attendance {
         return attendance;
     }
 
+    public static Attendance waiting(Slot slot, StudentProfile student, Instant now) {
+        Attendance attendance = new Attendance();
+        attendance.slot = slot;
+        attendance.student = student;
+        attendance.source = AttendanceSource.BOOKING;
+        attendance.status = AttendanceStatus.WAITING;
+        attendance.createdAt = now;
+        return attendance;
+    }
+
+    public void answer(AttendanceStatus answer, Long studentUserId, Instant now) {
+        this.status = answer;
+        this.decidedBy = studentUserId;
+        this.decidedAt = now;
+    }
+
+    public void settle(AttendanceStatus decision, String reason, Long adminId, Instant now) {
+        this.status = decision;
+        this.reason = reason;
+        this.decidedBy = adminId;
+        this.decidedAt = now;
+    }
+
+    public boolean isWaitingForAdmin(Instant now) {
+        return status == AttendanceStatus.DISPUTED
+                || (status == AttendanceStatus.WAITING && now.isAfter(createdAt.plus(ANSWER_WINDOW)));
+    }
+
     public Long getAttendanceId() {
         return attendanceId;
     }
@@ -65,7 +104,19 @@ public class Attendance {
         return slot;
     }
 
+    public StudentProfile getStudent() {
+        return student;
+    }
+
+    public AttendanceSource getSource() {
+        return source;
+    }
+
     public AttendanceStatus getStatus() {
         return status;
+    }
+
+    public String getReason() {
+        return reason;
     }
 }

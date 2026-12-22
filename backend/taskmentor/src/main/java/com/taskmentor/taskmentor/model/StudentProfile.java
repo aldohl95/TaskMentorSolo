@@ -4,6 +4,8 @@ package com.taskmentor.taskmentor.model;
 import jakarta.persistence.*;
 
 import java.io.Serializable;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Entity
 @Table(name = "students")
@@ -67,6 +69,11 @@ public class StudentProfile{
 
     public void setUser(User user) {
         this.user = user;
+    }
+
+    public String getFullName() {
+        return Stream.of(firstName, lastName).filter(part -> part != null && !part.isBlank())
+                .collect(Collectors.joining(" "));
     }
 
     public String getFirstName() {

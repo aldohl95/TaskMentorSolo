@@ -3,6 +3,7 @@ import { INPUT_CLASS } from '../utils/inputClass';
 import Field from './Field';
 
 interface ReasonFormProps {
+  label?: string;
   reason: string;
   submitLabel: string;
   saving: boolean;
@@ -12,6 +13,7 @@ interface ReasonFormProps {
 }
 
 function ReasonForm({
+  label = 'Reason (the mentor will read this) *',
   reason,
   submitLabel,
   saving,
@@ -26,7 +28,7 @@ function ReasonForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-2 pt-2">
-      <Field label="Reason (the mentor will read this) *">
+      <Field label={label}>
         <textarea
           rows={3}
           required

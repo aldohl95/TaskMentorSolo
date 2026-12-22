@@ -11,6 +11,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
+import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -254,13 +255,24 @@ public abstract class IntegrationTest {
                 .andExpect(status().isCreated())).get("bookingId").asLong();
     }
 
+    public record Sql(String statement, Object... args) {
+    }
+
     protected CompletableFuture<Integer> duringAnUncommitted(String change, Mentor mentor,
                                                            Callable<ResultActions> request) {
+        return duringUncommitted(request, new Sql("UPDATE mentors SET " + change + " WHERE mentor_id = ?", mentor.mentorId()))
+                .thenApply(MockHttpServletResponse::getStatus);
+    }
+
+    protected CompletableFuture<MockHttpServletResponse> duringUncommitted(Callable<ResultActions> request,
+                                                                          Sql... changes) {
         return transaction.execute(otherRequest -> {
-            fixtures.update("UPDATE mentors SET " + change + " WHERE mentor_id = ?", mentor.mentorId());
-            CompletableFuture<Integer> running = CompletableFuture.supplyAsync(() -> {
+            for (Sql change : changes) {
+                fixtures.update(change.statement(), change.args());
+            }
+            CompletableFuture<MockHttpServletResponse> running = CompletableFuture.supplyAsync(() -> {
                 try {
-                    return request.call().andReturn().getResponse().getStatus();
+                    return request.call().andReturn().getResponse();
                 } catch (Exception e) {
                     throw new IllegalStateException(e);
                 }

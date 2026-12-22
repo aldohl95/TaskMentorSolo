@@ -7,6 +7,7 @@ import mentorService from '../services/mentorService';
 import studentService from '../services/studentService';
 import subjectService from '../services/subjectService';
 import courseService from '../services/courseService';
+import hoursService from '../services/hoursService';
 import type {
   ApprovalStatus,
   CourseId,
@@ -36,7 +37,10 @@ export const KEYS = {
   subjects: ['subjects'],
   tutored: ['tutored'],
   courses: ['courses'],
-  adminCourses: ['adminCourses']
+  adminCourses: ['adminCourses'],
+  hours: ['hours'],
+  attendance: ['attendance'],
+  toSettle: ['toSettle']
 } as const;
 
 export const studentProfileQuery = queryOptions({
@@ -119,3 +123,18 @@ export const adminMentorsQuery = (status: ApprovalStatus) =>
     queryKey: [...KEYS.adminMentors, status],
     queryFn: () => adminMentorService.list(status)
   });
+
+export const loggableHoursQuery = queryOptions({
+  queryKey: KEYS.hours,
+  queryFn: hoursService.listLoggable
+});
+
+export const myAttendanceQuery = queryOptions({
+  queryKey: KEYS.attendance,
+  queryFn: hoursService.listMine
+});
+
+export const toSettleQuery = queryOptions({
+  queryKey: KEYS.toSettle,
+  queryFn: hoursService.listToSettle
+});

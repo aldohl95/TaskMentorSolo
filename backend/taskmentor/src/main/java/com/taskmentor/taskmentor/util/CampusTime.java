@@ -1,6 +1,7 @@
 package com.taskmentor.taskmentor.util;
 
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
@@ -11,6 +12,10 @@ public final class CampusTime {
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.US);
 
     private CampusTime() {
+    }
+
+    public static OffsetDateTime at(Instant instant, ZoneId campusZone) {
+        return instant.atZone(campusZone).toOffsetDateTime();
     }
 
     public static String describe(Instant startsAt, Instant endsAt, ZoneId campusZone) {

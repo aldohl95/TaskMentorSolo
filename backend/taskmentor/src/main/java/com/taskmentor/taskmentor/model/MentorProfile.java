@@ -12,6 +12,8 @@ import java.io.Serializable;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 @Entity
 @Table(name = "mentors")
@@ -103,6 +105,11 @@ public class MentorProfile {
 
     public void setTasks(List<Task> tasks) {
         this.tasks = tasks;
+    }
+
+    public String getFullName() {
+        return Stream.of(firstName, lastName).filter(part -> part != null && !part.isBlank())
+                .collect(Collectors.joining(" "));
     }
 
     public String getFirstName() {

@@ -3,11 +3,12 @@ import type { Notice } from '../utils/notice';
 import ApprovedAvailability from './ApprovedAvailability';
 import CoursesTab from './CoursesTab';
 import DashboardTabs from './DashboardTabs';
+import HoursTab from './HoursTab';
 import MentorBookingsTab from './MentorBookingsTab';
 import MentorProfileTab from './MentorProfileTab';
 import MentorTasksTab from './MentorTasksTab';
 
-type TabId = 'profile' | 'courses' | 'tasks' | 'availability' | 'bookings';
+type TabId = 'profile' | 'courses' | 'tasks' | 'availability' | 'bookings' | 'hours';
 
 function MentorDashboard() {
   const [activeTab, setActiveTab] = useState<TabId>('profile');
@@ -28,7 +29,8 @@ function MentorDashboard() {
         { id: 'courses', label: 'Courses', content: <CoursesTab onNotice={setNotice} /> },
         { id: 'tasks', label: 'My Tasks', content: <MentorTasksTab onNotice={setNotice} /> },
         { id: 'availability', label: 'Availability', content: <ApprovedAvailability onNotice={setNotice} /> },
-        { id: 'bookings', label: 'Bookings', content: <MentorBookingsTab /> }
+        { id: 'bookings', label: 'Bookings', content: <MentorBookingsTab /> },
+        { id: 'hours', label: 'Hours', content: <HoursTab onNotice={setNotice} /> }
       ]}
     />
   );

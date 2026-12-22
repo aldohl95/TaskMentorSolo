@@ -15,7 +15,6 @@ import com.taskmentor.taskmentor.repository.BookingRepository;
 import com.taskmentor.taskmentor.repository.StudentProfileRepository;
 import com.taskmentor.taskmentor.repository.UserRepository;
 import com.taskmentor.taskmentor.security.AuthUser;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,7 +24,6 @@ import java.util.Optional;
 @Service
 public class StudentProfileService {
 
-    private static final String COLLEGE_ID_CONSTRAINT = "students_college_id_key";
 
     private final StudentProfileRepository studentProfileRepository;
     private final UserRepository userRepository;
@@ -63,14 +61,7 @@ public class StudentProfileService {
         }
         profile.setCollegeId(request.getCollegeId());
 
-        try {
-            profile = studentProfileRepository.saveAndFlush(profile);
-        } catch (DataIntegrityViolationException e) {
-            if (String.valueOf(e.getMostSpecificCause().getMessage()).contains(COLLEGE_ID_CONSTRAINT)) {
-                throw collegeIdTaken();
-            }
-            throw e;
-        }
+        profile = studentProfileRepository.saveWithUniqueCollegeId(profile);
 
         return new SaveResult<>(toOwnResponse(profile), existing.isEmpty());
     }
@@ -97,9 +88,6 @@ public class StudentProfileService {
         return mapToResponse(profile);
     }
 
-    private static ConflictException collegeIdTaken() {
-        return new ConflictException("Another student already has that college ID");
-    }
 
     private OwnStudentProfileResponse toOwnResponse(StudentProfile profile) {
         return new OwnStudentProfileResponse(mapToResponse(profile), profile.getCollegeId());

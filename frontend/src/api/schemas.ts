@@ -208,13 +208,114 @@ export const SessionTopicsResponseSchema = z.object({
 
 export const AttendanceIdSchema = id<'AttendanceId'>();
 
+export const HourLogIdSchema = id<'HourLogId'>();
+const AttendanceStatusSchema = z.enum(['WAITING', 'CONFIRMED', 'DISPUTED', 'ADMIN_CONFIRMED', 'REJECTED']);
+const AttendanceSourceSchema = z.enum(['BOOKING', 'CHECK_IN']);
+const HourLogStatusSchema = z.enum(['LOGGED', 'ADMIN_CONFIRMED', 'REJECTED']);
+
 export const CheckInResponseSchema = z.object({
   attendanceId: AttendanceIdSchema,
   slotId: SlotIdSchema,
   startsAt: z.string(),
   endsAt: z.string(),
   mentorName: z.string(),
-  status: z.enum(['WAITING', 'CONFIRMED', 'DISPUTED', 'ADMIN_CONFIRMED', 'REJECTED'])
+  status: AttendanceStatusSchema
+});
+
+export const HourLogResponseSchema = z.object({
+  hourLogId: HourLogIdSchema,
+  slotId: SlotIdSchema,
+  minutes: z.number(),
+  walkIns: z.number(),
+  status: HourLogStatusSchema,
+  reason: z.string().nullable(),
+  attendees: z.array(z.object({
+    attendanceId: AttendanceIdSchema,
+    bookingId: BookingIdSchema.nullable(),
+    studentName: z.string(),
+    source: AttendanceSourceSchema,
+    status: AttendanceStatusSchema,
+    reason: z.string().nullable()
+  })),
+  changes: z.array(z.object({
+    kind: z.enum(['LOGGED', 'MINUTES', 'WALK_INS', 'ADDED', 'REMOVED', 'CONFIRMED', 'DISPUTED', 'ADMIN_CONFIRMED',
+      'REJECTED']),
+    studentName: z.string().nullable(),
+    oldValue: z.number().nullable(),
+    newValue: z.number().nullable(),
+    changedAt: z.string()
+  }))
+});
+
+export const LoggableSessionResponseSchema = z.object({
+  slotId: SlotIdSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  dropIn: z.boolean(),
+  lengthMinutes: z.number(),
+  logClosesAt: z.string(),
+  open: z.boolean(),
+  students: z.array(z.object({ bookingId: BookingIdSchema, studentName: z.string() })),
+  checkIns: HourLogResponseSchema.shape.attendees,
+  log: HourLogResponseSchema.nullable()
+});
+
+export const MyAttendanceResponseSchema = z.object({
+  attendanceId: AttendanceIdSchema,
+  slotId: SlotIdSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  mentorName: z.string(),
+  minutes: z.number().nullable(),
+  source: AttendanceSourceSchema,
+  status: AttendanceStatusSchema,
+  waitingForAdmin: z.boolean(),
+  reason: z.string().nullable()
+});
+
+export const AdminAttendanceResponseSchema = z.object({
+  attendanceId: AttendanceIdSchema,
+  slotId: SlotIdSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  mentorName: z.string(),
+  studentName: z.string(),
+  collegeId: z.string().nullable(),
+  minutes: z.number().nullable(),
+  status: AttendanceStatusSchema,
+  reason: z.string().nullable()
+});
+
+export const AdminSessionResponseSchema = z.object({
+  hourLogId: HourLogIdSchema,
+  slotId: SlotIdSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  mentorName: z.string(),
+  dropIn: z.boolean(),
+  minutes: z.number(),
+  walkIns: z.number(),
+  status: HourLogStatusSchema,
+  reason: z.string().nullable()
+});
+
+export const ToSettleResponseSchema = z.object({
+  rows: z.array(AdminAttendanceResponseSchema),
+  sessions: z.array(AdminSessionResponseSchema)
+});
+
+export const AdminStudentResponseSchema = z.object({
+  studentId: StudentIdSchema,
+  firstName: z.string().nullable(),
+  lastName: z.string().nullable(),
+  email: z.string(),
+  collegeId: z.string().nullable(),
+  changes: z.array(z.object({
+    oldId: z.string().nullable(),
+    newId: z.string(),
+    reason: z.string(),
+    changedAt: z.string()
+  }))
 });
 
 export const AvailabilityRuleResponseSchema = z.object({
@@ -263,6 +364,14 @@ export type SlotResponse = z.infer<typeof SlotResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;
 export type AvailabilityRuleResponse = z.infer<typeof AvailabilityRuleResponseSchema>;
 export type BookingResponse = z.infer<typeof BookingResponseSchema>;
+export type AttendanceId = z.infer<typeof AttendanceIdSchema>;
+export type HourLogId = z.infer<typeof HourLogIdSchema>;
+export type HourLogResponse = z.infer<typeof HourLogResponseSchema>;
+export type LoggableSessionResponse = z.infer<typeof LoggableSessionResponseSchema>;
+export type MyAttendanceResponse = z.infer<typeof MyAttendanceResponseSchema>;
+export type AdminAttendanceResponse = z.infer<typeof AdminAttendanceResponseSchema>;
+export type AdminSessionResponse = z.infer<typeof AdminSessionResponseSchema>;
+export type AdminStudentResponse = z.infer<typeof AdminStudentResponseSchema>;
 
 export interface TaskRequest {
   title: string;
@@ -337,6 +446,12 @@ export interface MentorSearchParams {
   expertise?: string;
   subjectId?: SubjectId;
   courseNumber?: string;
+}
+
+export interface LogHoursRequest {
+  minutes: number;
+  presentBookingIds: BookingId[];
+  walkIns: number;
 }
 
 export interface CourseRequest {

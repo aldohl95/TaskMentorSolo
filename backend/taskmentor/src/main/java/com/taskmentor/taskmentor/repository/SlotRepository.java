@@ -56,6 +56,19 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     Optional<Slot> findTaughtOverlap(@Param("userId") Long userId, @Param("startsAt") Instant startsAt,
                                      @Param("endsAt") Instant endsAt);
 
+    @Query("SELECT s FROM Slot s WHERE s.mentor.user.userId = :userId "
+            + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN AND s.endsAt <= :now "
+            + "AND ((s.endsAt >= :since AND (s.dropIn = TRUE OR EXISTS (SELECT b FROM Booking b WHERE b.slot = s "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED "
+            + "AND b.task.category = com.taskmentor.taskmentor.enums.Category.TUTORING))) "
+            + "OR EXISTS (SELECT a FROM Attendance a WHERE a.slot = s AND (a.decidedAt >= :since "
+            + "OR a.status IN (com.taskmentor.taskmentor.enums.AttendanceStatus.WAITING, "
+            + "com.taskmentor.taskmentor.enums.AttendanceStatus.DISPUTED))) "
+            + "OR EXISTS (SELECT h FROM HourLog h WHERE h.slot = s AND (h.decidedAt >= :since "
+            + "OR (h.status = com.taskmentor.taskmentor.enums.HourLogStatus.LOGGED "
+            + "AND NOT EXISTS (SELECT a2 FROM Attendance a2 WHERE a2.slot = s))))) ORDER BY s.startsAt DESC")
+    List<Slot> findLoggable(@Param("userId") Long userId, @Param("now") Instant now, @Param("since") Instant since);
+
     @Query("SELECT s.slotId FROM Slot s WHERE s.checkInCode = :code")
     Optional<Long> findIdByCheckInCode(@Param("code") String code);
 
