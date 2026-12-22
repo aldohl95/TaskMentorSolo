@@ -20,5 +20,6 @@ public record SlotResponse(
         boolean dropIn,
         String checkInCode,
         boolean coursesOnly,
-        List<TaskCourseResponse> courses) {
+        List<TaskCourseResponse> courses,
+        WeeklyHours weeklyHours) {
 }

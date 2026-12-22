@@ -49,7 +49,8 @@ const booking = {
   createdAt: '2027-01-05T09:00:00-08:00',
   cancelledAt: null,
   cancelledBy: null,
-  cancelReason: null
+  cancelReason: null,
+  canBookAgain: false
 };
 
 test('reads a cancelled booking, including a student shown by name only', () => {

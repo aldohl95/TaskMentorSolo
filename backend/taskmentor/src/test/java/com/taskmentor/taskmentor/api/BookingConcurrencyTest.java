@@ -1,5 +1,6 @@
 package com.taskmentor.taskmentor.api;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import com.taskmentor.taskmentor.IntegrationTest;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
@@ -168,6 +169,42 @@ class BookingConcurrencyTest extends IntegrationTest {
             assertEquals(List.of(200, 200), statuses.subList(0, 2));
             assertTrue(List.of(201, 409).contains(statuses.get(2)), "booking got " + statuses.get(2));
             assertBookedCount(0, slotId);
+        }
+    }
+
+    @Test
+    void shorteningWhileStudentsBookAndCancel_neverDeadlocks_andKeepsSeatCountsRight() throws Exception {
+        LocalDate day = LocalDate.now().plusDays(14);
+        Map<String, Object> hours = Map.of("dayOfWeek", day.getDayOfWeek().name(), "startTime", "10:00",
+                "endTime", "11:30", "startDate", day.toString(), "endDate", day.toString(), "slotMinutes", 30,
+                "capacity", 3, "mode", "ONLINE", "meetingLink", "https://meet.example.com/abc");
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            List<Long> slots = body(doPost("/api/availability", mentor.session(), hours)).get("slots")
+                    .findValues("slotId").stream().map(JsonNode::asLong).toList();
+            long removed = slots.get(2);
+            Session leaving = studentWithProfile();
+            Session joining = studentWithProfile();
+            long leavingBooking = createBooking(leaving, removed);
+            Callable<String> shorten = () -> "shorten " + doPost("/api/availability/slots/" + slots.get(0) + "/shorten",
+                    mentor.session(), Map.of("scope", "DAY", "startTime", "10:00", "endTime", "11:00",
+                            "seenBookingIds", List.of(leavingBooking), "cancelReason", "Meeting moved"))
+                    .andReturn().getResponse().getStatus();
+            Callable<String> leave = () -> "cancel " + cancel(leaving, leavingBooking).call();
+            Callable<String> join = () -> "book " + book(joining, removed).call();
+
+            List<String> results = allAtOnce(List.of(shorten, leave, join));
+
+            assertTrue(List.of("book 201", "book 409").contains(results.get(0)), "got " + results);
+            assertEquals("cancel 200", results.get(1));
+            assertTrue(List.of("shorten 200", "shorten 409").contains(results.get(2)), "got " + results);
+            int booked = jdbc.queryForObject("SELECT count(*) FROM bookings WHERE slot_id = ? AND status = 'BOOKED'",
+                    Integer.class, removed);
+            assertBookedCount(booked, removed);
+            if ("CANCELLED".equals(jdbc.queryForObject("SELECT status FROM slots WHERE slot_id = ?", String.class,
+                    removed))) {
+                assertEquals(0, booked);
+            }
         }
     }
 

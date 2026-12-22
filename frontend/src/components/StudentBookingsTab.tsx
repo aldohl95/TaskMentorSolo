@@ -1,12 +1,14 @@
 import { useQuery } from '@tanstack/react-query';
+import { useState } from 'react';
 import { KEYS, studentBookingsQuery } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
-import type { BookingId } from '../api/schemas.ts';
+import type { BookingId, BookingResponse } from '../api/schemas.ts';
 import bookingService from '../services/bookingService';
 import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
 import type { Notify } from '../utils/notice';
 import { describeStanding } from '../utils/standing';
 import withNotice from '../utils/withNotice';
+import BookSessionDialog from './BookSessionDialog';
 import BookingCard from './BookingCard';
 import CheckInForm from './CheckInForm';
 import HoursToConfirm from './HoursToConfirm';
@@ -14,6 +16,7 @@ import Loaded from './Loaded';
 
 function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
   const bookings = useQuery(studentBookingsQuery);
+  const [rebooking, setRebooking] = useState<BookingResponse | null>(null);
   const cancel = useSave(
     ({ bookingId, reason }: { bookingId: BookingId; reason: string }) =>
       bookingService.cancelBooking(bookingId, reason),
@@ -43,6 +46,14 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
               {upcomingFirst(loaded).map((booking) => (
                 <BookingCard key={booking.bookingId} booking={booking} person={booking.mentor} viewer="STUDENT">
                   <p>{describeStanding(booking.mentor)}</p>
+                  {booking.canBookAgain && (
+                    <button
+                      onClick={() => setRebooking(booking)}
+                      className="text-indigo-700 underline hover:text-indigo-800"
+                    >
+                      Book another time with {booking.mentor.firstName}
+                    </button>
+                  )}
                   {booking.studentMsg && (
                     <p><span className="font-semibold">Your message:</span> {booking.studentMsg}</p>
                   )}
@@ -72,6 +83,18 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
           )
         }
       </Loaded>
+      {rebooking && (
+        <BookSessionDialog
+          key={rebooking.bookingId}
+          mentor={rebooking.mentor}
+          course={null}
+          onClose={() => setRebooking(null)}
+          onBooked={() => {
+            setRebooking(null);
+            onNotice({ kind: 'success', text: 'Session booked' });
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -9,6 +9,7 @@ import com.taskmentor.taskmentor.dto.TaskCourseResponse;
 import com.taskmentor.taskmentor.dto.TaskResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.BookingStatus;
+import com.taskmentor.taskmentor.enums.CancelledBy;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.MentorProfile;
@@ -124,7 +125,10 @@ public class BookingService {
     private BookingResponse toResponse(Booking booking, boolean studentNameOnly) {
         Slot slot = booking.getSlot();
         MentorProfile mentor = slot.getMentor();
-        boolean showContact = booking.getStatus() == BookingStatus.BOOKED && Instant.now().isBefore(slot.getEndsAt());
+        Instant now = Instant.now();
+        boolean showContact = booking.getStatus() == BookingStatus.BOOKED && now.isBefore(slot.getEndsAt());
+        boolean canBookAgain = booking.getCancelledBy() == CancelledBy.MENTOR && now.isBefore(slot.getStartsAt())
+                && mentor.getApprovalStatus() == ApprovalStatus.APPROVED;
         return new BookingResponse(
                 booking.getBookingId(),
                 studentNameOnly ? nameOnly(booking.getStudent()) : toResponse(booking.getStudent()),
@@ -144,7 +148,8 @@ public class BookingService {
                 campusTime(booking.getCreatedAt()),
                 campusTime(booking.getCancelledAt()),
                 booking.getCancelledBy(),
-                booking.getCancelReason());
+                booking.getCancelReason(),
+                canBookAgain);
     }
 
     private static StudentProfileResponse nameOnly(StudentProfile student) {

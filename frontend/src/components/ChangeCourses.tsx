@@ -12,6 +12,7 @@ import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
+import FormActions from './FormActions';
 import KeepOrCancel from './KeepOrCancel';
 import Loaded from './Loaded';
 import TopicChoice from './TopicChoice';
@@ -118,18 +119,7 @@ function ChangeCourses({ slot, courses, onNotice, onClose }: ChangeCoursesProps)
           }
         </Loaded>
       )}
-      <div className="flex gap-2">
-        <button type="button" onClick={onClose} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
-          Back
-        </button>
-        <button
-          type="submit"
-          disabled={!ready || change.isPending}
-          className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
-        >
-          Save courses
-        </button>
-      </div>
+      <FormActions save="Save courses" disabled={!ready || change.isPending} onBack={onClose} />
     </form>
   );
 }

@@ -165,6 +165,14 @@ export const StudentProfileResponseSchema = z.object({
 
 export const OwnStudentProfileResponseSchema = StudentProfileResponseSchema.extend({ collegeId: z.string().nullable() });
 
+const ClockTimeSchema = z.string().regex(/^\d{2}:\d{2}$/);
+
+const WeeklyHoursSchema = z.object({
+  from: ClockTimeSchema,
+  to: ClockTimeSchema,
+  sessionMinutes: z.number()
+});
+
 export const SlotResponseSchema = z.object({
   slotId: SlotIdSchema,
   startsAt: z.string(),
@@ -179,7 +187,8 @@ export const SlotResponseSchema = z.object({
   dropIn: z.boolean(),
   checkInCode: z.string().nullable(),
   coursesOnly: z.boolean(),
-  courses: z.array(CourseTagSchema)
+  courses: z.array(CourseTagSchema),
+  weeklyHours: WeeklyHoursSchema
 });
 
 export const OpenSlotResponseSchema = z.object({
@@ -198,6 +207,18 @@ export const OpenSlotResponseSchema = z.object({
 export const UncoveredBookingsResponseSchema = z.object({
   bookingIds: z.array(BookingIdSchema),
   tooSoonToCancel: z.number()
+});
+
+export const SessionChangePreviewSchema = z.object({
+  cancelledSessionIds: z.array(SlotIdSchema),
+  keptSessionIds: z.array(SlotIdSchema),
+  bookingIds: z.array(BookingIdSchema)
+});
+
+export const SessionChangeResponseSchema = z.object({
+  cancelledSessions: z.number(),
+  keptSessions: z.number(),
+  cancelledBookings: z.number()
 });
 
 export const SessionTopicsResponseSchema = z.object({
@@ -367,7 +388,8 @@ export const BookingResponseSchema = z.object({
   createdAt: z.string(),
   cancelledAt: z.string().nullable(),
   cancelledBy: CancelledBySchema.nullable(),
-  cancelReason: z.string().nullable()
+  cancelReason: z.string().nullable(),
+  canBookAgain: z.boolean()
 });
 
 export type AuthResponse = z.infer<typeof AuthResponseSchema>;
@@ -386,6 +408,9 @@ export type DroppedCourseResponse = z.infer<typeof DroppedCourseResponseSchema>;
 export type StudentProfileResponse = z.infer<typeof StudentProfileResponseSchema>;
 export type OwnStudentProfileResponse = z.infer<typeof OwnStudentProfileResponseSchema>;
 export type SlotResponse = z.infer<typeof SlotResponseSchema>;
+export type WeeklyHours = z.infer<typeof WeeklyHoursSchema>;
+export type SessionChangePreview = z.infer<typeof SessionChangePreviewSchema>;
+export type SessionChangeResponse = z.infer<typeof SessionChangeResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;
 export type AvailabilityRuleResponse = z.infer<typeof AvailabilityRuleResponseSchema>;
 export type BookingResponse = z.infer<typeof BookingResponseSchema>;
@@ -459,6 +484,23 @@ export interface SessionTopicsRequest {
   courseIds: CourseId[] | null;
   seenBookingIds: BookingId[];
   cancelReason: string | null;
+}
+
+export const SHORTEN_SCOPES = ['DAY', 'LATER'] as const satisfies readonly SessionScope[];
+
+export type ShortenScope = (typeof SHORTEN_SCOPES)[number];
+
+export interface ShortenRequest {
+  scope: ShortenScope;
+  startTime: string;
+  endTime: string;
+  seenBookingIds: BookingId[];
+  cancelReason: string | null;
+}
+
+export interface EndHoursRequest {
+  seenBookingIds: BookingId[];
+  cancelReason: string;
 }
 
 export interface BookingRequest {

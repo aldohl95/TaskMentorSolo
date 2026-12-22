@@ -128,7 +128,8 @@ const session = {
 };
 
 export const slot = SlotResponseSchema.parse({ ...session, capacity: 2, bookedCount: 1, status: 'OPEN', dropIn: false,
-  checkInCode: null, coursesOnly: false, courses: [] });
+  checkInCode: null, coursesOnly: false, courses: [],
+  weeklyHours: { from: '10:00', to: '12:00', sessionMinutes: 30 } });
 
 export const openSlot = OpenSlotResponseSchema.parse({
   ...session,
@@ -154,7 +155,8 @@ export const booking = BookingResponseSchema.parse({
   createdAt: '2026-01-01T10:00:00-08:00',
   cancelledAt: null,
   cancelledBy: null,
-  cancelReason: null
+  cancelReason: null,
+  canBookAgain: false
 });
 
 export const cancelledBooking = (cancelledBy: CancelledBy) =>

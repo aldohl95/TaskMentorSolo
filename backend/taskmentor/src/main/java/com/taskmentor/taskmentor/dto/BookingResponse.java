@@ -25,5 +25,6 @@ public record BookingResponse(
         OffsetDateTime createdAt,
         OffsetDateTime cancelledAt,
         CancelledBy cancelledBy,
-        String cancelReason) {
+        String cancelReason,
+        boolean canBookAgain) {
 }

@@ -5,6 +5,7 @@ import com.taskmentor.taskmentor.dto.AvailabilityRuleResponse;
 import com.taskmentor.taskmentor.dto.SessionCancelRequest;
 import com.taskmentor.taskmentor.dto.SlotResponse;
 import com.taskmentor.taskmentor.dto.TaskCourseResponse;
+import com.taskmentor.taskmentor.dto.WeeklyHours;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
@@ -184,6 +185,7 @@ public class AvailabilityService {
                 slot.isDropIn(),
                 slot.getCheckInCode(),
                 slot.isCoursesOnly(),
-                TaskCourseResponse.listedOn(slot));
+                TaskCourseResponse.listedOn(slot),
+                WeeklyHours.of(slot.getRule()));
     }
 }

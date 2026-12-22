@@ -17,6 +17,7 @@ import type {
   MentorSearchParams,
   ReportRange,
   SessionScope,
+  ShortenScope,
   SlotId
 } from './schemas.ts';
 
@@ -35,6 +36,7 @@ export const KEYS = {
   mentorSearch: ['mentorSearch'],
   bookings: ['bookings'],
   slots: ['slots'],
+  sessionChanges: ['sessionChanges'],
   adminMentors: ['adminMentors'],
   subjects: ['subjects'],
   tutored: ['tutored'],
@@ -113,6 +115,18 @@ export const uncoveredBookingsQuery = (slotId: SlotId, scope: SessionScope, cour
   queryOptions({
     queryKey: [...KEYS.slots, 'uncovered', slotId, scope, courseIds],
     queryFn: () => availabilityService.findUncovered(slotId, scope, courseIds)
+  });
+
+export const shortenPreviewQuery = (slotId: SlotId, scope: ShortenScope, startTime: string, endTime: string) =>
+  queryOptions({
+    queryKey: [...KEYS.sessionChanges, 'shorten', slotId, scope, startTime, endTime],
+    queryFn: () => availabilityService.previewShorten(slotId, scope, startTime, endTime)
+  });
+
+export const endHoursPreviewQuery = (slotId: SlotId) =>
+  queryOptions({
+    queryKey: [...KEYS.sessionChanges, 'end-hours', slotId],
+    queryFn: () => availabilityService.previewEndHours(slotId)
   });
 
 export const openTimesQuery = (mentorId: MentorId) =>

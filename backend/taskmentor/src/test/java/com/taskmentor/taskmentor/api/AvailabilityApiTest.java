@@ -63,7 +63,10 @@ class AvailabilityApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$[0].bookedCount").value(0))
                 .andExpect(jsonPath("$[0].status").value("OPEN"))
                 .andExpect(jsonPath("$[0].building").value("Baker Hall"))
-                .andExpect(jsonPath("$[0].room").value("204"));
+                .andExpect(jsonPath("$[0].room").value("204"))
+                .andExpect(jsonPath("$[0].weeklyHours.from").value("14:00"))
+                .andExpect(jsonPath("$[0].weeklyHours.to").value("16:00"))
+                .andExpect(jsonPath("$[0].weeklyHours.sessionMinutes").value(30));
     }
 
     @Test

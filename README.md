@@ -49,6 +49,10 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   (each confirmed row) and tutor-minutes (each session once). Both download as a CSV that spreadsheets can't run as formulas.
 - **Courses per group session:** a mentor can limit a group session to chosen courses, and change that week by week. If that
   leaves out someone who already booked, the mentor chooses whether to keep or cancel those bookings.
+- **Shortening hours:** from any upcoming session, a mentor picks a new start and end for that day or for that day and every
+  later one, or ends those weekly hours from that session on. They see which sessions and bookings it cancels before
+  saving, and give students a reason. Sessions starting within the hour are kept. A student whose booking a mentor
+  cancelled gets a button to book another time with them.
 - **Booking:** students choose a topic, pick an open slot that allows it, and are confirmed immediately. Simultaneous requests cannot overfill a slot,
   and a student cannot hold overlapping bookings or more than 8 upcoming ones.
 - **Cancelling:** students can cancel until 2 hours before an in-person session or 1 hour before an online one, and are
@@ -87,7 +91,8 @@ Done:
 - [x] Continuous integration: lint, tests, and build on every pull request
 
 Next:
-- [ ] Moving, shortening, and cancelling published slots, and drop-in hours
+- [x] Shortening and cancelling published slots, and drop-in hours
+- [ ] Moving published slots
 - [x] Tutored hours: the tutor logs them, each student confirms, and an admin settles disputes
 - [x] Tutored-hours reports that tutors and admins can export
 - [ ] Email and calendar-invite notifications and reminders
@@ -258,6 +263,20 @@ Mentors choose what their group sessions cover:
 | `POST /api/availability` | The weekly hours, and `"courseIds": [1, 2]` to limit them | Publishes a session for each week. Leaving `courseIds` out means any topic; an empty list is a 400, and so is any list for one-on-one hours |
 | `GET /api/availability/slots/{slotId}/topics/uncovered?scope=DAY&courseIds=1,2` | | The upcoming bookings a change wouldn't cover, and how many start too soon to cancel |
 | `PUT /api/availability/slots/{slotId}/topics` | `{"scope": "DAY", "courseIds": [1, 2], "seenBookingIds": [9], "cancelReason": "..."}` | Changes what students can book. `scope` is `SESSION`, `DAY` or `LATER`. Leaving `courseIds` out means any topic, and leaving `cancelReason` out keeps the bookings. 409 if the uncovered bookings aren't exactly `seenBookingIds` |
+
+Mentors shorten their hours, or end them from a session on. Each session in `GET /api/availability/slots` carries its
+weekly hours as `weeklyHours: {"from": "10:00", "to": "12:00", "sessionMinutes": 30}`:
+
+| Request | Body | What it does |
+|---|---|---|
+| `GET /api/availability/slots/{slotId}/shorten?scope=LATER&startTime=10:00&endTime=11:00` | | The sessions it would cancel, the ones kept because they start within the hour, and the bookings it would cancel |
+| `POST /api/availability/slots/{slotId}/shorten` | `{"scope": "LATER", "startTime": "10:00", "endTime": "11:00", "seenBookingIds": [9], "cancelReason": "..."}` | Cancels the sessions of the same weekly hours outside the new times, on that day (`DAY`) or that day and later (`LATER`). The times must be session edges inside the hours, remove something, and leave a session on each day (400). A reason is needed when bookings are cancelled |
+| `GET`, `POST /api/availability/slots/{slotId}/end-hours` | `{"seenBookingIds": [9], "cancelReason": "..."}` | Previews or cancels this session and every later one of the same weekly hours. A reason is always needed |
+
+Both keep sessions starting within the mentor notice (1 hour), and are a 409 if every session they would cancel starts
+within it (the preview too), if the bookings to cancel aren't exactly `seenBookingIds`, or if the mentor isn't approved.
+A booking carries `canBookAgain`: true when its mentor cancelled it, the session hasn't started and the mentor is still
+approved.
 
 A session whose `coursesOnly` is true and whose `courses` is empty is paused. Students can't see or book it.
 
