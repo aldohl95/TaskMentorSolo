@@ -97,7 +97,8 @@ class CheckInApiTest extends IntegrationTest {
         DropIn dropIn = dropInStartingIn(maya, math151, Duration.ofMinutes(10));
         Session ana = studentWithProfile();
 
-        for (String code : List.of("ZZZZZZZZ", dropIn.code().substring(0, 7) + "X", "")) {
+        String oneCharacterOff = dropIn.code().substring(0, 7) + (dropIn.code().endsWith("X") ? "Y" : "X");
+        for (String code : List.of("ZZZZZZZZ", oneCharacterOff, "")) {
             checkIn(ana, code).andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.detail").value("No drop-in session has that code"));
         }
