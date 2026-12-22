@@ -3,6 +3,7 @@ import type { ApprovalStatus } from '../api/schemas.ts';
 import type { ContactList } from '../utils/contactList';
 import type { Notice } from '../utils/notice';
 import AdminMentorList from './AdminMentorList';
+import AdminReportsTab from './AdminReportsTab';
 import AdminStudentsTab from './AdminStudentsTab';
 import CourseRequestsTab from './CourseRequestsTab';
 import DashboardTabs from './DashboardTabs';
@@ -10,7 +11,7 @@ import SettleHoursTab from './SettleHoursTab';
 import StudentsToContact from './StudentsToContact';
 import SubjectsTab from './SubjectsTab';
 
-type TabId = ApprovalStatus | 'COURSES' | 'SUBJECTS' | 'HOURS' | 'STUDENTS';
+type TabId = ApprovalStatus | 'COURSES' | 'SUBJECTS' | 'HOURS' | 'REPORTS' | 'STUDENTS';
 
 function AdminDashboard() {
   const [activeTab, setActiveTab] = useState<TabId>('WAITING');
@@ -53,6 +54,7 @@ function AdminDashboard() {
           mentorsTab('REMOVED', 'Removed'),
           { id: 'SUBJECTS', label: 'Subjects', content: <SubjectsTab onNotice={setNotice} /> },
           { id: 'HOURS', label: 'Hours', content: <SettleHoursTab onNotice={setNotice} /> },
+          { id: 'REPORTS', label: 'Reports', content: <AdminReportsTab onNotice={setNotice} /> },
           { id: 'STUDENTS', label: 'Students', content: <AdminStudentsTab onNotice={setNotice} /> }
         ]}
       />

@@ -10,6 +10,8 @@ beforeEach(() => {
   server.on('GET /availability/hours', ok([]));
   server.on('GET /attendance/mine', ok([]));
   server.on('GET /admin/attendance', ok({ rows: [], sessions: [] }));
+  server.on('GET /reports/hours', ok({ rows: [], studentMinutes: 0, tutorMinutes: 0 }));
+  server.on('GET /admin/reports/hours', ok({ rows: [], studentMinutes: 0, tutorMinutes: 0 }));
 });
 
 afterEach(() => {

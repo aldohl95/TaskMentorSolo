@@ -8,12 +8,14 @@ import studentService from '../services/studentService';
 import subjectService from '../services/subjectService';
 import courseService from '../services/courseService';
 import hoursService from '../services/hoursService';
+import reportService from '../services/reportService';
 import type {
   ApprovalStatus,
   CourseId,
   MentorId,
   MentorProfileResponse,
   MentorSearchParams,
+  ReportRange,
   SessionScope,
   SlotId
 } from './schemas.ts';
@@ -40,7 +42,8 @@ export const KEYS = {
   adminCourses: ['adminCourses'],
   hours: ['hours'],
   attendance: ['attendance'],
-  toSettle: ['toSettle']
+  toSettle: ['toSettle'],
+  reports: ['reports']
 } as const;
 
 export const studentProfileQuery = queryOptions({
@@ -138,3 +141,15 @@ export const toSettleQuery = queryOptions({
   queryKey: KEYS.toSettle,
   queryFn: hoursService.listToSettle
 });
+
+export const myHoursReportQuery = (range: ReportRange | null) =>
+  queryOptions({
+    queryKey: [...KEYS.reports, 'mine', range],
+    queryFn: () => reportService.mine(range)
+  });
+
+export const allHoursReportQuery = (range: ReportRange | null, mentorId: MentorId | null) =>
+  queryOptions({
+    queryKey: [...KEYS.reports, 'all', range, mentorId],
+    queryFn: () => reportService.all(range, mentorId)
+  });

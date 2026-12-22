@@ -1,11 +1,13 @@
 import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { loggableHoursQuery } from '../api/queries.ts';
-import type { HourLogResponse, LoggableSessionResponse } from '../api/schemas.ts';
+import { loggableHoursQuery, myHoursReportQuery } from '../api/queries.ts';
+import type { HourLogResponse, LoggableSessionResponse, ReportRange } from '../api/schemas.ts';
 import { campusDate } from '../utils/campusTime';
 import type { Notify } from '../utils/notice';
 import { sessionTime } from '../utils/sessionTime';
 import unreachable from '../utils/unreachable';
+import reportService from '../services/reportService';
+import HoursReport from './HoursReport';
 import Loaded from './Loaded';
 import LogHoursForm from './LogHoursForm';
 
@@ -122,6 +124,8 @@ function SessionToLog({ session, onNotice }: { session: LoggableSessionResponse;
 
 function HoursTab({ onNotice }: { onNotice: Notify }) {
   const sessions = useQuery(loggableHoursQuery);
+  const [range, setRange] = useState<ReportRange | null>(null);
+  const report = useQuery(myHoursReportQuery(range));
   return (
     <div className="bg-white shadow rounded-lg p-6">
       <h2 className="text-2xl font-bold mb-2">Hours</h2>
@@ -139,6 +143,16 @@ function HoursTab({ onNotice }: { onNotice: Notify }) {
           )
         }
       </Loaded>
+      <h2 className="text-2xl font-bold mt-10 mb-4">Report</h2>
+      <HoursReport
+        what="your report"
+        withTutor={false}
+        report={report}
+        range={range}
+        onRangeChange={setRange}
+        csv={reportService.mineCsv}
+        onNotice={onNotice}
+      />
     </div>
   );
 }
