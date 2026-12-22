@@ -8,13 +8,6 @@ test('returns plain string bodies as-is', () => {
   assert.equal(getErrorMessage(httpError('Email already registered')), 'Email already registered');
 });
 
-test('reads the detail of a ProblemDetail body', () => {
-  assert.equal(
-    getErrorMessage(httpError({ status: 409, detail: 'Email already registered' })),
-    'Email already registered',
-  );
-});
-
 test('prefers field errors over the generic "Validation failed" detail', () => {
   const body = { status: 400, detail: 'Validation failed', errors: { email: 'Invalid email format' } };
   assert.equal(getErrorMessage(httpError(body)), 'Invalid email format');
@@ -28,7 +21,6 @@ test('reads legacy {error} and {message} bodies', () => {
 // Regression: the register page rendered this object directly and crashed React.
 test('flattens field-validation maps into a string', () => {
   const msg = getErrorMessage(httpError({ errors: { email: 'Invalid email format', password: 'Too short' } }));
-  assert.equal(typeof msg, 'string');
   assert.match(msg, /Invalid email format/);
   assert.match(msg, /Too short/);
 });

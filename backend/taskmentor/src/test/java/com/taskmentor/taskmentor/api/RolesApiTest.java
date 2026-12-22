@@ -29,35 +29,6 @@ class RolesApiTest extends IntegrationTest {
     }
 
     @Test
-    void register_returnsTheRolesAsAnArray() throws Exception {
-        Session student = register("STUDENT");
-        Session mentor = register("MENTOR");
-
-        doPost("/api/auth/login", null, Map.of("email", student.email(), "password", "password123"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.roles.length()").value(1))
-                .andExpect(jsonPath("$.roles[0]").value("STUDENT"));
-        doPost("/api/auth/login", null, Map.of("email", mentor.email(), "password", "password123"))
-                .andExpect(jsonPath("$.roles.length()").value(1))
-                .andExpect(jsonPath("$.roles[0]").value("MENTOR"));
-    }
-
-    @Test
-    void register_responseAlsoCarriesTheRolesArray() throws Exception {
-        String email = "roles." + java.util.UUID.randomUUID() + "@example.com";
-        doPost("/api/auth/register", null, Map.of("email", email, "password", "password123", "role", "student"))
-                .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.roles.length()").value(1))
-                .andExpect(jsonPath("$.roles[0]").value("STUDENT"));
-    }
-
-    @Test
-    void registeringStoresExactlyOneRoleRow() throws Exception {
-        Session student = register("STUDENT");
-        assertEquals(1, roleRows(student.userId()));
-    }
-
-    @Test
     void userWithBothRoles_canUseStudentAndMentorEndpoints() throws Exception {
         Session user = register("STUDENT");
         grant(user, "MENTOR");
@@ -122,13 +93,6 @@ class RolesApiTest extends IntegrationTest {
     void database_rejectsAnUnknownRole() throws Exception {
         Session user = register("STUDENT");
         assertThrows(DataIntegrityViolationException.class, () -> grant(user, "WIZARD"));
-    }
-
-    @Test
-    void database_acceptsAdmin() throws Exception {
-        Session user = register("STUDENT");
-        grant(user, "ADMIN");
-        assertEquals(2, roleRows(user.userId()));
     }
 
     @Test

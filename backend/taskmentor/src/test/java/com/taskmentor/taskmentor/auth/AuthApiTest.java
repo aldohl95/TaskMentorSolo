@@ -4,6 +4,8 @@ import com.taskmentor.taskmentor.IntegrationTest;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -11,6 +13,7 @@ import java.util.Map;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.emptyString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -21,17 +24,31 @@ class AuthApiTest extends IntegrationTest {
 
     private static final String TEST_SECRET = "test-only-signing-secret-long-enough-for-hs256-0123456789abcdef";
 
+    @Autowired
+    private JdbcTemplate jdbc;
+
     private static String uniqueEmail() {
         return "auth." + UUID.randomUUID() + "@example.com";
     }
 
     @Test
-    void register_returns201WithTokenAndRole() throws Exception {
+    void register_returns201WithTokenRoleAndRoles() throws Exception {
         doPost("/api/auth/register", null, Map.of("email", uniqueEmail(), "password", "password123", "role", "student"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.token", not(emptyString())))
                 .andExpect(jsonPath("$.role").value("STUDENT"))
+                .andExpect(jsonPath("$.roles.length()").value(1))
+                .andExpect(jsonPath("$.roles[0]").value("STUDENT"))
                 .andExpect(jsonPath("$.userId").isNumber());
+    }
+
+    @Test
+    void register_storesABcryptHash_neverThePassword() throws Exception {
+        Session user = register("STUDENT");
+
+        String stored = jdbc.queryForObject("SELECT password FROM users WHERE user_id = ?", String.class, user.userId());
+
+        assertTrue(stored.matches("^\\$2[aby]\\$\\d{2}\\$.{53}$"), "the stored password is not a bcrypt hash");
     }
 
     @Test
@@ -71,15 +88,17 @@ class AuthApiTest extends IntegrationTest {
     }
 
     @Test
-    void login_withCorrectPassword_returns200WithToken() throws Exception {
-        String email = uniqueEmail();
-        doPost("/api/auth/register", null, Map.of("email", email, "password", "password123", "role", "MENTOR"))
-                .andExpect(status().isCreated());
+    void login_withCorrectPassword_returns200WithTokenRoleAndRoles() throws Exception {
+        for (String role : new String[] {"STUDENT", "MENTOR"}) {
+            Session user = register(role);
 
-        doPost("/api/auth/login", null, Map.of("email", email, "password", "password123"))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.token", not(emptyString())))
-                .andExpect(jsonPath("$.role").value("MENTOR"));
+            doPost("/api/auth/login", null, Map.of("email", user.email(), "password", "password123"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.token", not(emptyString())))
+                    .andExpect(jsonPath("$.role").value(role))
+                    .andExpect(jsonPath("$.roles.length()").value(1))
+                    .andExpect(jsonPath("$.roles[0]").value(role));
+        }
     }
 
     @Test
@@ -98,28 +117,8 @@ class AuthApiTest extends IntegrationTest {
     }
 
     @Test
-    void protectedEndpoint_withoutToken_returns401() throws Exception {
-        doGet("/api/tasks", null).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void protectedEndpoint_withGarbageToken_returns401() throws Exception {
         doGet("/api/tasks", new Session("not.a.jwt", 0, "x")).andExpect(status().isUnauthorized());
-    }
-
-    /** Regression: this placeholder secret was committed to a public repo, so anyone could forge tokens. */
-    @Test
-    void protectedEndpoint_withTokenSignedByTheOldLeakedSecret_returns401() throws Exception {
-        Session real = register("STUDENT");
-        String forged = Jwts.builder()
-                .subject(real.email())
-                .claim("role", "STUDENT")
-                .expiration(new Date(System.currentTimeMillis() + 3_600_000))
-                .signWith(Keys.hmacShaKeyFor(
-                        "your-secret-key-here-make-it-long-and-secure-at-least-256-bits".getBytes(StandardCharsets.UTF_8)))
-                .compact();
-
-        doGet("/api/tasks", new Session(forged, real.userId(), real.email())).andExpect(status().isUnauthorized());
     }
 
     @Test

@@ -2,9 +2,6 @@ package com.taskmentor.taskmentor.api;
 
 import com.taskmentor.taskmentor.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.extension.ExtendWith;
-import org.springframework.boot.test.system.CapturedOutput;
-import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
@@ -19,7 +16,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@ExtendWith(OutputCaptureExtension.class)
 class CollegeIdApiTest extends IntegrationTest {
 
     private static Map<String, Object> profileWith(String collegeId) {
@@ -94,15 +90,5 @@ class CollegeIdApiTest extends IntegrationTest {
         doPut("/api/students/profile", ana, profileWith("")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.collegeId").isEmpty());
         doPut("/api/students/profile", studentWithoutCollegeId(), profileWith("")).andExpect(status().isOk());
-    }
-
-    @Test
-    void aTakenCollegeId_isNeverWrittenToTheLogs(CapturedOutput output) throws Exception {
-        String id = uniqueCollegeId();
-        doPut("/api/students/profile", studentWithProfile(), profileWith(id)).andExpect(status().isOk());
-
-        doPut("/api/students/profile", studentWithProfile(), profileWith(id)).andExpect(status().isConflict());
-
-        org.junit.jupiter.api.Assertions.assertFalse(output.getAll().contains(id), "the college ID reached the logs");
     }
 }

@@ -93,7 +93,6 @@ test('an admin filters the report by tutor, removed ones included, sees the tuto
     refusalReason: 'Left the college' };
   server.on('GET /admin/mentors', ({ params }) =>
     ok((params as { status: string }).status === 'REMOVED' ? [alan] : [grace]));
-  server.on('GET /admin/attendance', ok({ rows: [], sessions: [] }));
   server.on('GET /admin/reports/hours', ok(report));
   server.on('GET /admin/reports/hours.csv', ok('csv'));
   const user = openApp(loginAs('ADMIN'));

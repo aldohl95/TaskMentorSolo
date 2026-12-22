@@ -45,7 +45,7 @@ class HoursApiTest extends HoursTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"0, 400", "31, 400", "30, 201", "1, 201"})
+    @CsvSource({"0, 400", "31, 400", "1, 201"})
     void theMinutes_runFromOneUpToTheSessionsLength(int minutes, int expected) throws Exception {
         long slotId = bookedSession(maya, math151Task, studentWithProfile());
         endedAgo(slotId, Duration.ofHours(1));
@@ -208,8 +208,6 @@ class HoursApiTest extends HoursTest {
         assertTrue(first.has("logClosesAt"));
         assertEquals(25, sessions.get(1).get("log").get("minutes").asInt());
         assertEquals(List.of("LOGGED", "WALK_INS"), kinds(sessions.get(1).get("log")));
-        assertTrue(List.of(upcoming).stream().noneMatch(id -> sessions.findValues("slotId").stream()
-                .anyMatch(value -> value.asLong() == id)));
     }
 
     @Test

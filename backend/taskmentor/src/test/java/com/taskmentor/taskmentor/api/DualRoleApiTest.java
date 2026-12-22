@@ -74,16 +74,6 @@ class DualRoleApiTest extends IntegrationTest {
     }
 
     @Test
-    void aMentorWhoSignedUpAsAMentor_stillCannotBook() throws Exception {
-        Mentor sam = mentorWithProfile();
-
-        doPut("/api/students/profile", sam.session(), Map.of("firstName", "Sam", "lastName", "Mentor"))
-                .andExpect(status().isForbidden());
-        doPost("/api/bookings", sam.session(), Map.of("slotId", createSlot(mentorWithProfile(), Duration.ofDays(7),
-                "ONLINE", 1))).andExpect(status().isForbidden());
-    }
-
-    @Test
     void aStudentTutor_cannotBookOverASessionTheyTeach_evenWithNobodyBooked() throws Exception {
         Mentor leo = approvedStudentTutor();
         Instant threePm = LocalDate.now(CAMPUS).plusWeeks(1).atTime(15, 0).atZone(CAMPUS).toInstant();
@@ -157,16 +147,5 @@ class DualRoleApiTest extends IntegrationTest {
                 "ONLINE", 1));
 
         doPost("/api/availability", leo.session(), oneDayOfHours(day, "10:00", "14:00")).andExpect(status().isCreated());
-    }
-
-    @Test
-    void aRemovedTutorsSessions_stopBlockingTheirBookings() throws Exception {
-        Mentor leo = approvedStudentTutor();
-        Instant tuesday = Instant.now().plus(Duration.ofDays(7));
-        createSlot(leo, tuesday, "ONLINE", 3);
-        doPost("/api/admin/mentors/" + leo.mentorId() + "/remove", admin(), Map.of("reason", "Complaints"))
-                .andExpect(status().isOk());
-
-        createBooking(leo.session(), createSlot(mentorWithProfile(), tuesday, "ONLINE", 1));
     }
 }

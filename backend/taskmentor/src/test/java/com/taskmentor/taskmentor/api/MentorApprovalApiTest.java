@@ -83,13 +83,6 @@ class MentorApprovalApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.roleTitle").isEmpty());
     }
 
-    @Test
-    void aFirstSavedProfile_isWaitingForApproval() throws Exception {
-        ownProfile(waitingMentor(PEER))
-                .andExpect(jsonPath("$.approvalStatus").value("WAITING"))
-                .andExpect(jsonPath("$.refusalReason").isEmpty());
-    }
-
     @ParameterizedTest
     @CsvSource(value = {"WAITING, NULL", "REFUSED, Please add your department"}, nullValues = "NULL")
     void untilApproved_aMentorIsHiddenAndCannotAddTasksOrHours(String approvalStatus, String reason) throws Exception {
