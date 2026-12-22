@@ -101,7 +101,8 @@ export const waitingMentor = AdminMentorResponseSchema.parse({
   approvalStatus: 'WAITING',
   refusalReason: null,
   submittedAt: '2026-12-19T18:00:00Z',
-  courses: []
+  courses: [],
+  alsoStudent: false
 });
 
 export const student = StudentProfileResponseSchema.parse({

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { mentorSearchQuery, tutoredSubjectsQuery } from '../api/queries.ts';
 import type { MentorProfileResponse } from '../api/schemas.ts';
 import { describeStanding } from '../utils/standing';
+import useAuth from '../auth/useAuth';
 import { courseName } from '../utils/courseName';
 import { INPUT_CLASS } from '../utils/inputClass';
 import BookSessionDialog from './BookSessionDialog';
@@ -21,6 +22,7 @@ function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
   const [subjectId, setSubjectId] = useState('');
   const [courseNumber, setCourseNumber] = useState('');
   const [selected, setSelected] = useState<MentorProfileResponse | null>(null);
+  const { user } = useAuth();
   const subjects = useQuery(tutoredSubjectsQuery);
   const subject = subjects.data?.find((option) => String(option.subjectId) === subjectId);
   const number = subject?.courseNumbers.find((option) => option === courseNumber);
@@ -102,8 +104,9 @@ function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
       </div>
 
       <Loaded query={mentors} what="mentors">
-        {(found) =>
-          found.length === 0 ? (
+        {(results) => {
+          const found = results.filter((mentor) => mentor.userId !== user?.userId);
+          return found.length === 0 ? (
             <p className="text-gray-600">No mentors found.</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -140,8 +143,8 @@ function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
                 </div>
               ))}
             </div>
-          )
-        }
+          );
+        }}
       </Loaded>
 
       {selected && (

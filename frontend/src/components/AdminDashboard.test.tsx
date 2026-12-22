@@ -212,3 +212,10 @@ test('an admin restores a removed mentor', async () => {
   expect(await screen.findByText('No removed mentors.')).toBeTruthy();
   expect(screen.getByText(/Grace Hopper is a mentor again/)).toBeTruthy();
 });
+
+test('a mentor who is also a student says so on their card', async () => {
+  lists({ WAITING: ok([{ ...waitingMentor, alsoStudent: true }]) });
+  openAppAsAdmin();
+
+  expect(await screen.findByText('Also a student')).toBeTruthy();
+});
