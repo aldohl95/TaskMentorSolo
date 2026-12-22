@@ -1,0 +1,19 @@
+package com.taskmentor.taskmentor.util;
+
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+public final class CampusTime {
+
+    private static final DateTimeFormatter DAY_AND_TIME = DateTimeFormatter.ofPattern("EEEE, MMM d, h:mm a", Locale.US);
+    private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("h:mm a", Locale.US);
+
+    private CampusTime() {
+    }
+
+    public static String describe(Instant startsAt, Instant endsAt, ZoneId campusZone) {
+        return DAY_AND_TIME.format(startsAt.atZone(campusZone)) + " to " + TIME.format(endsAt.atZone(campusZone));
+    }
+}

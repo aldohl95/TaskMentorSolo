@@ -6,6 +6,7 @@ import com.taskmentor.taskmentor.dto.CourseResponse;
 import com.taskmentor.taskmentor.dto.MentorProfileResponse;
 import com.taskmentor.taskmentor.dto.RemovedMentorResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
+import com.taskmentor.taskmentor.enums.Role;
 import com.taskmentor.taskmentor.enums.Standing;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.Booking;
@@ -107,6 +108,6 @@ public class MentorApproval {
     private static AdminMentorResponse toResponse(MentorProfile mentor, List<MentorCourse> courses) {
         return new AdminMentorResponse(MentorProfileResponse.from(mentor, null), mentor.getUser().getEmail(),
                 mentor.getApprovalStatus(), mentor.getRefusalReason(), mentor.getSubmittedAt(),
-                courses.stream().map(CourseResponse::from).toList());
+                courses.stream().map(CourseResponse::from).toList(), mentor.getUser().hasRole(Role.STUDENT));
     }
 }

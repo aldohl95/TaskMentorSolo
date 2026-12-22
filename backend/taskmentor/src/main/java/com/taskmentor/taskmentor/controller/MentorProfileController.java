@@ -27,7 +27,7 @@ public class MentorProfileController {
 
     /** Idempotent save of the caller's own profile: 201 the first time, 200 afterwards. */
     @PutMapping("/profile")
-    @PreAuthorize("hasRole('MENTOR')")
+    @PreAuthorize("hasAnyRole('MENTOR', 'STUDENT')")
     public ResponseEntity<OwnMentorProfileResponse> saveMyProfile(@Valid @RequestBody MentorProfileRequest request,
                                                                   @AuthenticationPrincipal AuthUser me) {
         SaveResult<OwnMentorProfileResponse> result = mentorProfileService.createOrUpdateProfile(me.userId(), request);
@@ -35,7 +35,7 @@ public class MentorProfileController {
     }
 
     @GetMapping("/profile")
-    @PreAuthorize("hasRole('MENTOR')")
+    @PreAuthorize("hasAnyRole('MENTOR', 'STUDENT')")
     public OwnMentorProfileResponse getMyProfile(@AuthenticationPrincipal AuthUser me) {
         return mentorProfileService.getProfileByUserId(me.userId());
     }

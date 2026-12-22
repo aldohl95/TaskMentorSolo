@@ -22,11 +22,14 @@ import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
 import com.taskmentor.taskmentor.repository.StudentProfileRepository;
 import com.taskmentor.taskmentor.repository.TaskRepository;
+import com.taskmentor.taskmentor.util.CampusTime;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.Collection;
 import java.util.List;
 import java.util.Set;
@@ -41,6 +44,7 @@ public class SlotBookings {
     private final TaskRepository taskRepository;
     private final SlotBookingQueries queries;
     private final BookingPolicy policy;
+    private final ZoneId campusZone;
 
     SlotBookings(BookingRepository bookingRepository,
                  SlotRepository slotRepository,
@@ -48,7 +52,8 @@ public class SlotBookings {
                  MentorProfileRepository mentorProfileRepository,
                  TaskRepository taskRepository,
                  SlotBookingQueries queries,
-                 BookingPolicy policy) {
+                 BookingPolicy policy,
+                 @Value("${campus.timezone}") ZoneId campusZone) {
         this.bookingRepository = bookingRepository;
         this.slotRepository = slotRepository;
         this.studentProfileRepository = studentProfileRepository;
@@ -56,6 +61,7 @@ public class SlotBookings {
         this.taskRepository = taskRepository;
         this.queries = queries;
         this.policy = policy;
+        this.campusZone = campusZone;
     }
 
     @Transactional
@@ -75,6 +81,10 @@ public class SlotBookings {
         if (slot.getMentor().getUser().getUserId().equals(studentUserId)) {
             throw new BadRequestException("You cannot book your own session");
         }
+        slotRepository.findTaughtOverlap(studentUserId, slot.getStartsAt(), slot.getEndsAt()).ifPresent(teaching -> {
+            throw new ConflictException("You teach at that time (" + CampusTime.describe(teaching.getStartsAt(), teaching.getEndsAt(), campusZone)
+                    + "). Cancel that session first");
+        });
         if (bookingRepository.overlapsExisting(student.getStudentId(), slot.getStartsAt(), slot.getEndsAt())) {
             throw new ConflictException("You already have a booking at that time");
         }

@@ -18,6 +18,8 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
 
     Optional<StudentProfile> findByUser_UserId(Long userId);
 
+    boolean existsByUser_UserId(Long userId);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM StudentProfile s WHERE s.user.userId = :userId")
     Optional<StudentProfile> findByUserIdForUpdate(@Param("userId") Long userId);

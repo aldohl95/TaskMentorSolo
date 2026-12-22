@@ -13,8 +13,11 @@ import com.taskmentor.taskmentor.model.MentorCourse;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.Slot;
 import com.taskmentor.taskmentor.repository.AvailabilityRuleRepository;
+import com.taskmentor.taskmentor.repository.BookingRepository;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
+import com.taskmentor.taskmentor.repository.StudentProfileRepository;
+import com.taskmentor.taskmentor.util.CampusTime;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
@@ -37,6 +40,8 @@ public class AvailabilityService {
     private final MentorProfileRepository mentorProfileRepository;
     private final SlotBookings slotBookings;
     private final SessionTopics sessionTopics;
+    private final BookingRepository bookingRepository;
+    private final StudentProfileRepository studentProfileRepository;
     private final ZoneId campusZone;
 
     public AvailabilityService(AvailabilityRuleRepository ruleRepository,
@@ -44,12 +49,16 @@ public class AvailabilityService {
                                MentorProfileRepository mentorProfileRepository,
                                SlotBookings slotBookings,
                                SessionTopics sessionTopics,
+                               BookingRepository bookingRepository,
+                               StudentProfileRepository studentProfileRepository,
                                @Value("${campus.timezone}") ZoneId campusZone) {
         this.ruleRepository = ruleRepository;
         this.slotRepository = slotRepository;
         this.mentorProfileRepository = mentorProfileRepository;
         this.slotBookings = slotBookings;
         this.sessionTopics = sessionTopics;
+        this.bookingRepository = bookingRepository;
+        this.studentProfileRepository = studentProfileRepository;
         this.campusZone = campusZone;
     }
 
@@ -73,6 +82,9 @@ public class AvailabilityService {
             slots.forEach(slot -> slot.limitTo(courses));
         }
 
+        lockOwnStudentRow(userId);
+        requireNotBooked(userId, slots, now);
+
         ruleRepository.save(rule);
         return new AvailabilityRuleResponse(rule.getRuleId(), toResponses(saveWithoutOverlap(slots)));
     }
@@ -85,6 +97,20 @@ public class AvailabilityService {
     @Transactional
     public SlotResponse cancelSession(Long userId, Long slotId, SessionCancelRequest request) {
         return toResponse(slotBookings.cancelSessions(userId, List.of(slotId), request.reason(), Instant.now()).get(0));
+    }
+
+    private void lockOwnStudentRow(Long userId) {
+        studentProfileRepository.findByUserIdForUpdate(userId);
+    }
+
+    private void requireNotBooked(Long userId, List<Slot> slots, Instant now) {
+        for (Slot booked : bookingRepository.findBookedSlotsOf(userId, now)) {
+            if (slots.stream().anyMatch(slot -> slot.getStartsAt().isBefore(booked.getEndsAt())
+                    && slot.getEndsAt().isAfter(booked.getStartsAt()))) {
+                throw new ConflictException("You booked a session at that time ("
+                        + CampusTime.describe(booked.getStartsAt(), booked.getEndsAt(), campusZone) + "). Cancel it first, or choose other times");
+            }
+        }
     }
 
     private List<Slot> saveWithoutOverlap(List<Slot> slots) {

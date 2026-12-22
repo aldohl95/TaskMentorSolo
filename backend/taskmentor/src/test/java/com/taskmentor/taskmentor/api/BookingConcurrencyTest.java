@@ -256,6 +256,19 @@ class BookingConcurrencyTest extends IntegrationTest {
     }
 
     @Test
+    void aStudentTutorBookingAndPublishingTheSameHourAtOnce_getsOnlyOne() throws Exception {
+        LocalDate day = LocalDate.now(CAMPUS).plusWeeks(2);
+        Map<String, Object> hours = oneDayOfHours(day, "13:00", "15:00");
+        for (int round = 0; round < ROUNDS; round++) {
+            Session leo = approvedStudentTutor().session();
+            long elsewhere = createSlot(mentorWithProfile(), day.atTime(14, 0).atZone(CAMPUS).toInstant(), "ONLINE", 1);
+            Callable<Integer> publish = () -> doPost("/api/availability", leo, hours).andReturn().getResponse().getStatus();
+
+            assertEquals(List.of(201, 409), allAtOnce(List.of(publish, book(leo, elsewhere))));
+        }
+    }
+
+    @Test
     void askingForTheSameCourseTwiceAtOnce_makesOneRequest() throws Exception {
         long subjectId = createSubject(admin(), uniqueSubject());
         for (int round = 0; round < ROUNDS; round++) {

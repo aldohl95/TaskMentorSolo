@@ -20,6 +20,8 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
@@ -128,6 +130,24 @@ public abstract class IntegrationTest {
 
     protected static final Map<String, Object> PROFESSIONAL = Map.of("firstName", "Mia", "lastName", "Mentor",
             "standing", "PROFESSIONAL", "roleTitle", "Engineer", "company", "Acme");
+
+    protected static final ZoneId CAMPUS = ZoneId.of("America/Los_Angeles");
+
+    protected static final Map<String, Object> PEER = Map.of("firstName", "Leo", "lastName", "Peer",
+            "standing", "STUDENT", "major", "Mathematics", "gradYear", 2027);
+
+    protected Mentor approvedStudentTutor() throws Exception {
+        Session student = studentWithProfile();
+        Mentor tutor = new Mentor(student, body(doPut("/api/mentors/profile", student, PEER)).get("mentorId").asLong());
+        setApproval(tutor, "APPROVED", null);
+        return tutor;
+    }
+
+    protected static Map<String, Object> oneDayOfHours(LocalDate day, String from, String to) {
+        return Map.of("dayOfWeek", day.getDayOfWeek().name(), "startTime", from, "endTime", to,
+                "startDate", day.toString(), "endDate", day.toString(), "slotMinutes", 30, "capacity", 1,
+                "mode", "ONLINE", "meetingLink", "https://meet.example.com/leo");
+    }
 
     protected Mentor mentorWithProfile() throws Exception {
         Mentor mentor = waitingMentor(PROFESSIONAL);
