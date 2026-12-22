@@ -77,6 +77,9 @@ public class SlotBookings {
         }
 
         Task task = request.taskId() == null ? null : lockTask(request.taskId());
+        if (task != null && task.getCourse() != null && student.getCollegeId() == null) {
+            throw new ConflictException("Add your college ID to your profile before booking tutoring");
+        }
         Slot slot = takeSeat(request.slotId(), now);
         if (slot.getMentor().getUser().getUserId().equals(studentUserId)) {
             throw new BadRequestException("You cannot book your own session");
@@ -156,6 +159,9 @@ public class SlotBookings {
     public SessionTopicsResponse changeTopics(List<Long> slotIds, Collection<MentorCourse> courses,
                                               Set<Long> seenBookingIds, String cancelReason, Instant now) {
         List<Slot> slots = lockSlots(slotIds);
+        if (courses == null && slots.stream().anyMatch(Slot::isDropIn)) {
+            throw new BadRequestException("Drop-in sessions must list the courses they cover");
+        }
         List<BookedCourse> uncovered = uncovered(slotIds,
                 courses == null ? null : courses.stream().map(MentorCourse::getCourseId).toList());
         if (!seenBookingIds.equals(Set.copyOf(bookingIds(uncovered)))) {
@@ -249,6 +255,9 @@ public class SlotBookings {
         }
         if (slot.getStatus() == SlotStatus.CANCELLED) {
             throw new ConflictException("This session was cancelled");
+        }
+        if (slot.isDropIn()) {
+            throw new ConflictException("Drop-in sessions don't take bookings. Turn up and check in");
         }
         if (slot.getMentor().getApprovalStatus() != ApprovalStatus.APPROVED) {
             throw new ConflictException("This mentor is no longer available");

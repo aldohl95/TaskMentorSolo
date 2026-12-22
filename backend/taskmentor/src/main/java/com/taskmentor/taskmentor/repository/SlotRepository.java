@@ -28,7 +28,10 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     }
 
     @EntityGraph(attributePaths = {COURSES, COURSE_SUBJECTS})
-    List<Slot> findByMentor_User_UserIdAndEndsAtAfterOrderByStartsAt(Long userId, Instant now);
+    @Query("SELECT s FROM Slot s WHERE s.mentor.user.userId = :userId "
+            + "AND (s.endsAt > :now OR (s.dropIn = true AND s.endsAt > :checkInClosing)) ORDER BY s.startsAt")
+    List<Slot> findForMentor(@Param("userId") Long userId, @Param("now") Instant now,
+                             @Param("checkInClosing") Instant checkInClosing);
 
     @EntityGraph(attributePaths = {COURSES, COURSE_SUBJECTS})
     @Query("SELECT s FROM Slot s WHERE s.mentor.mentorId = :mentorId AND s.mentor.user.userId <> :userId "
@@ -52,6 +55,9 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
             + "AND s.startsAt < :endsAt AND s.endsAt > :startsAt ORDER BY s.startsAt LIMIT 1")
     Optional<Slot> findTaughtOverlap(@Param("userId") Long userId, @Param("startsAt") Instant startsAt,
                                      @Param("endsAt") Instant endsAt);
+
+    @Query("SELECT s.slotId FROM Slot s WHERE s.checkInCode = :code")
+    Optional<Long> findIdByCheckInCode(@Param("code") String code);
 
     @Query("SELECT s.capacity FROM Slot s WHERE s.slotId = :slotId")
     int findCapacity(@Param("slotId") Long slotId);

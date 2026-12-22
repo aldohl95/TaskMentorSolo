@@ -17,6 +17,8 @@ public record SlotResponse(
         String building,
         String room,
         String meetingLink,
+        boolean dropIn,
+        String checkInCode,
         boolean coursesOnly,
         List<TaskCourseResponse> courses) {
 }

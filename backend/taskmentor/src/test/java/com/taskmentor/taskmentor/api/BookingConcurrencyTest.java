@@ -3,6 +3,9 @@ package com.taskmentor.taskmentor.api;
 import com.taskmentor.taskmentor.IntegrationTest;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
@@ -23,6 +26,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+@ExtendWith(OutputCaptureExtension.class)
 class BookingConcurrencyTest extends IntegrationTest {
 
     private static final int ROUNDS = 10;
@@ -37,21 +41,21 @@ class BookingConcurrencyTest extends IntegrationTest {
         POOL.shutdown();
     }
 
-    private List<Integer> allAtOnce(List<Callable<Integer>> requests) throws Exception {
+    private <T extends Comparable<T>> List<T> allAtOnce(List<Callable<T>> requests) throws Exception {
         CyclicBarrier start = new CyclicBarrier(requests.size());
-        List<Future<Integer>> running = new ArrayList<>();
-        for (Callable<Integer> request : requests) {
+        List<Future<T>> running = new ArrayList<>();
+        for (Callable<T> request : requests) {
             running.add(POOL.submit(() -> {
                 start.await();
                 return request.call();
             }));
         }
-        List<Integer> statuses = new ArrayList<>();
-        for (Future<Integer> result : running) {
-            statuses.add(result.get());
+        List<T> results = new ArrayList<>();
+        for (Future<T> result : running) {
+            results.add(result.get());
         }
-        Collections.sort(statuses);
-        return statuses;
+        Collections.sort(results);
+        return results;
     }
 
     private Callable<Integer> book(Session student, long slotId) {
@@ -265,6 +269,60 @@ class BookingConcurrencyTest extends IntegrationTest {
             Callable<Integer> publish = () -> doPost("/api/availability", leo, hours).andReturn().getResponse().getStatus();
 
             assertEquals(List.of(201, 409), allAtOnce(List.of(publish, book(leo, elsewhere))));
+        }
+    }
+
+    @Test
+    void twoStudentsClaimingTheSameCollegeIdAtOnce_leaveOneOwner_andKeepItOutOfTheLogs(CapturedOutput output)
+            throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            String id = uniqueCollegeId();
+            List<Callable<String>> claims = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                Session student = studentWithoutCollegeId();
+                claims.add(() -> {
+                    var response = doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student",
+                            "collegeId", id)).andReturn().getResponse();
+                    return response.getStatus() + (response.getStatus() == 409 ? " " + objectMapper
+                            .readTree(response.getContentAsString()).get("detail").asText() : "");
+                });
+            }
+            List<String> results = allAtOnce(claims);
+
+            assertEquals(List.of("200", "409 Another student already has that college ID"), results);
+            org.junit.jupiter.api.Assertions.assertFalse(output.getAll().contains(id), "the college ID reached the logs");
+        }
+    }
+
+    @Test
+    void twoRegistrationsWithTheSameEmailAtOnce_keepTheEmailOutOfTheLogs(CapturedOutput output) throws Exception {
+        for (int round = 0; round < ROUNDS; round++) {
+            String email = "race." + java.util.UUID.randomUUID() + "@example.com";
+            Callable<Integer> register = () -> doPost("/api/auth/register", null,
+                    Map.of("email", email, "password", "password123", "role", "STUDENT")).andReturn().getResponse().getStatus();
+
+            assertEquals(List.of(201, 409), allAtOnce(List.of(register, register)));
+            org.junit.jupiter.api.Assertions.assertFalse(output.getAll().contains(email), "the email reached the logs");
+        }
+    }
+
+    @Test
+    void oneStudentCheckingInTwiceAtOnce_getsOneAttendance() throws Exception {
+        Session admin = admin();
+        long subjectId = createSubject(admin, uniqueSubject());
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            long courseId = approvedCourse(admin, mentor, subjectId, "151");
+            var slot = publishDropIns(mentor, courseId, LocalDate.now(CAMPUS).plusWeeks(3), "09:00", "09:30").get(0);
+            jdbc.update("UPDATE slots SET starts_at = now(), ends_at = now() + interval '30 minutes' WHERE slot_id = ?",
+                    slot.get("slotId").asLong());
+            Session student = studentWithProfile();
+            Callable<String> checkIn = () -> doPost("/api/check-ins", student, Map.of("code", slot.get("checkInCode").asText()))
+                    .andReturn().getResponse().getStatus() + "";
+
+            assertEquals(List.of("200", "200"), allAtOnce(List.of(checkIn, checkIn)));
+            assertEquals(1, jdbc.queryForObject("SELECT count(*) FROM attendance WHERE slot_id = ?", Integer.class,
+                    slot.get("slotId").asLong()));
         }
     }
 

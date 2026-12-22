@@ -8,6 +8,7 @@ import com.taskmentor.taskmentor.dto.TaskCourseResponse;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.exception.ConflictException;
+import com.taskmentor.taskmentor.exception.FieldException;
 import com.taskmentor.taskmentor.model.AvailabilityRule;
 import com.taskmentor.taskmentor.model.MentorCourse;
 import com.taskmentor.taskmentor.model.MentorProfile;
@@ -68,6 +69,7 @@ public class AvailabilityService {
                 .orElseThrow(() -> new ConflictException("Complete your mentor profile before publishing availability"));
         mentor.requireApproved();
         requireValidSchedule(request);
+        requireSeatsOrDropIn(request);
         requireLocation(request);
 
         Instant now = Instant.now();
@@ -78,7 +80,7 @@ public class AvailabilityService {
         }
 
         if (request.courseIds() != null) {
-            Set<MentorCourse> courses = sessionTopics.requireListable(mentor, request.courseIds(), request.capacity());
+            Set<MentorCourse> courses = sessionTopics.requireListable(mentor, request.courseIds(), rule.getCapacity());
             slots.forEach(slot -> slot.limitTo(courses));
         }
 
@@ -91,7 +93,8 @@ public class AvailabilityService {
 
     @Transactional(readOnly = true)
     public List<SlotResponse> getUpcomingSlots(Long userId) {
-        return toResponses(slotRepository.findByMentor_User_UserIdAndEndsAtAfterOrderByStartsAt(userId, Instant.now()));
+        Instant now = Instant.now();
+        return toResponses(slotRepository.findForMentor(userId, now, now.minus(Slot.CHECK_IN_WINDOW)));
     }
 
     @Transactional
@@ -140,6 +143,15 @@ public class AvailabilityService {
         }
     }
 
+    private static void requireSeatsOrDropIn(AvailabilityRuleRequest request) {
+        if (request.dropIn() && request.courseIds() == null) {
+            throw new BadRequestException("Drop-in sessions must list the courses they cover");
+        }
+        if (!request.dropIn() && request.capacity() == null) {
+            throw new FieldException("capacity", "Capacity is required");
+        }
+    }
+
     private static void requireLocation(AvailabilityRuleRequest request) {
         if (request.mode() == MeetingMode.IN_PERSON && (isBlank(request.building()) || isBlank(request.room()))) {
             throw new BadRequestException("In-person slots need a building and a room");
@@ -169,6 +181,8 @@ public class AvailabilityService {
                 slot.getBuilding(),
                 slot.getRoom(),
                 slot.getMeetingLink(),
+                slot.isDropIn(),
+                slot.getCheckInCode(),
                 slot.isCoursesOnly(),
                 TaskCourseResponse.listedOn(slot));
     }

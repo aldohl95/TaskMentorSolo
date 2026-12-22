@@ -3,8 +3,10 @@ package com.taskmentor.taskmentor.model;
 import com.taskmentor.taskmentor.enums.CourseStatus;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.enums.SlotStatus;
+import com.taskmentor.taskmentor.util.CheckInCode;
 import jakarta.persistence.*;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Collection;
 import java.util.HashSet;
@@ -14,6 +16,8 @@ import java.util.Set;
 @Entity
 @Table(name = "slots")
 public class Slot {
+
+    public static final Duration CHECK_IN_WINDOW = Duration.ofMinutes(15);
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -55,6 +59,12 @@ public class Slot {
     @Column(name = "meeting_link")
     private String meetingLink;
 
+    @Column(name = "drop_in", nullable = false)
+    private boolean dropIn;
+
+    @Column(name = "check_in_code")
+    private String checkInCode;
+
     @Column(name = "courses_only", nullable = false)
     private boolean coursesOnly;
 
@@ -72,6 +82,8 @@ public class Slot {
         this.startsAt = startsAt;
         this.endsAt = endsAt;
         this.capacity = rule.getCapacity();
+        this.dropIn = rule.isDropIn();
+        this.checkInCode = rule.isDropIn() ? CheckInCode.generate() : null;
         this.status = SlotStatus.OPEN;
         this.mode = rule.getMode();
         this.building = rule.getBuilding();
@@ -87,6 +99,14 @@ public class Slot {
     public void openToAnyTopic() {
         coursesOnly = false;
         listedCourses = new HashSet<>();
+    }
+
+    public String getCheckInCode() {
+        return checkInCode;
+    }
+
+    public boolean isDropIn() {
+        return dropIn;
     }
 
     public boolean isCoursesOnly() {

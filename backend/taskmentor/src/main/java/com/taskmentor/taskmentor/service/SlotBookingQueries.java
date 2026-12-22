@@ -27,7 +27,7 @@ class SlotBookingQueries {
     boolean takeSeat(Long slotId, Instant now) {
         return entityManager.createQuery("UPDATE Slot s SET s.bookedCount = s.bookedCount + 1 "
                         + "WHERE s.slotId = :slotId AND s.startsAt > :now "
-                        + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN "
+                        + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN AND s.dropIn = false "
                         + "AND s.bookedCount < s.capacity "
                         + "AND EXISTS (SELECT m FROM MentorProfile m WHERE m.mentorId = s.mentor.mentorId AND "
                         + MentorProfileRepository.APPROVED + ")")
