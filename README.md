@@ -25,6 +25,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   logins from before it, emails a note that the password was changed, and counts as verifying the email.
 - **Login limit:** five wrong passwords for one email within 15 minutes of the first, and logging in to it is refused for
   15 minutes. Resetting the password ends the wait.
+- **Error reports:** if a dashboard tab breaks, only that tab shows a message, with "Try again"; any other page offers a
+  reload. Built versions report crashes, uncaught errors, server errors (5xx) and unexpected replies to the API, which emails
+  the owner once per problem. Reports never hold names, emails, IDs, typed text or error messages.
 - **Role-based access:** students and mentors can only do what their role allows, and people can only see
   their own bookings and private profiles (covered by automated tests).
 - **Profiles:** students and mentors each manage their own profile.
@@ -117,6 +120,7 @@ Next:
 - [x] Password reset by emailed link
 - [x] Email verification by emailed link
 - [x] Limit on login attempts
+- [x] Frontend error reports, emailed to the owner
 - [ ] Sign-up limited to college emails, and a limit by network address
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 
@@ -174,7 +178,8 @@ Edit `.env` and set:
 | `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | no | Turn on SMTP login and STARTTLS (default `false`); production SMTP such as SES needs both |
 | `MAIL_FROM` | no | No-reply address emails are sent from (default `no-reply@taskmentor.local`) |
 | `APP_URL` | no | Address of the site, used for links in emails (default `http://localhost:5173`) |
-| `EMAIL_JOB_ENABLED` | no | Every 30 seconds, send queued emails and delete old emailed links and login counts (default `true`) |
+| `EMAIL_JOB_ENABLED` | no | Every 30 seconds, send queued emails and delete old emailed links, login counts and error reports (default `true`) |
+| `ERROR_REPORTS_EMAIL` | no | Who is emailed about each new frontend error. Empty by default: errors are saved, but nobody is emailed |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
@@ -220,6 +225,14 @@ The backend tests call the real HTTP API against a throwaway PostgreSQL 16 conta
 On macOS with Docker Desktop, if the tests report "Could not find a valid Docker environment", point
 Testcontainers at Docker Desktop's socket: `export DOCKER_HOST=unix://$HOME/.docker/run/docker.sock`.
 
+### 6. Reading an error report
+A report names positions in the built code. To turn them into source lines, check out the version it names, run `npm ci`,
+then:
+```bash
+cd frontend && npm run trace -- index-AbCd1234.js:78:48668
+```
+It builds that version in a temporary folder, and stops if the built file's name differs from the report's.
+
 ## 🔌 API conventions
 
 Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
@@ -256,6 +269,11 @@ verified, every endpoint that needs a login is a 403 "Verify your email first", 
 | `POST /api/auth/email-verification` | | 202, and emails another link to `APP_URL/verify-email#token=...`. 409 once verified; 429 past 3 emails an hour, the sign-up email included |
 
 Only a SHA-256 hash of each link's secret is stored, and links are deleted 30 days after they expire.
+
+`POST /api/error-reports` takes frontend error reports and needs no login. It answers 202 with no body whether a report was
+saved, counted or dropped, and 400 if any value isn't in the expected form. Reports of the same problem in the same version
+share one row in `error_reports`, with a count. Each 24 hours at most 50 new problems are saved and 10 emailed. Problems are
+deleted 30 days after they were last seen.
 
 | Status | Meaning |
 |---|---|

@@ -3,7 +3,13 @@ import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import './index.css'
 import App from './App'
+import { api } from './api/client.ts'
 import { createQueryClient } from './api/queryClient.ts'
+import { startErrorReports } from './errorReports/errorReports.ts'
+
+if (import.meta.env.PROD) {
+  startErrorReports(api.postWithoutReply)
+}
 
 const root = document.getElementById('root')
 if (!root) {

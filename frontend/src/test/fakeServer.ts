@@ -9,6 +9,7 @@ interface SentRequest {
   route: string;
   params: unknown;
   body: unknown;
+  signedIn: boolean;
 }
 
 type Handler = Reply | ((request: SentRequest) => Reply | Promise<Reply>);
@@ -24,7 +25,8 @@ const adapter: AxiosAdapter = async (config) => {
   const request: SentRequest = {
     route: `${config.method?.toUpperCase()} ${config.url}`,
     params: config.params,
-    body: typeof config.data === 'string' ? JSON.parse(config.data) : undefined
+    body: typeof config.data === 'string' ? JSON.parse(config.data) : undefined,
+    signedIn: config.headers.has('Authorization')
   };
   sent.push(request);
   const handler = handlers.get(request.route);
