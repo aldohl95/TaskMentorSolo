@@ -25,8 +25,8 @@ test('signing up opens the waiting page, which names the address and loads nothi
   const user = openAppAt('/register');
   await user.type(await screen.findByLabelText('Email address'), 'maya@college.edu');
   await user.type(screen.getByLabelText('Password'), 'password123');
-  await user.type(screen.getByLabelText('Confirm Password'), 'password123');
-  await user.click(screen.getByRole('button', { name: 'Register' }));
+  await user.type(screen.getByLabelText('Confirm password'), 'password123');
+  await user.click(screen.getByRole('button', { name: 'Create account' }));
 
   await waitingPage();
   screen.getByText('maya@college.edu');
@@ -126,7 +126,7 @@ test('the waiting page has a way to log out', async () => {
 
   await user.click(await screen.findByRole('button', { name: 'Log out' }));
 
-  await screen.findByRole('heading', { name: 'Sign in to TaskMentor' });
+  await screen.findByRole('heading', { name: 'Welcome back' });
   expect(readLogin()).toBeNull();
 });
 
@@ -206,7 +206,7 @@ test('a link for a different account says so, is forgotten, and offers to log ou
   expect(pendingVerification()).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Log out' }));
 
-  await screen.findByRole('heading', { name: 'Sign in to TaskMentor' });
+  await screen.findByRole('heading', { name: 'Welcome back' });
   expect(screen.queryByText('Log in to finish verifying your email.')).toBeNull();
   expect(readLogin()).toBeNull();
 });
