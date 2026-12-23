@@ -204,17 +204,117 @@ class BookingEmailsApiTest extends IntegrationTest {
         assertEquals(List.of(), emailsTo(kim));
     }
 
+    private long book(Session student, long slotId, Map<String, Object> details) throws Exception {
+        Map<String, Object> request = new HashMap<>(details);
+        request.put("slotId", slotId);
+        return body(doPost("/api/bookings", student, request).andExpect(status().isCreated())).get("bookingId").asLong();
+    }
+
+    private List<String> subjectsTo(Session person) {
+        return emailsTo(person).stream().map(Email::subject).toList();
+    }
+
     @Test
-    void aStudentCancellingTheirOwnBooking_sendsNoEmail() throws Exception {
+    void booking_emailsTheStudentAConfirmation_andTheMentorWhoBookedAndWhy() throws Exception {
         Session maya = studentWithProfile();
-        long booking = createBooking(maya, createSlot(mentor, NEXT_WEEK, "ONLINE", 1));
+        String collegeId = body(doGet("/api/students/profile", maya)).get("collegeId").asText();
+        long slotId = createSlot(mentor, NEXT_WEEK, "ONLINE", 1);
 
-        doPost("/api/bookings/" + booking + "/cancel", maya, Map.of()).andExpect(status().isOk());
+        book(maya, slotId, Map.of("taskId", createTask(mentor.session()), "studentMsg", "It's two pages"));
 
-        assertEquals(List.of(), emailsTo(maya));
+        List<Email> toMaya = emailsTo(maya);
+        assertEquals(List.of("You booked a session with Mia Mentor"), toMaya.stream().map(Email::subject).toList());
+        String confirmation = toMaya.get(0).body();
+        for (String line : List.of("Topic: Resume Review", "Meeting link: https://meet.example.com/abc",
+                "Mia's email: " + mentor.session().email(), "You can cancel until ")) {
+            assertTrue(confirmation.contains(line), confirmation);
+        }
+        List<Email> toMia = emailsTo(mentor.session());
+        assertEquals(List.of("Sam Student booked a session with you"), toMia.stream().map(Email::subject).toList());
+        String booked = toMia.get(0).body();
+        for (String line : List.of("Topic: Resume Review", "Sam's email: " + maya.email(), "Sam's message: It's two pages")) {
+            assertTrue(booked.contains(line), booked);
+        }
+        assertFalse((confirmation + booked).contains(collegeId), "a college ID was emailed");
+    }
+
+    @Test
+    void theConfirmation_givesTheLastMomentToCancel_orSaysItHasPassed() throws Exception {
+        Instant startsAt = Instant.now().plus(NEXT_WEEK);
+        Session maya = studentWithProfile();
+        Session leo = studentWithProfile();
+
+        book(maya, createSlot(mentor, startsAt, "IN_PERSON", 1), Map.of());
+        book(leo, createSlot(mentor, Duration.ofMinutes(90), "IN_PERSON", 1), Map.of());
+
+        String inTime = emailsTo(maya).get(0).body();
+        assertTrue(inTime.contains("You can cancel until " + CampusTime.describe(startsAt.minus(Duration.ofHours(2)), CAMPUS)), inTime);
+        String tooLate = emailsTo(leo).get(0).body();
+        assertTrue(tooLate.contains("It's too late to cancel in TaskMentor"), tooLate);
+    }
+
+    @Test
+    void aConfirmationIsNotSentOnceTheSessionHasStarted_butTheMentorsEmailStillIs() throws Exception {
+        Instant startsAt = Instant.now().plus(Duration.ofHours(3));
+        Session maya = studentWithProfile();
+        book(maya, createSlot(mentor, startsAt, "ONLINE", 1), Map.of());
+
+        outbox.sendDue(startsAt);
+
+        assertEquals(List.of(), sender.sentTo(maya.email()));
+        assertEquals(List.of("Sam Student booked a session with you"),
+                sender.sentTo(mentor.session().email()).stream().map(Email::subject).toList());
+    }
+
+    @Test
+    void aRefusedBooking_emailsNobody() throws Exception {
+        long slotId = createSlot(mentor, NEXT_WEEK, "ONLINE", 1);
+        createBooking(studentWithProfile(), slotId);
+        Session late = studentWithProfile();
+
+        doPost("/api/bookings", late, Map.of("slotId", slotId)).andExpect(status().isConflict());
+
+        assertEquals(List.of(), emailsTo(late));
         assertEquals(List.of(), emailsTo(mentor.session()));
     }
 
+    @Test
+    void aStudentCancellingTheirOwnBooking_emailsTheMentorOnce_andTheStudentNothing() throws Exception {
+        Session maya = studentWithProfile();
+        long booking = createBooking(maya, createSlot(mentor, NEXT_WEEK, "ONLINE", 1));
+
+        doPost("/api/bookings/" + booking + "/cancel", maya, Map.of("reason", "I have an exam")).andExpect(status().isOk());
+        doPost("/api/bookings/" + booking + "/cancel", maya, Map.of("reason", "Again")).andExpect(status().isOk());
+
+        assertEquals(List.of(), emailsTo(maya));
+        List<Email> toMia = emailsTo(mentor.session());
+        assertEquals(List.of("Sam Student cancelled their session with you"), toMia.stream().map(Email::subject).toList());
+        assertTrue(toMia.get(0).body().contains("Reason: I have an exam"), toMia.get(0).body());
+        assertFalse(toMia.get(0).body().contains(maya.email()), toMia.get(0).body());
+    }
+
+    @Test
+    void aConfirmationNotSentYet_isDroppedWhenTheBookingIsCancelledOrMoved() throws Exception {
+        LocalDate day = LocalDate.now(CAMPUS).plusWeeks(1);
+        List<Long> slots = publishOnlineHours(day, "14:00", "15:30");
+        Session cancelsIt = studentWithProfile();
+        Session isCancelled = studentWithProfile();
+        Session isMoved = studentWithProfile();
+        long own = book(cancelsIt, slots.get(0), Map.of());
+        book(isCancelled, slots.get(1), Map.of());
+        long moved = book(isMoved, slots.get(2), Map.of());
+
+        doPost("/api/bookings/" + own + "/cancel", cancelsIt, Map.of()).andExpect(status().isOk());
+        doPost("/api/availability/slots/" + slots.get(1) + "/cancel", mentor.session(), Map.of("reason", "Ill"))
+                .andExpect(status().isOk());
+        doPost("/api/availability/slots/" + slots.get(2) + "/move", mentor.session(), Map.of("scope", "SESSION",
+                "date", day.plusDays(1).toString(), "startTime", "14:00", "seenBookingIds", List.of(moved)))
+                .andExpect(status().isOk());
+
+        assertEquals(List.of(), subjectsTo(cancelsIt));
+        assertEquals(List.of("Mia Mentor cancelled your session"), subjectsTo(isCancelled));
+        assertEquals(List.of("Mia Mentor moved your session"), subjectsTo(isMoved));
+    }
 
     @Test
     void theLongestSubject_fitsAndDoesNotStopTheChange() throws Exception {

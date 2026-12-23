@@ -140,6 +140,21 @@ test('a booking the server says can be booked again offers another time with tha
   expect(await screen.findByRole('radio')).toBeTruthy();
 });
 
+test('booking another time says the details were emailed', async () => {
+  const cancelled = { ...cancelledBooking('MENTOR'), cancelReason: 'Department meeting moved', canBookAgain: true };
+  server.on('GET /bookings/student', ok([cancelled]));
+  server.on('GET /mentors/2/slots', ok([openSlot]));
+  server.on('POST /bookings', ok(booking));
+  const user = openAppAsStudent();
+  await openTab(user, 'My Bookings');
+  await user.click(await screen.findByRole('button', { name: 'Book another time with Grace' }));
+
+  await user.click(await screen.findByRole('radio'));
+  await user.click(screen.getByRole('button', { name: 'Book' }));
+
+  expect(await screen.findByText("Session booked! We've emailed you the details.")).toBeTruthy();
+});
+
 test('the times offered step by the session length, even when a clock change stretches a session', async () => {
   server.on('GET /availability/slots', ok([{ ...slot, endsAt: '2099-03-02T11:30:00-08:00' }]));
   await openShorten();

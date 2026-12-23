@@ -87,9 +87,8 @@ public class MentorEmails {
     }
 
     private Email email(Recipient recipient, String subject, List<String> paragraphs) {
-        StringBuilder body = new StringBuilder().append("Hi ").append(recipient.firstName()).append(",\n\n")
-                .append(EmailText.paragraphs(paragraphs));
-        body.append("Open TaskMentor: ").append(text.dashboard()).append("\n\n").append(EmailText.SIGN_OFF);
-        return new Email(recipient.to(), subject, body.toString());
+        List<String> withLink = new ArrayList<>(paragraphs);
+        withLink.add(text.openTaskMentor());
+        return EmailText.email(recipient.to(), recipient.firstName(), subject, withLink);
     }
 }

@@ -5,6 +5,8 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.mail.javamail.JavaMailSenderImpl;
 import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.wait.strategy.Wait;
@@ -13,8 +15,10 @@ import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 class SmtpEmailSenderTest {
 
@@ -39,17 +43,34 @@ class SmtpEmailSenderTest {
         return new ObjectMapper().readTree(response.body());
     }
 
-    @Test
-    void sendsAPlainTextEmailFromTheNoReplyAddress() throws Exception {
+    private static EmailSender sender() {
         JavaMailSenderImpl mail = new JavaMailSenderImpl();
         mail.setHost(MAILPIT.getHost());
         mail.setPort(MAILPIT.getMappedPort(1025));
         mail.setDefaultEncoding("UTF-8");
-        EmailSender sender = new SmtpEmailSender(mail, "no-reply@taskmentor.example");
+        return new SmtpEmailSender(mail, "no-reply@taskmentor.example");
+    }
 
-        sender.send(new Email("maya@college.edu", "Ana Lopez moved your session", "Hi Maya,\n\nNow: Thursday\n"));
+    @ParameterizedTest
+    @ValueSource(strings = {"\n", "\r\n", "\r"})
+    void aLineBreakInTheSubject_cannotAddAHeader(String lineBreak) throws Exception {
+        String to = UUID.randomUUID() + "@college.edu";
+        sender().send(new Email(to, "Maya" + lineBreak + "Bcc: eve@example.com" + lineBreak + "X-Added: yes booked a session with you",
+                "Hi Mia"));
 
-        JsonNode summary = get("/api/v1/messages").get("messages").get(0);
+        JsonNode found = get("/api/v1/search?query=to:" + to).get("messages");
+        assertEquals(1, found.size());
+        JsonNode headers = get("/api/v1/message/" + found.get(0).get("ID").asText() + "/headers");
+        assertFalse(headers.has("X-Added"), headers.toString());
+        assertFalse(headers.has("Bcc"), headers.toString());
+        assertEquals(0, found.get(0).get("Bcc").size());
+    }
+
+    @Test
+    void sendsAPlainTextEmailFromTheNoReplyAddress() throws Exception {
+        sender().send(new Email("maya@college.edu", "Ana Lopez moved your session", "Hi Maya,\n\nNow: Thursday\n"));
+
+        JsonNode summary = get("/api/v1/search?query=to:maya@college.edu").get("messages").get(0);
         assertEquals("no-reply@taskmentor.example", summary.get("From").get("Address").asText());
         assertEquals("maya@college.edu", summary.get("To").get(0).get("Address").asText());
         assertEquals("Ana Lopez moved your session", summary.get("Subject").asText());

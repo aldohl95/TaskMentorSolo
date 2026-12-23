@@ -4,6 +4,7 @@ import com.taskmentor.taskmentor.IntegrationTest;
 import com.taskmentor.taskmentor.email.Email;
 import com.taskmentor.taskmentor.email.RecordingEmailSender;
 import com.taskmentor.taskmentor.service.EmailOutbox;
+import com.taskmentor.taskmentor.service.EmailOutbox.Delivery;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
@@ -167,12 +168,160 @@ class EmailOutboxTest extends IntegrationTest {
         }
         queue(pending, sentAt.plus(Duration.ofDays(60)));
 
-        outbox.deleteOldSent(sentAt.plus(Duration.ofDays(30)).minusSeconds(1));
+        outbox.deleteOld(sentAt.plus(Duration.ofDays(30)).minusSeconds(1));
         assertEquals(1, rowsTo(sent));
 
-        outbox.deleteOldSent(sentAt.plus(Duration.ofDays(30)));
+        outbox.deleteOld(sentAt.plus(Duration.ofDays(30)));
         assertEquals(0, rowsTo(sent));
         assertEquals(1, rowsTo(pending));
         assertEquals(1, rowsTo(failed));
+    }
+
+    private String statusOf(String address) {
+        return jdbc.queryForObject("SELECT status FROM email_outbox WHERE recipient = ?", String.class, address);
+    }
+
+    private Email queue(String to, Delivery delivery, Instant now) {
+        Email email = new Email(to, "Reminder: your session with Ana Lopez", "Hi Maya");
+        transaction.executeWithoutResult(status -> outbox.add(email, delivery, now));
+        return email;
+    }
+
+    private void removeUnsent(String about) {
+        transaction.executeWithoutResult(status -> outbox.removeUnsent(List.of(about)));
+    }
+
+    private static Delivery until(Instant sendUntil) {
+        return new Delivery("booking/" + UUID.randomUUID(), UUID.randomUUID().toString(), sendUntil);
+    }
+
+    @Test
+    void anEmailWithAKey_isQueuedOnlyOnce_evenAfterItWasSent() {
+        Instant now = Instant.now();
+        String maya = address();
+        Delivery reminder = until(now.plus(Duration.ofHours(1)));
+        Email email = queue(maya, reminder, now);
+
+        queue(maya, reminder, now);
+        outbox.sendDue(now);
+        queue(maya, reminder, now);
+        outbox.sendDue(now);
+
+        assertEquals(List.of(email), sender.sentTo(maya));
+    }
+
+    @Test
+    void anEmailIsSentUntilItsLimit_andNeverAtOrAfterIt() {
+        Instant now = Instant.now();
+        String inTime = address();
+        String tooLate = address();
+        Email email = queue(inTime, until(now.plusSeconds(60)), now);
+        queue(tooLate, until(now), now);
+
+        outbox.sendDue(now);
+
+        assertEquals(List.of(email), sender.sentTo(inTime));
+        assertEquals(0, sender.attemptsTo(tooLate));
+        assertEquals("EXPIRED", statusOf(tooLate));
+    }
+
+    @Test
+    void anEmailThatBecomesTooLateWhileOthersAreSending_isNotSent() throws Exception {
+        Instant now = Instant.now();
+        String slow = address();
+        String maya = address();
+        queue(slow, now.minusSeconds(1));
+        queue(maya, until(now.plusSeconds(1)), now);
+        RecordingEmailSender.Hold hold = sender.holdNextSendTo(slow);
+        ExecutorService thread = Executors.newSingleThreadExecutor();
+        try {
+            Future<?> run = thread.submit(() -> outbox.sendDue(now));
+            assertTrue(hold.awaitHeld(), "the slow send never started");
+            Thread.sleep(1100);
+            hold.release();
+            run.get(10, TimeUnit.SECONDS);
+        } finally {
+            thread.shutdownNow();
+        }
+
+        assertEquals(1, sender.sentTo(slow).size());
+        assertEquals(0, sender.attemptsTo(maya));
+        assertEquals("EXPIRED", statusOf(maya));
+    }
+
+    @Test
+    void aFailedSend_isNotTriedAgainAfterItsLimit() {
+        Instant now = Instant.now();
+        String maya = address();
+        queue(maya, until(now.plus(Duration.ofMinutes(5))), now);
+        sender.failFor(maya, 1);
+
+        outbox.sendDue(now);
+        outbox.sendDue(now.plus(Duration.ofMinutes(5)));
+
+        assertEquals(1, sender.attemptsTo(maya));
+        assertEquals("EXPIRED", statusOf(maya));
+    }
+
+    @Test
+    void expiredEmails_areDeletedThirtyDaysAfterTheirLimit() {
+        Instant now = Instant.now();
+        String maya = address();
+        queue(maya, until(now), now);
+        outbox.sendDue(now);
+
+        outbox.deleteOld(now.plus(Duration.ofDays(30)).minusSeconds(1));
+        assertEquals(1, rowsTo(maya));
+
+        outbox.deleteOld(now.plus(Duration.ofDays(30)));
+        assertEquals(0, rowsTo(maya));
+    }
+
+    @Test
+    void removingUnsentEmails_takesOnlyThoseAboutThatThing_andKeepsSentAndFailedOnes() {
+        Instant now = Instant.now();
+        String about = "booking/" + UUID.randomUUID();
+        String sent = address();
+        String failed = address();
+        String retrying = address();
+        String waiting = address();
+        String other = address();
+        queue(failed, new Delivery(about, null, null), now.minus(Duration.ofDays(2)));
+        jdbc.update("UPDATE email_outbox SET status = 'FAILED' WHERE recipient = ?", failed);
+        queue(sent, new Delivery(about, null, null), now);
+        queue(retrying, new Delivery(about, null, null), now);
+        sender.failFor(retrying, 1);
+        outbox.sendDue(now);
+        queue(waiting, new Delivery(about, null, null), now);
+        queue(other, until(null), now);
+
+        removeUnsent(about);
+
+        assertEquals(List.of(1, 1, 0, 0, 1), List.of(rowsTo(sent), rowsTo(failed), rowsTo(retrying), rowsTo(waiting), rowsTo(other)));
+    }
+
+    @Test
+    void removingAnEmailThatIsBeingSent_doesNotWaitForIt() throws Exception {
+        Instant now = Instant.now();
+        String maya = address();
+        Delivery delivery = until(null);
+        queue(maya, delivery, now);
+        RecordingEmailSender.Hold hold = sender.holdNextSendTo(maya);
+        ExecutorService threads = Executors.newFixedThreadPool(2);
+        try {
+            Future<?> sending = threads.submit(() -> outbox.sendDue(now));
+            assertTrue(hold.awaitHeld(), "the send never started");
+            Future<?> removing = threads.submit(() -> removeUnsent(delivery.about()));
+            try {
+                removing.get(5, TimeUnit.SECONDS);
+            } finally {
+                hold.release();
+            }
+            sending.get(10, TimeUnit.SECONDS);
+        } finally {
+            threads.shutdownNow();
+        }
+
+        assertEquals(1, sender.sentTo(maya).size());
     }
 }

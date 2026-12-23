@@ -103,7 +103,9 @@ public class SlotBookings {
         if (!slot.allows(task)) {
             throw new ConflictException("This session doesn't cover that. Choose another time or topic");
         }
-        return queries.insert(new Booking(student, slot, task, request.studentMsg(), now));
+        Booking booking = queries.insert(new Booking(student, slot, task, request.studentMsg(), now));
+        notices.booked(booking, now);
+        return booking;
     }
 
     @Transactional
@@ -116,11 +118,16 @@ public class SlotBookings {
         if (booking.getStatus() == BookingStatus.BOOKED && !policy.canCancel(booking, now)) {
             throw new ConflictException("It is too late to cancel this booking. Email your mentor instead");
         }
-        if (queries.markCancelled(bookingId, reason == null || reason.isBlank() ? null : reason, now)) {
+        boolean cancelledNow = queries.markCancelled(bookingId, reason == null || reason.isBlank() ? null : reason, now);
+        if (cancelledNow) {
             queries.releaseSeat(slotId);
         }
         queries.refresh(booking);
-        return bookingRepository.findWithDetails(bookingId).orElseThrow(SlotBookings::bookingNotFound);
+        Booking cancelled = bookingRepository.findWithDetails(bookingId).orElseThrow(SlotBookings::bookingNotFound);
+        if (cancelledNow) {
+            notices.cancelledByStudent(cancelled, now);
+        }
+        return cancelled;
     }
 
     @Transactional
@@ -136,7 +143,7 @@ public class SlotBookings {
         List<Long> bookingIds = bookingRepository.findBookedIds(slotIds(open));
         queries.cancelSessions(slotIds(open), CancelledBy.MENTOR, reason, now);
         open.forEach(queries::refresh);
-        notices.cancelled(Cause.MENTOR_CANCELLED, bookingIds, reason, now);
+        notices.cancelled(Cause.MENTOR_CANCELLED, open, bookingIds, reason, now);
         return slots;
     }
 
@@ -161,7 +168,7 @@ public class SlotBookings {
             throw new FieldException("cancelReason", "Tell your students why their bookings are cancelled");
         }
         queries.cancelSessions(slotIds(cancelling), CancelledBy.MENTOR, reason, now);
-        notices.cancelled(Cause.MENTOR_CANCELLED, bookingIds, reason, now);
+        notices.cancelled(Cause.MENTOR_CANCELLED, cancelling, bookingIds, reason, now);
         return new SessionChangeResponse(cancelling.size(), open.size() - cancelling.size(), bookingIds.size());
     }
 
@@ -180,8 +187,9 @@ public class SlotBookings {
         }
         queries.moveSessions(moving, now);
         Set<Long> moved = Set.copyOf(SessionMove.ids(moving));
-        locked.stream().filter(slot -> moved.contains(slot.getSlotId())).forEach(queries::refresh);
-        notices.moved(bookingIds, moving, now);
+        List<Slot> movedSlots = locked.stream().filter(slot -> moved.contains(slot.getSlotId())).toList();
+        movedSlots.forEach(queries::refresh);
+        notices.moved(movedSlots, bookingIds, moving, now);
         return moving;
     }
 
@@ -208,7 +216,7 @@ public class SlotBookings {
         List<Long> bookingIds = bookingRepository.findBookedIds(slotIds);
         queries.cancelSessions(slotIds, CancelledBy.ADMIN, null, now);
         sessions.forEach(queries::refresh);
-        notices.cancelled(Cause.MENTOR_REMOVED, bookingIds, null, now);
+        notices.cancelled(Cause.MENTOR_REMOVED, sessions, bookingIds, null, now);
         return new CancelledSessions(sessions, bookingRepository.findAllWithDetails(bookingIds));
     }
 
@@ -216,11 +224,12 @@ public class SlotBookings {
     public List<Booking> cancelForTask(Long taskId, CancelledBy cancelledBy, String reason, Instant now) {
         lockTask(taskId);
         Instant after = cancelledBy == CancelledBy.MENTOR ? now.plus(policy.mentorCancelNotice()) : now;
-        List<Long> slotIds = slotIds(lockBookedForTask(taskId, after));
+        List<Slot> slots = lockBookedForTask(taskId, after);
+        List<Long> slotIds = slotIds(slots);
         List<Long> bookingIds = bookingRepository.findBookedIdsForTask(slotIds, taskId);
         queries.cancelBookings(bookingIds, slotIds, cancelledBy, reason, now);
-        notices.cancelled(cancelledBy == CancelledBy.ADMIN ? Cause.COURSE_WITHDRAWN : Cause.COURSE_DROPPED, bookingIds,
-                reason, now);
+        notices.cancelled(cancelledBy == CancelledBy.ADMIN ? Cause.COURSE_WITHDRAWN : Cause.COURSE_DROPPED, slots,
+                bookingIds, reason, now);
         return bookingRepository.findAllWithDetails(bookingIds);
     }
 
@@ -252,7 +261,7 @@ public class SlotBookings {
         List<Long> cancelled = cancelReason == null ? List.of() : bookingIds(cancellable(uncovered, now));
         if (!cancelled.isEmpty()) {
             queries.cancelBookings(cancelled, slotIds, CancelledBy.MENTOR, cancelReason, now);
-            notices.cancelled(Cause.COURSES_CHANGED, cancelled, cancelReason, now);
+            notices.cancelled(Cause.COURSES_CHANGED, slots, cancelled, cancelReason, now);
         }
         return new SessionTopicsResponse(slots.size(), cancelled.size(), uncovered.size() - cancelled.size());
     }

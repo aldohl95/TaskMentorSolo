@@ -282,8 +282,7 @@ public abstract class IntegrationTest {
     }
 
     protected long createBooking(Session student, long slotId, long taskId) throws Exception {
-        return body(doPost("/api/bookings", student, Map.of("slotId", slotId, "taskId", taskId))
-                .andExpect(status().isCreated())).get("bookingId").asLong();
+        return bookingWithoutItsEmails(() -> doPost("/api/bookings", student, Map.of("slotId", slotId, "taskId", taskId)));
     }
 
     protected long createSlot(Mentor mentor, Duration untilStart, String mode, int capacity) {
@@ -309,8 +308,14 @@ public abstract class IntegrationTest {
     }
 
     protected long createBooking(Session student, long slotId) throws Exception {
-        return body(doPost("/api/bookings", student, Map.of("slotId", slotId))
-                .andExpect(status().isCreated())).get("bookingId").asLong();
+        return bookingWithoutItsEmails(() -> doPost("/api/bookings", student, Map.of("slotId", slotId)));
+    }
+
+    private long bookingWithoutItsEmails(Callable<ResultActions> book) throws Exception {
+        long lastBefore = fixtures.queryForObject("SELECT COALESCE(MAX(email_id), 0) FROM email_outbox", Long.class);
+        long bookingId = body(book.call().andExpect(status().isCreated())).get("bookingId").asLong();
+        fixtures.update("DELETE FROM email_outbox WHERE email_id > ?", lastBefore);
+        return bookingId;
     }
 
     public record Sql(String statement, Object... args) {
@@ -340,7 +345,7 @@ public abstract class IntegrationTest {
         });
     }
 
-    private void waitUntilSomeoneIsBlocked() {
+    protected void waitUntilSomeoneIsBlocked() {
         for (int attempt = 0; attempt < 100; attempt++) {
             Integer blocked = fixtures.queryForObject(
                     "SELECT count(*) FROM pg_stat_activity WHERE wait_event_type = 'Lock'", Integer.class);

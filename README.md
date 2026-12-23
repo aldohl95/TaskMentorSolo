@@ -72,13 +72,19 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   warned when a booking is already past that point.
 - **Private contact details:** the mentor's email and meeting link are shown only to students with an active booking,
   and are hidden once the session ends.
+- **Confirmations and reminders:** booking emails the student the time, place or link, and the last time to cancel. They're
+  reminded 24 hours and 1 hour before. A reminder whose moment had passed when they booked is skipped, and a moved session
+  gets new ones.
 - **Email to students:** when a mentor cancels, shortens, moves or changes a session, drops a course, or an admin removes
   the mentor or withdraws a course, each affected student gets one plain-text email listing their sessions. A mentor's
   reason is included; an admin's never is. Move emails carry the meeting link and the mentor's email. Emails are saved
   with the change and sent every 30 seconds, with retries for about a day.
 - **Email to mentors:** an admin's decisions email the mentor: approved (naming courses still waiting), refused,
   removed (listing the cancelled sessions), restored, and a course approved, refused or withdrawn (listing cancelled
-  bookings and the sessions it paused). The admin's exact reason is included. A mentor's own changes send nothing.
+  bookings and the sessions it paused). The admin's exact reason is included. A mentor's own changes send nothing. Mentors
+  are also emailed each booking and each cancellation by a student, and once a day, 24 hours before the day's first session,
+  a list of that day's booked sessions and drop-ins. If that list can't be sent before the first session, a new one covers
+  the rest of the day.
 - **Clear API errors:** consistent status codes and error format (see API conventions below).
 
 ## 🧰 Tech stack
@@ -117,7 +123,8 @@ Next:
 - [x] Tutored-hours reports that tutors and admins can export
 - [x] Email to students when someone else cancels or moves their booking
 - [x] Email to mentors about an admin's decisions on their account and courses
-- [ ] More email: booking confirmations, calendar invites and reminders
+- [x] Booking confirmations, reminders, and email to mentors when a student books or cancels
+- [ ] Calendar invites
 - [x] Password reset by emailed link
 - [x] Email verification by emailed link
 - [x] Limit on login attempts
@@ -181,7 +188,7 @@ Edit `.env` and set:
 | `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | no | Turn on SMTP login and STARTTLS (default `false`); production SMTP such as SES needs both |
 | `MAIL_FROM` | no | No-reply address emails are sent from (default `no-reply@taskmentor.local`) |
 | `APP_URL` | no | Address of the site, used for links in emails (default `http://localhost:5173`) |
-| `EMAIL_JOB_ENABLED` | no | Every 30 seconds, send queued emails and delete old emailed links, login counts and error reports (default `true`) |
+| `EMAIL_JOB_ENABLED` | no | Every 30 seconds, queue reminders that are due, send queued emails, and delete old emailed links, login counts and error reports (default `true`) |
 | `ERROR_REPORTS_EMAIL` | no | Who is emailed about each new frontend error. Empty by default: errors are saved, but nobody is emailed |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.

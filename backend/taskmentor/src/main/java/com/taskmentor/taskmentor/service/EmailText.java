@@ -1,5 +1,6 @@
 package com.taskmentor.taskmentor.service;
 
+import com.taskmentor.taskmentor.email.Email;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.util.CampusTime;
 
@@ -25,6 +26,18 @@ final class EmailText {
         return page("/dashboard");
     }
 
+    String openTaskMentor() {
+        return "Open TaskMentor: " + dashboard();
+    }
+
+    static Email email(String to, String firstName, String subject, List<String> paragraphs) {
+        return new Email(to, subject, "Hi " + firstName + ",\n\n" + paragraphs(paragraphs) + SIGN_OFF);
+    }
+
+    static String oneLine(String value) {
+        return value == null ? null : value.strip().replaceAll("\\s*\\R\\s*", " ");
+    }
+
     static String paragraphs(List<String> paragraphs) {
         StringBuilder text = new StringBuilder();
         paragraphs.forEach(paragraph -> text.append(paragraph).append("\n\n"));
@@ -46,6 +59,10 @@ final class EmailText {
 
     String when(Instant at) {
         return CampusTime.describe(at, campusZone) + zone();
+    }
+
+    String day(Instant at) {
+        return CampusTime.describeDay(at, campusZone);
     }
 
     private String zone() {
