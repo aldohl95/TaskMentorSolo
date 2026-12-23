@@ -3,7 +3,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { api } from '../api/client.ts';
 import { startErrorReports } from '../errorReports/errorReports.ts';
 import { makeTimeSkippable, openAppAsMentor, openAppAsStudent, openAppAt, openTab, skipMinutes } from '../test/app.tsx';
-import { approvedMentor, booking, mentor, ownStudent } from '../test/data.ts';
+import { approvedMentor, booking, mentor, ownStudent, slot } from '../test/data.ts';
 import { neverReplies, ok, server } from '../test/fakeServer.ts';
 
 vi.mock('../pages/ForgotPassword', () => ({
@@ -106,8 +106,7 @@ test('a page that breaks outside the tabs offers a reload instead of going blank
 test('a crash on the mentor side says so', async () => {
   onTestFinished(startErrorReports(api.postWithoutCookies));
   server.on('GET /mentors/profile', ok(approvedMentor));
-  server.on('GET /bookings/mentor', ok([impossibleDate]));
-  server.on('GET /availability/slots', ok([]));
+  server.on('GET /availability/slots', ok([{ ...slot, startsAt: impossibleDate.startsAt }]));
   server.on('GET /mentors/courses', ok([]));
   const user = openAppAsMentor();
   await openTab(user, 'Schedule');

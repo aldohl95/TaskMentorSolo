@@ -36,7 +36,7 @@ const openHours = async () => {
   server.on('GET /mentors/profile', ok({ ...approvedMentor, tasks: [task, tutoringTask] }));
   const user = openAppAsMentor();
   await openTab(user, 'Schedule');
-  await screen.findByText('Your Upcoming Slots');
+  await screen.findByText('Past and cancelled bookings');
   return user;
 };
 
@@ -44,13 +44,14 @@ test('marking group hours as drop-in stops asking for seats and sends the choice
   server.on('GET /availability/slots', ok([]));
   server.on('POST /availability', ok({ ruleId: 1, slots: [dropIn] }));
   const user = await openHours();
+  await user.click(await screen.findByRole('button', { name: 'Add open times' }));
   await user.type(screen.getByLabelText('From *'), '14:00');
   await user.type(screen.getByLabelText('To *'), '15:00');
   await user.type(screen.getByLabelText('First date *'), '2099-03-02');
   await user.type(screen.getByLabelText('Last date *'), '2099-03-02');
   await user.type(screen.getByLabelText('Hall *'), 'Science Hall');
   await user.type(screen.getByLabelText('Room *'), '101');
-  const seats = screen.getByLabelText('Students per slot *');
+  const seats = screen.getByLabelText('Students per session *');
   await user.clear(seats);
   await user.type(seats, '5');
   expect(screen.queryByRole('checkbox', { name: /Drop-in/ })).toBeNull();
@@ -58,9 +59,9 @@ test('marking group hours as drop-in stops asking for seats and sends the choice
   await user.click(screen.getByRole('checkbox', { name: 'Math 151' }));
   await user.click(screen.getByRole('checkbox', { name: /Drop-in/ }));
 
-  expect(screen.queryByLabelText('Students per slot *')).toBeNull();
-  await user.click(screen.getByRole('button', { name: 'Publish Slots' }));
-  await screen.findByText('Published 1 slots.');
+  expect(screen.queryByLabelText('Students per session *')).toBeNull();
+  await user.click(screen.getByRole('button', { name: /^Publish/ }));
+  await screen.findByText('Published 1 session.');
   expect(server.requests('POST /availability')[0]?.body).toMatchObject({ dropIn: true, courseIds: [50] });
 });
 

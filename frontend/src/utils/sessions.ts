@@ -21,3 +21,19 @@ export const studentAndTopic = ({ student, task }: BookingResponse) =>
 
 export const dropInName = ({ courses }: SlotResponse) =>
   courses.length > 0 ? `Drop-in, ${courseNames(courses)}` : 'Drop-in';
+
+export const sessionLabel = (slot: SlotResponse, bookings: BookingResponse[]) => {
+  if (slot.status === 'CANCELLED') return 'Cancelled';
+  if (slot.dropIn) return 'Drop-in';
+  if (slot.bookedCount === 0) return 'Open';
+  const [only, ...others] = studentsIn(slot.slotId, bookings);
+  return slot.capacity === 1 && only && others.length === 0
+    ? `${only.student.firstName} ${only.student.lastName}`
+    : `${slot.bookedCount} of ${slot.capacity} booked`;
+};
+
+export const sessionColors = (slot: SlotResponse) => {
+  if (slot.status === 'CANCELLED') return 'bg-danger-soft text-danger line-through';
+  if (slot.dropIn) return 'bg-peach text-ink';
+  return slot.bookedCount > 0 ? 'bg-plum text-white' : 'bg-white text-plum border-[1.5px] border-dashed border-plum';
+};

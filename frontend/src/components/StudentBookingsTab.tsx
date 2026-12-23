@@ -120,8 +120,9 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
           failure="Failed to cancel booking"
           onConfirm={async (reason) => {
             await cancel.mutateAsync({ bookingId: cancelling.bookingId, reason });
-            onNotice({ kind: 'success', text: 'Booking cancelled' });
+            return 'Booking cancelled';
           }}
+          onNotice={onNotice}
           onClose={() => setCancelling(null)}
         />
       )}

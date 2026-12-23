@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
-import { openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
+import { beforeEach, expect, test } from 'vitest';
+import { answerDialog, openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
 import { approvedMentor, booking, cancelledBooking, mentor, openSlot, slot, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
@@ -43,7 +43,7 @@ test('a waiting mentor is told so, and why tasks and hours are closed', async ()
 
   await openTab(user, 'Schedule');
   expect(await screen.findByText(/publish hours once an admin has approved you/)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Publish Slots' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Publish/ })).toBeNull();
 });
 
 test('a refused mentor sees the reason and can send their profile again', async () => {
@@ -161,7 +161,7 @@ test('a removed mentor sees why, and can only look at their bookings', async () 
 
   await openTab(user, 'Schedule');
   expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Publish Slots' })).toBeNull();
+  expect(screen.queryByRole('button', { name: /^Publish/ })).toBeNull();
 
   await openTab(user, 'Schedule');
   expect(await screen.findByText('Cancelled by an admin')).toBeTruthy();
@@ -197,10 +197,10 @@ test('a mentor removed while cancelling a session is told, and Availability clos
     server.on('GET /mentors/profile', ok(removed));
     return fails(409, 'You have been removed');
   });
-  vi.spyOn(window, 'prompt').mockReturnValue('Ill');
   const user = openAppAsMentor();
   await openTab(user, 'Schedule');
   await user.click(await screen.findByRole('button', { name: 'Cancel session' }));
+  await answerDialog(user, 'Cancel session', 'Ill');
 
   expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();
   expect(screen.getByText('You have been removed')).toBeTruthy();
@@ -214,13 +214,14 @@ test('a mentor removed while publishing hours is told, and Availability closes',
   });
   const user = openAppAsMentor();
   await openTab(user, 'Schedule');
+  await user.click(await screen.findByRole('button', { name: 'Add open times' }));
   await user.type(await screen.findByLabelText('From *'), '10:00');
   await user.type(screen.getByLabelText('To *'), '10:30');
   await user.type(screen.getByLabelText('First date *'), '2099-03-02');
   await user.type(screen.getByLabelText('Last date *'), '2099-03-02');
   await user.type(screen.getByLabelText('Hall *'), 'Science Hall');
   await user.type(screen.getByLabelText('Room *'), '101');
-  await user.click(screen.getByRole('button', { name: 'Publish Slots' }));
+  await user.click(screen.getByRole('button', { name: /^Publish/ }));
 
   expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();
   expect(screen.getByText('You have been removed')).toBeTruthy();

@@ -60,7 +60,7 @@ function MoveSessions({ slot, onNotice, onClose }: MoveSessionsProps) {
           ))}
         </select>
       </Field>
-      <div className="flex gap-3">
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
         {scope === 'LATER' ? (
           <Field label="New day">
             <select

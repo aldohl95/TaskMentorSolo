@@ -62,7 +62,7 @@ function ShortenHours({ slot, onNotice, onClose }: ShortenHoursProps) {
           ))}
         </select>
       </Field>
-      <div className="flex gap-3">
+      <div className="grid gap-3 grid-cols-[repeat(auto-fit,minmax(9.5rem,1fr))]">
         <Field label="New start">
           <select value={from} onChange={(e) => setFrom(e.target.value)} className={INPUT_CLASS}>
             {edges.slice(0, -1).map((edge) => (

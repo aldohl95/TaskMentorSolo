@@ -1,5 +1,5 @@
 import { screen, waitFor } from '@testing-library/react';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { openAppAsMentor, openTab } from '../test/app.tsx';
 import { approvedMentor, slot, task, tutoringTask } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
@@ -23,7 +23,13 @@ beforeEach(() => {
 const openHours = async () => {
   const user = openAppAsMentor();
   await openTab(user, 'Schedule');
-  await screen.findByText('Your Upcoming Slots');
+  await screen.findByText('Past and cancelled bookings');
+  return user;
+};
+
+const openAdding = async () => {
+  const user = await openHours();
+  await user.click(await screen.findByRole('button', { name: 'Add open times' }));
   return user;
 };
 
@@ -47,28 +53,28 @@ const sent = () => server.requests(CHANGE).map(({ body }) => body);
 
 test('publishing group hours can limit them to chosen courses, and one-on-one hours cannot', async () => {
   server.on('POST /availability', ok({ ruleId: 1, slots: [slot] }));
-  const user = await openHours();
+  const user = await openAdding();
   expect(screen.queryByRole('radio', { name: 'Only these courses' })).toBeNull();
   await fillHours(user);
-  const seats = screen.getByLabelText('Students per slot *');
+  const seats = screen.getByLabelText('Students per session *');
   await user.clear(seats);
   await user.type(seats, '5');
 
   expect(screen.getByRole<HTMLInputElement>('radio', { name: 'Any topic' }).checked).toBe(true);
   await user.click(screen.getByRole('radio', { name: 'Only these courses' }));
-  const publish = screen.getByRole<HTMLButtonElement>('button', { name: 'Publish Slots' });
+  const publish = screen.getByRole<HTMLButtonElement>('button', { name: /^Publish/ });
   expect(publish.disabled).toBe(true);
   await user.click(screen.getByRole('checkbox', { name: 'Math 152' }));
   await user.click(publish);
 
-  await screen.findByText('Published 1 slots.');
+  await screen.findByText('Published 1 session.');
   expect(server.requests('POST /availability')[0]?.body).toMatchObject({ capacity: 5, courseIds: [52] });
 });
 
 test('a choice of courses is not sent once the hours become one-on-one', async () => {
   server.on('POST /availability', ok({ ruleId: 1, slots: [slot] }));
-  const user = await openHours();
-  const seats = screen.getByLabelText('Students per slot *');
+  const user = await openAdding();
+  const seats = screen.getByLabelText('Students per session *');
   await user.clear(seats);
   await user.type(seats, '5');
   await user.click(screen.getByRole('radio', { name: 'Only these courses' }));
@@ -76,9 +82,9 @@ test('a choice of courses is not sent once the hours become one-on-one', async (
   await user.clear(seats);
   await user.type(seats, '1');
   await fillHours(user);
-  await user.click(screen.getByRole('button', { name: 'Publish Slots' }));
+  await user.click(screen.getByRole('button', { name: /^Publish/ }));
 
-  await screen.findByText('Published 1 slots.');
+  await screen.findByText('Published 1 session.');
   expect(server.requests('POST /availability')[0]?.body).toMatchObject({ capacity: 1, courseIds: null });
 });
 
@@ -174,10 +180,14 @@ test('a paused session says why, and can be opened to any topic even with no cou
 });
 
 test('one-on-one sessions and ones under way cannot be given courses', async () => {
-  const underWay = { ...slot, slotId: 8, startsAt: '2020-03-02T10:00:00-08:00' };
-  server.on('GET /availability/slots', ok([{ ...slot, capacity: 1 }, underWay]));
-  await openHours();
-  await screen.findByText('1 of 1 booked');
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2099-02-23T10:10:00-08:00') });
+  const underWay = { ...slot, slotId: 8, startsAt: '2099-02-23T10:00:00-08:00', endsAt: '2099-02-23T10:30:00-08:00' };
+  server.on('GET /availability/slots', ok([underWay, { ...slot, capacity: 1 }]));
+  const user = await openHours();
+  await screen.findByRole('heading', { name: 'Monday, Feb 23, 2099' });
+  expect(screen.queryByRole('button', { name: 'Change courses' })).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Next week' }));
+  await screen.findByRole('heading', { name: 'Monday, Mar 2, 2099' });
   expect(screen.queryByRole('button', { name: 'Change courses' })).toBeNull();
 });
 
@@ -187,14 +197,14 @@ test('losing the only course while publishing never opens the hours to any topic
     server.on('GET /mentors/profile', ok({ ...tutor, tasks: [task] }));
     return fails(409, 'You can only list courses you are approved for');
   });
-  const user = await openHours();
+  const user = await openAdding();
   await fillHours(user);
-  const seats = screen.getByLabelText('Students per slot *');
+  const seats = screen.getByLabelText('Students per session *');
   await user.clear(seats);
   await user.type(seats, '5');
   await user.click(screen.getByRole('radio', { name: 'Only these courses' }));
   await user.click(screen.getByRole('checkbox', { name: 'Math 151' }));
-  const publish = screen.getByRole<HTMLButtonElement>('button', { name: 'Publish Slots' });
+  const publish = screen.getByRole<HTMLButtonElement>('button', { name: /^Publish/ });
   await user.click(publish);
 
   expect(await screen.findByText(/You have no approved courses to list/)).toBeTruthy();

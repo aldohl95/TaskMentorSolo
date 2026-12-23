@@ -1,5 +1,5 @@
-import { screen } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import { beforeEach, expect, test } from 'vitest';
 import { answerDialog, openAppAsMentor, openTab } from '../test/app.tsx';
 import { approvedMentor as mentor, booking, cancelledBooking, slot, task } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
@@ -100,9 +100,9 @@ test('bookings that fail to load offer a retry and never look like an empty list
   await openTab(user, 'Schedule');
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load your bookings");
-  expect(screen.queryByText(/No bookings yet/)).toBeNull();
+  expect(screen.queryByText(/None yet/)).toBeNull();
 
-  server.on('GET /bookings/mentor', ok([booking]));
+  server.on('GET /bookings/mentor', ok([cancelledBooking('STUDENT')]));
   await user.click(screen.getByRole('button', tryAgain));
   expect(await screen.findByText('Ada Lovelace')).toBeTruthy();
 });
@@ -112,12 +112,12 @@ test('slots that fail to load offer a retry and never look like an empty list', 
   const user = openAppAsMentor();
   await openTab(user, 'Schedule');
 
-  expect((await screen.findByRole('alert')).textContent).toContain("couldn't load your slots");
-  expect(screen.queryByText(/No upcoming slots/)).toBeNull();
+  expect((await screen.findByRole('alert')).textContent).toContain("couldn't load your sessions");
+  expect(screen.queryByText(/No sessions this week/)).toBeNull();
 
   server.on('GET /availability/slots', ok([slot]));
   await user.click(screen.getByRole('button', tryAgain));
-  expect(await screen.findByText('1 of 2 booked')).toBeTruthy();
+  expect(within(await screen.findByRole('region', { name: 'Session details' })).getByText('1 of 2 booked')).toBeTruthy();
 });
 
 test('publishing hours lists the new slots', async () => {
@@ -128,17 +128,18 @@ test('publishing hours lists the new slots', async () => {
   });
   const user = openAppAsMentor();
   await openTab(user, 'Schedule');
-  await screen.findByText('No upcoming slots.');
+  await screen.findByText('No sessions this week.');
+  await user.click(await screen.findByRole('button', { name: 'Add open times' }));
   await user.type(screen.getByLabelText('From *'), '10:00');
   await user.type(screen.getByLabelText('To *'), '10:30');
   await user.type(screen.getByLabelText('First date *'), '2099-03-02');
   await user.type(screen.getByLabelText('Last date *'), '2099-03-02');
   await user.type(screen.getByLabelText('Hall *'), 'Science Hall');
   await user.type(screen.getByLabelText('Room *'), '101');
-  await user.click(screen.getByRole('button', { name: 'Publish Slots' }));
+  await user.click(screen.getByRole('button', { name: /^Publish/ }));
 
-  expect(await screen.findByText('Published 1 slots.')).toBeTruthy();
-  expect(await screen.findByText('1 of 2 booked')).toBeTruthy();
+  expect(await screen.findByText('Published 1 session.')).toBeTruthy();
+  expect(within(await screen.findByRole('region', { name: 'Session details' })).getByText('1 of 2 booked')).toBeTruthy();
 });
 
 test('cancelling a session updates both the slots and the bookings', async () => {
@@ -147,13 +148,13 @@ test('cancelling a session updates both the slots and the bookings', async () =>
     server.on('GET /bookings/mentor', ok([cancelledBooking('MENTOR')]));
     return ok({ ...slot, status: 'CANCELLED' });
   });
-  vi.spyOn(window, 'prompt').mockReturnValue('Ill');
   const user = openAppAsMentor();
   await openTab(user, 'Schedule');
-  await screen.findByText('Booked');
   await user.click(await screen.findByRole('button', { name: 'Cancel session' }));
+  await answerDialog(user, 'Cancel session', 'Ill');
 
-  expect(await screen.findAllByText('Cancelled')).toHaveLength(2);
+  await screen.findByText('Session cancelled. Its bookings were cancelled too.');
+  expect(within(screen.getByRole('region', { name: 'Session details' })).getByText('Cancelled')).toBeTruthy();
   expect(await screen.findByText('Cancelled by you')).toBeTruthy();
 });
 

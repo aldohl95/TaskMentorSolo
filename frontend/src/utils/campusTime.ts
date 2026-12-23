@@ -19,6 +19,14 @@ export const campusTimeRange = ({ startsAt, endsAt }: { startsAt: string; endsAt
 export const campusClockTime = (isoWithOffset: string) =>
   format(isoWithOffset, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ');
 
+export const campusDayLabel = (date: string) => format(`${date}T00:00`, { weekday: 'short', day: 'numeric' }).split(' ').reverse().join(' ');
+
+export const weekLabel = (from: string, to: string) => {
+  const day = (date: string, options: Intl.DateTimeFormatOptions) => format(`${date}T00:00`, options);
+  const end = day(to, from.slice(0, 7) === to.slice(0, 7) ? { day: 'numeric' } : { month: 'long', day: 'numeric' });
+  return `${day(from, { month: 'long', day: 'numeric' })} to ${end}`;
+};
+
 const offsetMinutes = (isoWithOffset: string) => {
   const [, sign, hours, minutes] = /([+-])(\d{2}):(\d{2})$/.exec(isoWithOffset) ?? [];
   return (sign === '-' ? -1 : 1) * (Number(hours ?? 0) * 60 + Number(minutes ?? 0));
@@ -26,6 +34,8 @@ const offsetMinutes = (isoWithOffset: string) => {
 
 export const campusDayOf = (now: number, near: string) =>
   new Date(now + offsetMinutes(near) * 60_000).toISOString().slice(0, 10);
+
+export const browserDay = (now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
 
 const nextDay = (day: string) => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
 

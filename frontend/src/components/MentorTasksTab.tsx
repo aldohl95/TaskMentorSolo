@@ -173,8 +173,9 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
                 failure="Failed to delete topic"
                 onConfirm={async () => {
                   await remove.mutateAsync(deleting.taskId);
-                  onNotice({ kind: 'success', text: 'Topic deleted.' });
+                  return 'Topic deleted.';
                 }}
+                onNotice={onNotice}
                 onClose={() => setDeleting(null)}
               />
             )}
