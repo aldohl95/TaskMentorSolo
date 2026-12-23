@@ -4,8 +4,10 @@ import com.taskmentor.taskmentor.dto.MentorProfileRequest;
 import com.taskmentor.taskmentor.dto.MentorProfileResponse;
 import com.taskmentor.taskmentor.dto.OwnMentorProfileResponse;
 import com.taskmentor.taskmentor.dto.SaveResult;
+import com.taskmentor.taskmentor.dto.TutorDirectoryResponse;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.MentorProfileService;
+import com.taskmentor.taskmentor.service.TutorDirectory;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -20,9 +22,11 @@ import java.util.List;
 public class MentorProfileController {
 
     private final MentorProfileService mentorProfileService;
+    private final TutorDirectory tutorDirectory;
 
-    public MentorProfileController(MentorProfileService mentorProfileService) {
+    public MentorProfileController(MentorProfileService mentorProfileService, TutorDirectory tutorDirectory) {
         this.mentorProfileService = mentorProfileService;
+        this.tutorDirectory = tutorDirectory;
     }
 
     /** Idempotent save of the caller's own profile: 201 the first time, 200 afterwards. */
@@ -43,6 +47,16 @@ public class MentorProfileController {
     @GetMapping("/{mentorId}/profile")
     public MentorProfileResponse getMentorProfile(@PathVariable Long mentorId) {
         return mentorProfileService.getProfileByMentorId(mentorId);
+    }
+
+    @GetMapping("/directory")
+    @PreAuthorize("hasRole('STUDENT')")
+    public TutorDirectoryResponse findTutors(@RequestParam(required = false) String keyword,
+                                             @RequestParam(required = false) Long subjectId,
+                                             @RequestParam(required = false) String courseNumber,
+                                             @RequestParam(defaultValue = "20") int size,
+                                             @AuthenticationPrincipal AuthUser me) {
+        return tutorDirectory.find(me.userId(), keyword, subjectId, courseNumber, size);
     }
 
     @GetMapping("/search")

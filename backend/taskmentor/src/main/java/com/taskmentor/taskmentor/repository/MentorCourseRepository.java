@@ -16,6 +16,9 @@ public interface MentorCourseRepository extends JpaRepository<MentorCourse, Long
     String ACTIVE = "c.status = com.taskmentor.taskmentor.enums.CourseStatus.APPROVED "
             + "AND c.mentor.approvalStatus = com.taskmentor.taskmentor.enums.ApprovalStatus.APPROVED";
 
+    String IS_CHOICE = "c.subject.subjectId = :subjectId AND (:courseNumber IS NULL OR c.number = :courseNumber) "
+            + "AND c.status = com.taskmentor.taskmentor.enums.CourseStatus.APPROVED";
+
     interface Owner {
         Long getMentorId();
 

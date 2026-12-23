@@ -2,6 +2,8 @@ package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.BookingRequest;
 import com.taskmentor.taskmentor.dto.BookingResponse;
+import com.taskmentor.taskmentor.dto.DropInResponse;
+import com.taskmentor.taskmentor.dto.DropInsResponse;
 import com.taskmentor.taskmentor.dto.MentorProfileResponse;
 import com.taskmentor.taskmentor.dto.OpenSlotResponse;
 import com.taskmentor.taskmentor.dto.StudentProfileResponse;
@@ -18,6 +20,7 @@ import com.taskmentor.taskmentor.repository.BookingRepository;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.domain.Limit;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,6 +31,8 @@ import java.util.List;
 
 @Service
 public class BookingService {
+
+    private static final int DROP_INS_SHOWN = 5;
 
     private final BookingRepository bookingRepository;
     private final SlotRepository slotRepository;
@@ -52,10 +57,23 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<OpenSlotResponse> getBookableSlots(Long mentorId, Long userId) {
+        requireApproved(mentorId);
+        return slotRepository.findBookable(mentorId, userId, Instant.now()).stream().map(this::toOpenSlot).toList();
+    }
+
+    @Transactional(readOnly = true)
+    public DropInsResponse getDropIns(Long mentorId, Long userId) {
+        requireApproved(mentorId);
+        List<Long> found = slotRepository.findNextDropIns(mentorId, userId, Instant.now(), Limit.of(DROP_INS_SHOWN + 1));
+        List<Slot> next = slotRepository.findWithCourses(found.stream().limit(DROP_INS_SHOWN).toList());
+        return new DropInsResponse(next.stream().map(slot -> DropInResponse.from(slot, campusZone)).toList(),
+                found.size() > DROP_INS_SHOWN);
+    }
+
+    private void requireApproved(Long mentorId) {
         if (!mentorProfileRepository.existsByMentorIdAndApprovalStatus(mentorId, ApprovalStatus.APPROVED)) {
             throw new NotFoundException("Mentor not found");
         }
-        return slotRepository.findBookable(mentorId, userId, Instant.now()).stream().map(this::toOpenSlot).toList();
     }
 
     @Transactional
