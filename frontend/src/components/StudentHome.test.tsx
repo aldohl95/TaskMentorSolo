@@ -35,6 +35,7 @@ test('Home shows the next booked session and the last moment to cancel, skipping
 
 test.each([
   ['2099-03-02T01:00:00-08:00', 'Your next session is today'],
+  ['2099-03-01T23:30:00-08:00', 'Your next session is tomorrow'],
   ['2099-02-26T09:00:00-08:00', 'Your next session is on Monday, Mar 2'],
   ['2099-03-02T10:10:00-08:00', 'Your session is on now']
 ])('at %s Home says "%s"', async (now, heading) => {

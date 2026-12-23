@@ -78,10 +78,12 @@ test('group, drop-in and cancelled sessions say what they are', async () => {
   server.on('GET /availability/slots', ok([
     at(1, '2099-03-02', '09:00', '09:30', { capacity: 4, bookedCount: 2 }),
     at(2, '2099-03-02', '11:00', '12:00', { dropIn: true, capacity: 50, checkInCode: 'K7MQ2XPA', coursesOnly: true, courses: [math151] }),
-    at(3, '2099-03-02', '13:00', '13:30', { status: 'CANCELLED' })
+    at(3, '2099-03-02', '13:00', '13:30', { status: 'CANCELLED' }),
+    at(7, '2099-03-02', '14:00', '14:30', { capacity: 4, bookedCount: 1 })
   ]));
   const user = await openSchedule();
   expect(screen.getByRole('button', { name: /9:00 AM.* 2 of 4 booked/ })).toBeTruthy();
+  expect(screen.getByRole('button', { name: /2:00 PM.* 1 of 4 booked/ })).toBeTruthy();
   await user.click(screen.getByRole('button', { name: /1:00 PM.* Cancelled/ }));
   expect(details().queryByRole('button', { name: 'Move' })).toBeNull();
   await user.click(screen.getByRole('button', { name: /11:00 AM.* Drop-in/ }));

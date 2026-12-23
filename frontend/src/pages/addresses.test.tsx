@@ -1,9 +1,9 @@
-import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import type { AuthResponse } from '../api/schemas.ts';
 import { openAppAt, openTab } from '../test/app.tsx';
 import { approvedMentor, loginAs, mentor, ownStudent } from '../test/data.ts';
-import { ok, server } from '../test/fakeServer.ts';
+import { ok, server, type Reply } from '../test/fakeServer.ts';
 
 const maya = loginAs('STUDENT', { userId: 30 });
 const mia = loginAs('MENTOR', { userId: 20 });
@@ -145,4 +145,43 @@ test('opening a link to a page counts as using that side', async () => {
   cleanup();
   openAppAt('/dashboard', leo);
   await current('Today');
+});
+
+test('a waiting check-in code decides the start page, even for someone who last used the mentor side', async () => {
+  localStorage.setItem('side', JSON.stringify({ userId: 31, side: 'MENTOR' }));
+  sessionStorage.setItem('checkInCode', 'K7MQ2XPA');
+  openAppAt('/dashboard', leo);
+  await current('My bookings');
+});
+
+test('a message belongs to its page: it goes when you leave, and does not come back', async () => {
+  server.on('PUT /students/profile', ok(ownStudent));
+  const user = openAppAt('/profile', maya);
+  await user.click(await screen.findByRole('button', { name: 'Save Profile' }));
+  await screen.findByText('Profile updated successfully!');
+  await openTab(user, 'Find a tutor');
+  expect(screen.queryByText('Profile updated successfully!')).toBeNull();
+  await openTab(user, 'My profile');
+  expect(screen.queryByText('Profile updated successfully!')).toBeNull();
+});
+
+test('a save that finishes after you left tells you on its own page, not on the one you are reading', async () => {
+  let finish: (reply: Reply) => void = () => {};
+  server.on('PUT /students/profile', () => new Promise((resolve) => (finish = resolve)));
+  const user = openAppAt('/profile', maya);
+  await user.click(await screen.findByRole('button', { name: 'Save Profile' }));
+  await openTab(user, 'Find a tutor');
+  await act(async () => finish(ok(ownStudent)));
+  expect(screen.queryByText('Profile updated successfully!')).toBeNull();
+  await openTab(user, 'My profile');
+  expect(await screen.findByText('Profile updated successfully!')).toBeTruthy();
+});
+
+test.each([
+  ['student', '/profile'],
+  ['mentor', '/mentor/profile']
+] as const)('the %s profile page has its own way to log out, for phones', async (who, address) => {
+  const user = openAppAt(address, people[who]);
+  await user.click(await screen.findByRole('button', { name: 'Log out of this device' }));
+  await screen.findByRole('heading', { name: 'Welcome back' });
 });

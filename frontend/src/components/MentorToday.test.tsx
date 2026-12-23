@@ -53,12 +53,14 @@ test('Today leads with the next session: who, what about, what they wrote, and w
 test('a group session lists everyone coming', async () => {
   server.on('GET /availability/slots', ok([today(7, '10:00', '10:30', { capacity: 4, bookedCount: 2 })]));
   server.on('GET /bookings/mentor', ok([booking, { ...booking, bookingId: 10, task: null,
-    student: { ...student, firstName: 'Leo', lastName: 'Self' } }]));
+    student: { ...student, firstName: 'Leo', lastName: 'Self' } },
+  { ...booking, bookingId: 11, slotId: 99, student: { ...student, firstName: 'Someone', lastName: 'Else' } }]));
   openAppAsMentor();
   const hero = await next();
   expect(hero.getByText('2 of 4 booked')).toBeTruthy();
   expect(hero.getByText('Ada Lovelace, Resume review')).toBeTruthy();
   expect(hero.getByText('Leo Self')).toBeTruthy();
+  expect(hero.queryByText(/Someone Else/)).toBeNull();
 });
 
 test('a drop-in that comes next shows its check-in code', async () => {
@@ -76,6 +78,19 @@ test('a paused drop-in shows no code, because students cannot check in to it', a
   const hero = await next();
   expect(hero.getByText('No courses listed, so students can’t check in')).toBeTruthy();
   expect(screen.queryByText(/K7MQ/)).toBeNull();
+});
+
+test('once a session ends while the page is open, Today moves on to the next one', async () => {
+  at('2099-03-02T10:29:45-08:00');
+  server.on('GET /availability/slots', ok([
+    today(7, '10:00', '10:30', { bookedCount: 1 }), today(8, '16:00', '17:00', dropIn)
+  ]));
+  server.on('GET /bookings/mentor', ok([booking]));
+  openAppAsMentor();
+  expect(await screen.findByRole('heading', { name: '2 sessions today' })).toBeTruthy();
+  await vi.advanceTimersByTimeAsync(61_000);
+  expect(await screen.findByRole('heading', { name: '1 session today' })).toBeTruthy();
+  expect((await next()).getByText('Drop-in, Math 151')).toBeTruthy();
 });
 
 test('with nothing today, it says when the next session is', async () => {
