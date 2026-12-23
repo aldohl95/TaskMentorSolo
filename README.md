@@ -19,8 +19,10 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 ## ✨ What works today
 
 - **Accounts:** register and sign in as a **student** or a **mentor**; JWT authentication.
+- **Email verification:** signing up emails a link that works once, for 24 hours. Until it's opened while logged in to that
+  account, the account sees only a "Check your email" page, and the API refuses everything that needs a login.
 - **Password reset:** "Forgot password?" emails a link that works once, for 60 minutes. Setting a new password signs out
-  logins from before it and emails a note that the password was changed.
+  logins from before it, emails a note that the password was changed, and counts as verifying the email.
 - **Role-based access:** students and mentors can only do what their role allows, and people can only see
   their own bookings and private profiles (covered by automated tests).
 - **Profiles:** students and mentors each manage their own profile.
@@ -111,7 +113,8 @@ Next:
 - [x] Email to mentors about an admin's decisions on their account and courses
 - [ ] More email: booking confirmations, calendar invites and reminders
 - [x] Password reset by emailed link
-- [ ] College-email sign-up and rate limiting
+- [x] Email verification by emailed link
+- [ ] Sign-up limited to college emails, and rate limiting
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 
 ---
@@ -168,7 +171,7 @@ Edit `.env` and set:
 | `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | no | Turn on SMTP login and STARTTLS (default `false`); production SMTP such as SES needs both |
 | `MAIL_FROM` | no | No-reply address emails are sent from (default `no-reply@taskmentor.local`) |
 | `APP_URL` | no | Address of the site, used for links in emails (default `http://localhost:5173`) |
-| `EMAIL_JOB_ENABLED` | no | Send queued emails every 30 seconds and delete old reset links (default `true`) |
+| `EMAIL_JOB_ENABLED` | no | Send queued emails every 30 seconds and delete old emailed links (default `true`) |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
@@ -190,7 +193,8 @@ When deployed, whatever serves the site must route `/api` to the backend.
 Admins approve mentors, so nobody can mentor until there is one. The app has no way to make someone an admin; it's done
 once, by hand, in the database:
 
-1. Sign up in the app with a new account for this. An admin account shows only the admin page.
+1. Sign up in the app with a new account for this, and open the link it emails you. An admin account shows only the admin
+   page.
 2. Run this against the database, with that account's email in lowercase (emails are stored that way):
    ```sql
    INSERT INTO user_roles (user_id, role)
@@ -219,7 +223,7 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 (`Content-Type: application/problem+json`):
 
 ```json
-{"status": 409, "title": "Conflict", "detail": "Email already registered"}
+{"status": 409, "title": "Conflict", "detail": "Email already registered. Log in or reset your password."}
 {"status": 400, "detail": "Validation failed", "errors": {"email": "Invalid email format"}}
 ```
 
@@ -231,7 +235,16 @@ Password reset needs no login:
 | Endpoint | Body | Notes |
 |---|---|---|
 | `POST /api/auth/forgot-password` | `{"email": "..."}` | 202 with no body for any well-formed email, so it never says whether an account exists (a malformed email is a 400 with field errors). A real account gets a link to `APP_URL/reset-password#token=...`; at most 3 links per account per hour |
-| `POST /api/auth/reset-password` | `{"token": "...", "password": "..."}` | 204. The password follows sign-up's rules (6–72 characters). A link that is expired, used or unknown is a 400 "This link has expired or was already used." A reset uses up the account's other links, and every token issued before the second of the reset gets a 401 |
+| `POST /api/auth/reset-password` | `{"token": "...", "password": "..."}` | 204. The password follows sign-up's rules (6–72 characters). A link that is expired, used or unknown is a 400 "This link has expired or was already used." A reset uses up the account's other reset links, and every token issued before the second of the reset gets a 401 |
+
+A new account is logged in but unverified: `"emailVerified": false` in the sign-up and login replies. Until its email is
+verified, every endpoint that needs a login is a 403 "Verify your email first", except these three:
+
+| Endpoint | Body | Notes |
+|---|---|---|
+| `POST /api/auth/verify-email` | `{"token": "..."}` | 200 with `{"result": "VERIFIED"}`, or `"ALREADY_VERIFIED"` for an old link on a verified account. An expired, used or unknown link is a 400. Someone else's link is a 409 and isn't used up |
+| `GET /api/auth/email-verification` | | `{"verified": true}` or `false` |
+| `POST /api/auth/email-verification` | | 202, and emails another link to `APP_URL/verify-email#token=...`. 409 once verified; 429 past 3 emails an hour, the sign-up email included |
 
 Only a SHA-256 hash of each link's secret is stored, and links are deleted 30 days after they expire.
 
@@ -239,13 +252,14 @@ Only a SHA-256 hash of each link's secret is stored, and links are deleted 30 da
 |---|---|
 | `200` | Success (including a profile update) |
 | `201` | Created: register, create task, create booking, add a subject, ask for a course, first save of a profile (`Location` header on tasks and bookings) |
-| `202` | Asked for a password reset link (always, whether or not the account exists) |
+| `202` | Asked for a password reset link (always, whether or not the account exists), or for another verification email |
 | `204` | Deleted a task, cancelled a course request, or reset a password |
 | `400` | Invalid input (field errors in `errors`), or a request that makes no sense (e.g. a task from a different mentor) |
 | `401` | Missing, invalid, or expired token; wrong email or password |
-| `403` | Logged in, but the role or ownership does not allow it (e.g. a student creating a task) |
+| `403` | Logged in, but the email isn't verified yet, or the role or ownership does not allow it (e.g. a student creating a task) |
 | `404` | Not found, or hidden from you (other people's bookings and student profiles) |
 | `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed or not approved yet, mentor removed, standing already approved, or something changed since you looked |
+| `429` | Too many verification emails in an hour; try again later |
 
 Profiles are saved with `PUT /api/students/profile` and `PUT /api/mentors/profile` (201 the first time,
 200 afterwards). A mentor's needs a `standing` and the fields that go with it:
@@ -363,6 +377,8 @@ The schema is managed by [Flyway](https://flywaydb.org). The migrations in
 - Column sizes match the request validation limits (`@Size`), and a test sends every field at its maximum length.
 - `V15` lowercases existing emails. If two local accounts differ only in capitals or surrounding spaces, startup stops
   and names the email: recreate the database as below.
+- `V17` leaves existing accounts unverified. Log in and open the emailed link ("Send another email" sends one; locally it
+  arrives in Mailpit).
 
 A database created before Flyway was added (by Hibernate's `ddl-auto=update`) cannot be adopted, and startup
 stops with Flyway's "non-empty schema" error. No production data exists yet, so drop and recreate it:

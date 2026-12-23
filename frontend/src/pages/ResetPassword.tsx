@@ -5,8 +5,7 @@ import authService from '../services/authService';
 import getErrorMessage from '../utils/errorMessage';
 import newPasswordProblem from '../utils/newPassword';
 import { isRefusedLink } from '../utils/refused';
-
-const tokenInAddress = () => new URLSearchParams(window.location.hash.slice(1)).get('token') ?? '';
+import { removeTokenFromAddress, tokenInAddress } from '../utils/tokenInAddress';
 
 function ResetPassword() {
   const navigate = useNavigate();
@@ -18,11 +17,7 @@ function ResetPassword() {
   const [refused, setRefused] = useState(token === '');
   const [loading, setLoading] = useState(false);
 
-  useEffect(() => {
-    if (window.location.hash) {
-      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-    }
-  }, []);
+  useEffect(removeTokenFromAddress, []);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();

@@ -1,15 +1,23 @@
 import { useState } from 'react';
-import type { Role, UserId } from '../api/schemas.ts';
+import type { Role, UserId, VerifyEmailResult } from '../api/schemas.ts';
 import useAuth from '../auth/useAuth';
 import { readSide, saveSide } from '../api/side.ts';
 import { pendingCheckInCode } from '../utils/pendingCheckIn';
+import useArrivalState from '../utils/useArrivalState';
+import NoticeBanner from '../components/NoticeBanner';
 import StudentDashboard from '../components/StudentDashboard';
 import AdminDashboard from '../components/AdminDashboard';
 import MentorDashboard from '../components/MentorDashboard';
 
 const LABEL: Record<Role, string> = { STUDENT: 'Student', MENTOR: 'Mentor', ADMIN: 'Admin' };
 
+const VERIFIED: Record<VerifyEmailResult, string> = {
+  VERIFIED: 'Your email is verified',
+  ALREADY_VERIFIED: 'Your email is already verified'
+};
+
 function Dashboard() {
+  const { emailVerified } = useArrivalState<{ emailVerified: VerifyEmailResult }>();
   // ProtectedRoute guarantees a user here; logging out re-renders the route and redirects.
   const { user, logout } = useAuth();
   const bothSides = user !== null && user.roles.includes('STUDENT') && user.roles.includes('MENTOR');
@@ -65,6 +73,7 @@ function Dashboard() {
 
       {/* Main Content */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        {emailVerified && <NoticeBanner notice={{ kind: 'success', text: VERIFIED[emailVerified] }} />}
         {shown === 'STUDENT' && <StudentDashboard key={user.userId} onApplied={() => switchTo('MENTOR')} />}
         {shown === 'MENTOR' && <MentorDashboard key={user.userId} />}
         {shown === 'ADMIN' && <AdminDashboard key={user.userId} />}

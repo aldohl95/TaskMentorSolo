@@ -29,7 +29,7 @@ const nowSeconds = () => Math.floor(Date.now() / 1000);
 beforeEach(() => store.clear());
 
 test('returns the stored user while the token is valid', () => {
-  const user = { token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7 };
+  const user = { token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7, emailVerified: true };
   localStorage.setItem('user', JSON.stringify(user));
   assert.deepEqual(readLogin(), user);
 });
@@ -54,6 +54,13 @@ test('treats a malformed token as logged out', () => {
 
 test('treats a stored user without the fields the app needs as logged out', () => {
   localStorage.setItem('user', JSON.stringify({ token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'OWNER' }));
+  assert.equal(readLogin(), null);
+  assert.equal(localStorage.getItem('user'), null);
+});
+
+test('drops a login stored before emails were verified, so its owner signs in again', () => {
+  const old = { token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7 };
+  localStorage.setItem('user', JSON.stringify(old));
   assert.equal(readLogin(), null);
   assert.equal(localStorage.getItem('user'), null);
 });

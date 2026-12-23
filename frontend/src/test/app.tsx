@@ -8,14 +8,15 @@ import { saveLogin } from '../api/session.ts';
 import type { AuthResponse } from '../api/schemas.ts';
 import { loginAs } from './data.ts';
 
-export const openAppAt = (path: string, login: AuthResponse | null = null) => {
+export const openAppAt = (path: string, login: AuthResponse | null = null, { strict = false } = {}) => {
   const { pathname, search, hash } = window.location;
   if (path !== pathname + search + hash) window.history.replaceState(null, '', path);
   if (login) saveLogin(login);
   render(
     <QueryClientProvider client={createQueryClient()}>
       <App />
-    </QueryClientProvider>
+    </QueryClientProvider>,
+    { reactStrictMode: strict }
   );
   return userEvent.setup();
 };

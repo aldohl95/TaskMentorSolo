@@ -24,18 +24,20 @@ interface LoginOptions {
   userId?: number;
   email?: string;
   lastsSeconds?: number;
+  emailVerified?: boolean;
 }
 
 export const loginAs = (
   role: Role,
-  { userId = 1, email = `${role.toLowerCase()}@test.example`, lastsSeconds = 3600 }: LoginOptions = {}
+  { userId = 1, email = `${role.toLowerCase()}@test.example`, lastsSeconds = 3600, emailVerified = true }: LoginOptions = {}
 ) =>
   AuthResponseSchema.parse({
     token: `${base64Url({ alg: 'HS256' })}.${base64Url({ sub: email, exp: secondsFromNow(lastsSeconds) })}.signature`,
     email,
     role,
     roles: [role],
-    userId
+    userId,
+    emailVerified
   });
 
 export const task = TaskResponseSchema.parse({

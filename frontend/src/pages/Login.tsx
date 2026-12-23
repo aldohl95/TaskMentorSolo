@@ -1,18 +1,15 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
-import { useNavigate, useLocation, Link } from 'react-router-dom';
+import { useState, type ChangeEvent, type FormEvent } from 'react';
+import { useNavigate, Link } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
 import getErrorMessage from '../utils/errorMessage';
+import { pendingVerification } from '../utils/pendingVerification';
+import useArrivalState from '../utils/useArrivalState';
 
 function Login() {
   const navigate = useNavigate();
   const { login, sessionExpired } = useAuth();
-  const location = useLocation();
-  const [passwordChanged] = useState(
-    () => (location.state as { passwordChanged?: boolean } | null)?.passwordChanged === true
-  );
-  useEffect(() => {
-    if (location.state) navigate(location.pathname, { replace: true, state: null });
-  }, [location, navigate]);
+  const { passwordChanged } = useArrivalState<{ passwordChanged: boolean }>();
+  const [finishingVerification] = useState(() => pendingVerification() !== null);
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -59,7 +56,12 @@ function Login() {
               Password changed, please log in.
             </div>
           )}
-          {sessionExpired && !passwordChanged && !error && (
+          {finishingVerification && !passwordChanged && !error && (
+            <div role="status" className="bg-yellow-50 border border-yellow-400 text-yellow-900 px-4 py-3 rounded">
+              Log in to finish verifying your email.
+            </div>
+          )}
+          {sessionExpired && !finishingVerification && !passwordChanged && !error && (
             <div role="status" className="bg-yellow-50 border border-yellow-400 text-yellow-900 px-4 py-3 rounded">
               Your session expired. Please sign in again.
             </div>
