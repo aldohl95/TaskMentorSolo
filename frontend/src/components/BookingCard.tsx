@@ -1,17 +1,19 @@
-import { campusDate, campusTimeRange } from '../utils/campusTime';
 import type { ReactNode } from 'react';
-import { bookingState, cancelledByText, type BookingState, type Viewer } from '../utils/bookings';
 import type { BookingResponse } from '../api/schemas.ts';
+import { bookingState, cancelledByText, placeOf, type BookingState, type Viewer } from '../utils/bookings';
+import { campusDate, campusTimeRange } from '../utils/campusTime';
+import { QUIET_BUTTON } from '../utils/styles';
+import Avatar from './Avatar';
 
 const STATE_COLORS: Record<BookingState, string> = {
-  Booked: 'bg-green-100 text-green-800',
-  Cancelled: 'bg-gray-200 text-gray-600',
-  Past: 'bg-blue-100 text-blue-800'
+  Booked: 'bg-peach-soft',
+  Cancelled: 'bg-danger-soft text-danger',
+  Past: 'bg-lilac'
 };
 
 interface BookingCardProps {
   booking: BookingResponse;
-  person: { firstName: string; lastName: string };
+  person: { firstName: string; lastName: string; photoUrl?: string | null };
   viewer: Viewer;
   children?: ReactNode;
 }
@@ -20,31 +22,28 @@ function BookingCard({ booking, person, viewer, children }: BookingCardProps) {
   const state = bookingState(booking);
   const cancelledBy = cancelledByText(booking, viewer);
   return (
-    <div className="border border-gray-200 rounded-lg p-4">
-      <div className="flex justify-between items-start mb-2">
-        <div>
-          <h3 className="font-bold text-lg">{person.firstName} {person.lastName}</h3>
-          {booking.task && <p className="text-sm text-gray-600">{booking.task.title}</p>}
+    <li className="py-5 border-t border-line first:border-t-0 space-y-3">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="w-full sm:w-52">
+          <p className="text-lg font-bold leading-snug">{campusDate(booking.startsAt)}</p>
+          <p>{campusTimeRange(booking)}</p>
         </div>
-        <span className={`px-3 py-1 rounded-full text-xs font-semibold ${STATE_COLORS[state]}`}>{state}</span>
+        <div className="flex-1 basis-52 min-w-0 flex items-center gap-3.5">
+          <Avatar person={person} />
+          <div className="min-w-0">
+            <h3 className="font-bold break-words">{person.firstName} {person.lastName}</h3>
+            {booking.task && <p className="text-mauve break-words">{booking.task.title}</p>}
+            <p className="text-mauve break-words">{placeOf(booking)}</p>
+          </div>
+        </div>
+        {booking.meetingLink && (
+          <a href={booking.meetingLink} target="_blank" rel="noopener noreferrer" className={QUIET_BUTTON}>
+            Join meeting
+          </a>
+        )}
+        <span className={`px-3 py-1 rounded-full text-sm font-semibold ${STATE_COLORS[state]}`}>{state}</span>
       </div>
-      <div className="space-y-2 text-sm text-gray-700">
-        <p>
-          <span className="font-semibold">When:</span> {campusDate(booking.startsAt)},{' '}
-          {campusTimeRange(booking)}
-        </p>
-        <p>
-          <span className="font-semibold">Where:</span>{' '}
-          {booking.mode === 'IN_PERSON' ? `${booking.building} ${booking.room}` : 'Online'}
-          {booking.meetingLink && (
-            <>
-              {' '}
-              <a href={booking.meetingLink} target="_blank" rel="noopener noreferrer" className="text-indigo-600 underline">
-                Join meeting
-              </a>
-            </>
-          )}
-        </p>
+      <div className="space-y-2 sm:pl-58 break-words empty:hidden">
         {cancelledBy && (
           <p>
             <span className="font-semibold">{cancelledBy}</span>
@@ -53,7 +52,7 @@ function BookingCard({ booking, person, viewer, children }: BookingCardProps) {
         )}
         {children}
       </div>
-    </div>
+    </li>
   );
 }
 

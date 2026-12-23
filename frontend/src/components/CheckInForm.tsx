@@ -6,6 +6,7 @@ import type { Notify } from '../utils/notice';
 import { forgetCheckInCode, pendingCheckInCode } from '../utils/pendingCheckIn';
 import { INPUT_CLASS } from '../utils/inputClass';
 import withNotice from '../utils/withNotice';
+import { CARD, QUIET_BUTTON } from '../utils/styles';
 import Field from './Field';
 
 function CheckInForm({ onNotice }: { onNotice: Notify }) {
@@ -23,7 +24,7 @@ function CheckInForm({ onNotice }: { onNotice: Notify }) {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-wrap items-end gap-2 mb-6">
+    <form onSubmit={handleSubmit} className={`${CARD} flex flex-wrap items-end gap-3`}>
       <div className="flex-1 min-w-48">
         <Field label="Check-in code">
           <input
@@ -39,7 +40,7 @@ function CheckInForm({ onNotice }: { onNotice: Notify }) {
       <button
         type="submit"
         disabled={checkIn.isPending}
-        className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+        className={QUIET_BUTTON}
       >
         Check in
       </button>

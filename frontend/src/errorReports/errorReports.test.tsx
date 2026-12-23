@@ -1,8 +1,8 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, expect, onTestFinished, test } from 'vitest';
 import { z } from 'zod';
 import { api } from '../api/client.ts';
-import { openAppAsStudent, openAppAt, openTab } from '../test/app.tsx';
+import { answerDialog, openAppAsStudent, openAppAt, openTab } from '../test/app.tsx';
 import { booking, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 import { startErrorReports } from './errorReports.ts';
@@ -60,10 +60,10 @@ test('a save the server fails is reported by its pattern, and its message still 
   start();
   server.on('GET /bookings/student', ok([booking]));
   server.on('POST /bookings/9/cancel', fails(500, 'Something broke'));
-  vi.spyOn(window, 'prompt').mockReturnValue('private words');
   const user = openAppAsStudent();
   await openTab(user, 'My bookings');
   await user.click(await screen.findByRole('button', { name: /cancel/i }));
+  await answerDialog(user, 'Cancel booking', 'private words');
 
   expect(await screen.findByText('Something broke')).toBeTruthy();
   await waitFor(() => expect(reports()).toHaveLength(1));

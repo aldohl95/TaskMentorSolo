@@ -35,6 +35,12 @@ export const openTab = (user: ReturnType<typeof userEvent.setup>, name: string) 
 export const pressFilter = (user: ReturnType<typeof userEvent.setup>, name: string) =>
   user.click(screen.getByRole('button', { name }));
 
+export const answerDialog = async (user: ReturnType<typeof userEvent.setup>, button: string, typed = '') => {
+  const dialog = within(await screen.findByRole('dialog'));
+  if (typed) await user.type(dialog.getByRole('textbox'), typed);
+  await user.click(dialog.getByRole('button', { name: button }));
+};
+
 export const makeTimeSkippable = () => vi.useFakeTimers({ shouldAdvanceTime: true });
 
 export const skipMinutes = (minutes: number) => act(() => vi.advanceTimersByTimeAsync(minutes * 60_000));

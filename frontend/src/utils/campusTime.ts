@@ -8,6 +8,9 @@ const format = (isoWithOffset: string, options: Intl.DateTimeFormatOptions) =>
 export const campusDate = (isoWithOffset: string) =>
   format(isoWithOffset, { weekday: 'long', month: 'short', day: 'numeric', year: 'numeric' });
 
+export const campusShortDate = (isoWithOffset: string) =>
+  format(isoWithOffset, { weekday: 'long', month: 'short', day: 'numeric' });
+
 export const campusTimeRange = ({ startsAt, endsAt }: { startsAt: string; endsAt: string }) => {
   const time: Intl.DateTimeFormatOptions = { hour: 'numeric', minute: '2-digit' };
   return `${format(startsAt, time)} to ${format(endsAt, time)}`;
@@ -15,6 +18,28 @@ export const campusTimeRange = ({ startsAt, endsAt }: { startsAt: string; endsAt
 
 export const campusClockTime = (isoWithOffset: string) =>
   format(isoWithOffset, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ');
+
+const offsetMinutes = (isoWithOffset: string) => {
+  const [, sign, hours, minutes] = /([+-])(\d{2}):(\d{2})$/.exec(isoWithOffset) ?? [];
+  return (sign === '-' ? -1 : 1) * (Number(hours ?? 0) * 60 + Number(minutes ?? 0));
+};
+
+export const campusDayOf = (now: number, near: string) =>
+  new Date(now + offsetMinutes(near) * 60_000).toISOString().slice(0, 10);
+
+const nextDay = (day: string) => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
+
+export const whenInWords = (startsAt: string, now: number) => {
+  const today = campusDayOf(now, startsAt);
+  const day = startsAt.slice(0, 10);
+  if (day === today) return 'today';
+  return day === nextDay(today) ? 'tomorrow' : `on ${campusShortDate(startsAt)}`;
+};
+
+export const cancelMoment = ({ startsAt, cancelUntil }: { startsAt: string; cancelUntil: string }) =>
+  cancelUntil.slice(0, 10) === startsAt.slice(0, 10)
+    ? campusClockTime(cancelUntil)
+    : `${campusShortDate(cancelUntil)}, ${campusClockTime(cancelUntil)}`;
 
 export const clockTimeLabel = (clockTime: string) => campusClockTime(`2000-01-01T${clockTime}`);
 

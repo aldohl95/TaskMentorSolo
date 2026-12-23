@@ -33,7 +33,7 @@ const lastSearch = () => server.requests('GET /mentors/search').at(-1)?.params;
 test('choosing a subject shows only its tutors, then offers the courses that have one', async () => {
   const user = await openFinder();
   expect(screen.queryByLabelText('Course')).toBeNull();
-  await user.selectOptions(await screen.findByLabelText('Subject'), 'Math');
+  await user.click(await screen.findByRole('button', { name: 'Math' }));
 
   await waitFor(() => expect(screen.queryByText('Leo Reviewer')).toBeNull());
   expect(await screen.findByText('Maya Tutor')).toBeTruthy();
@@ -47,13 +47,13 @@ test('choosing a subject shows only its tutors, then offers the courses that hav
 
 test('changing the subject forgets the course, and the search box still counts', async () => {
   const user = await openFinder();
-  await user.selectOptions(await screen.findByLabelText('Subject'), 'Math');
+  await user.click(await screen.findByRole('button', { name: 'Math' }));
   await user.selectOptions(await screen.findByLabelText('Course'), 'Math 151');
-  await user.type(screen.getByPlaceholderText(/Search by name/), 'navy');
+  await user.type(screen.getByRole('searchbox'), 'navy');
   await user.click(screen.getByRole('button', { name: 'Search' }));
   await waitFor(() => expect(lastSearch()).toEqual({ keyword: 'navy', subjectId: 40, courseNumber: '151' }));
 
-  await user.selectOptions(screen.getByLabelText('Subject'), 'History');
+  await user.click(await screen.findByRole('button', { name: 'History' }));
   await waitFor(() => expect(lastSearch()).toEqual({ keyword: 'navy', subjectId: 41 }));
 });
 
@@ -67,10 +67,10 @@ test('a mentor’s card lists the courses they tutor, in order', async () => {
 test('booking from a filtered course has its task already chosen', async () => {
   server.on('POST /bookings', ok({ ...booking, task: tutoringTask }));
   const user = await openFinder();
-  await user.selectOptions(await screen.findByLabelText('Subject'), 'Math');
+  await user.click(await screen.findByRole('button', { name: 'Math' }));
   await user.selectOptions(await screen.findByLabelText('Course'), 'Math 151');
   await waitFor(() => expect(lastSearch()).toEqual({ subjectId: 40, courseNumber: '151' }));
-  await user.click(await screen.findByRole('button', { name: 'Book Session' }));
+  await user.click(await screen.findByRole('button', { name: /^See times/ }));
   await user.click(await screen.findByRole('radio'));
   await user.click(screen.getByRole('button', { name: 'Book' }));
 
@@ -84,7 +84,7 @@ test('a course withdrawn while booking is explained, and no longer offered', asy
     return fails(409, 'This mentor no longer offers that task');
   });
   const user = await openFinder();
-  const [bookMaya] = screen.getAllByRole('button', { name: 'Book Session' });
+  const [bookMaya] = screen.getAllByRole('button', { name: /^See times/ });
   if (!bookMaya) throw new Error('No Book Session button');
   await user.click(bookMaya);
   await user.selectOptions(screen.getByLabelText('What do you need help with?'), 'Tutoring: Math 151');
@@ -104,7 +104,7 @@ test('subjects that fail to load say so, and mentors still show', async () => {
 
 test('a course withdrawn before booking is never silently swapped for no topic', async () => {
   const user = await openFinder();
-  const [bookMaya] = screen.getAllByRole('button', { name: 'Book Session' });
+  const [bookMaya] = screen.getAllByRole('button', { name: /^See times/ });
   if (!bookMaya) throw new Error('No Book Session button');
   await user.click(bookMaya);
   await user.selectOptions(screen.getByLabelText('What do you need help with?'), 'Tutoring: Math 151');
@@ -130,10 +130,10 @@ test('a withdrawn course stops being offered even when the filter then hides the
     return fails(409, 'This mentor no longer offers that task');
   });
   const user = await openFinder();
-  await user.selectOptions(await screen.findByLabelText('Subject'), 'Math');
+  await user.click(await screen.findByRole('button', { name: 'Math' }));
   await user.selectOptions(await screen.findByLabelText('Course'), 'Math 151');
   await waitFor(() => expect(lastSearch()).toEqual({ subjectId: 40, courseNumber: '151' }));
-  await user.click(await screen.findByRole('button', { name: 'Book Session' }));
+  await user.click(await screen.findByRole('button', { name: /^See times/ }));
   await user.click(await screen.findByRole('radio'));
   await user.click(screen.getByRole('button', { name: 'Book' }));
 
@@ -155,7 +155,7 @@ const radios = () => screen.queryAllByRole<HTMLInputElement>('radio');
 
 const bookMaya = async () => {
   const user = await openFinder();
-  const [button] = screen.getAllByRole('button', { name: 'Book Session' });
+  const [button] = screen.getAllByRole('button', { name: /^See times/ });
   if (!button) throw new Error('No Book Session button');
   await user.click(button);
   return user;

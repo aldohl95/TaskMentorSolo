@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
-import { makeTimeSkippable, openAppAsStudent, openTab, skipMinutes } from '../test/app.tsx';
+import { beforeEach, expect, test } from 'vitest';
+import { answerDialog, makeTimeSkippable, openAppAsStudent, openTab, skipMinutes } from '../test/app.tsx';
 import { booking, cancelledBooking, mentor, openSlot, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
@@ -73,7 +73,7 @@ test('a search that fails does not leave the old results looking like its answer
   await screen.findByText('Grace Hopper');
 
   server.on('GET /mentors/search', fails());
-  await user.type(screen.getByPlaceholderText(/Search by name/), 'cobol');
+  await user.type(screen.getByRole('searchbox'), 'cobol');
   await user.click(screen.getByRole('button', { name: 'Search' }));
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load mentors");
@@ -111,10 +111,10 @@ test('cancelling a booking shows it as cancelled', async () => {
     server.on('GET /bookings/student', ok([cancelledBooking('STUDENT')]));
     return ok(cancelledBooking('STUDENT'));
   });
-  vi.spyOn(window, 'prompt').mockReturnValue('Ill');
   const user = openAppAsStudent();
   await openTab(user, 'My bookings');
   await user.click(await screen.findByRole('button', { name: 'Cancel booking' }));
+  await answerDialog(user, 'Cancel booking', 'Ill');
 
   expect(await screen.findByText('Cancelled by you')).toBeTruthy();
   expect(screen.getByText('Booking cancelled')).toBeTruthy();
@@ -126,10 +126,10 @@ test('bookings that cannot be refreshed stay on screen with a warning', async ()
     server.on('GET /bookings/student', fails());
     return ok(cancelledBooking('STUDENT'));
   });
-  vi.spyOn(window, 'prompt').mockReturnValue('');
   const user = openAppAsStudent();
   await openTab(user, 'My bookings');
   await user.click(await screen.findByRole('button', { name: 'Cancel booking' }));
+  await answerDialog(user, 'Cancel booking');
 
   expect((await screen.findByRole('alert')).textContent).toContain('may be out of date');
   expect(screen.getByText('Grace Hopper')).toBeTruthy();
@@ -137,7 +137,7 @@ test('bookings that cannot be refreshed stay on screen with a warning', async ()
 
 const openDialog = async (user = openAppAsStudent()) => {
   await openTab(user, 'Find a tutor');
-  await user.click(await screen.findByRole('button', { name: 'Book Session' }));
+  await user.click(await screen.findByRole('button', { name: /^See times/ }));
   return { user, dialog: within(screen.getByRole('dialog')) };
 };
 
@@ -179,7 +179,7 @@ test('an empty list that cannot be refreshed is not shown as empty', async () =>
   await openTab(user, 'My bookings');
   await screen.findByText(/No bookings yet/);
   await openTab(user, 'Find a tutor');
-  await user.click(await screen.findByRole('button', { name: 'Book Session' }));
+  await user.click(await screen.findByRole('button', { name: /^See times/ }));
   await user.click(await screen.findByRole('radio'));
   await user.click(screen.getByRole('button', { name: 'Book' }));
 

@@ -4,6 +4,13 @@ import { fails, ok, server } from './fakeServer.ts';
 
 server.install();
 
+HTMLDialogElement.prototype.showModal = function () {
+  this.open = true;
+};
+HTMLDialogElement.prototype.close = function () {
+  this.open = false;
+};
+
 beforeEach(() => {
   server.on('POST /auth/logout', { status: 204 });
   server.on('GET /subjects/tutored', ok([]));

@@ -21,7 +21,7 @@ function StudentProfilePage({ onNotice }: { onNotice: Notify }) {
           (applying ? (
             <ApplyToMentor onNotice={onNotice} onApplied={() => navigate('/mentor/profile')} />
           ) : (
-            <section className={`${CARD} bg-peach-soft space-y-4`}>
+            <section className={`${CARD} bg-peach-soft! space-y-4`}>
               <h2 className={SECTION_TITLE}>Good at a course?</h2>
               <p>
                 You can tutor other students and keep booking sessions yourself. Staff approve each tutor and course.

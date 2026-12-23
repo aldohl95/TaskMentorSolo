@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
 import { approvedMentor, booking, cancelledBooking, mentor, openSlot, slot, ownStudent } from '../test/data.ts';
@@ -136,12 +136,13 @@ test('students see each mentor’s standing with what fits it', async () => {
   const user = openAppAsStudent();
 
   await openTab(user, 'Find a tutor');
-  expect(await screen.findByText('Professional: Engineer, Navy')).toBeTruthy();
-  expect(screen.getByText('Professor: History')).toBeTruthy();
-  expect(screen.getByText('Peer: Maths, class of 2027')).toBeTruthy();
+  const cards = within((await screen.findAllByRole('article'))[0]?.parentElement ?? document.body);
+  expect(cards.getByText('Professional: Engineer, Navy')).toBeTruthy();
+  expect(cards.getByText('Professor: History')).toBeTruthy();
+  expect(cards.getByText('Peer: Maths, class of 2027')).toBeTruthy();
 
   await openTab(user, 'My bookings');
-  expect((await screen.findAllByText('Professor: History')).length).toBe(2);
+  expect(within(await screen.findByRole('listitem')).getByText('Professor: History')).toBeTruthy();
 });
 
 const removed = { ...approvedMentor, approvalStatus: 'REMOVED', refusalReason: 'Three complaints' };
@@ -237,7 +238,7 @@ test('a student booking a mentor who was just removed stops being offered their 
   });
   const user = openAppAsStudent();
   await openTab(user, 'Find a tutor');
-  await user.click(await screen.findByRole('button', { name: 'Book Session' }));
+  await user.click(await screen.findByRole('button', { name: /^See times/ }));
   await user.click(await screen.findByRole('radio'));
   await user.click(screen.getByRole('button', { name: 'Book' }));
 
@@ -245,5 +246,5 @@ test('a student booking a mentor who was just removed stops being offered their 
   expect(await screen.findByText('No open times right now.')).toBeTruthy();
   expect(screen.queryByRole('radio')).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Close' }));
-  expect(await screen.findByText('No mentors found.')).toBeTruthy();
+  expect(await screen.findByText('No tutors match. Try another subject or a shorter search.')).toBeTruthy();
 });

@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import type { SubjectId } from '../api/schemas.ts';
 import { SESSION_BOOKED } from '../utils/notice';
 import FindMentorsTab from './FindMentorsTab';
 import PageStack, { type Arrival } from './PageStack';
@@ -8,15 +10,29 @@ import StudentProfilePage from './StudentProfilePage';
 
 function StudentDashboard({ arrival }: { arrival: Arrival }) {
   const navigate = useNavigate();
+  const [subjectId, setSubjectId] = useState<SubjectId | null>(null);
   return (
     <PageStack
       arrival={arrival}
       pages={[
-        { address: '/home', content: () => <StudentHome /> },
+        {
+          address: '/home',
+          content: (onNotice) => (
+            <StudentHome
+              onNotice={onNotice}
+              onSubject={(chosen) => {
+                setSubjectId(chosen);
+                navigate('/find');
+              }}
+            />
+          )
+        },
         {
           address: '/find',
           content: (onNotice) => (
             <FindMentorsTab
+              subjectId={subjectId}
+              onSubject={setSubjectId}
               onBooked={() => {
                 onNotice(SESSION_BOOKED, '/bookings');
                 navigate('/bookings');

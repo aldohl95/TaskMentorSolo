@@ -1,14 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { mentorSearchQuery, tutoredSubjectsQuery } from '../api/queries.ts';
-import type { MentorProfileResponse } from '../api/schemas.ts';
-import { describeStanding } from '../utils/standing';
+import type { MentorProfileResponse, SubjectId } from '../api/schemas.ts';
 import useAuth from '../auth/useAuth';
 import { courseName } from '../utils/courseName';
 import { INPUT_CLASS } from '../utils/inputClass';
+import { describeStanding } from '../utils/standing';
+import { CARD, CHIP, MAIN_BUTTON, PAGE_TITLE } from '../utils/styles';
+import Avatar from './Avatar';
 import BookSessionDialog from './BookSessionDialog';
 import Field from './Field';
 import Loaded from './Loaded';
+
+const LONGEST_BIO = 140;
 
 const tutors = (mentor: MentorProfileResponse) =>
   (mentor.tasks ?? [])
@@ -16,15 +20,22 @@ const tutors = (mentor: MentorProfileResponse) =>
     .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
     .join(', ');
 
-function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
+const shortBio = (bio: string) => (bio.length > LONGEST_BIO ? `${bio.slice(0, LONGEST_BIO).trimEnd()}…` : bio);
+
+interface FindMentorsTabProps {
+  subjectId: SubjectId | null;
+  onSubject: (id: SubjectId | null) => void;
+  onBooked: () => void;
+}
+
+function FindMentorsTab({ subjectId, onSubject, onBooked }: FindMentorsTabProps) {
   const [keyword, setKeyword] = useState('');
   const [searched, setSearched] = useState('');
-  const [subjectId, setSubjectId] = useState('');
   const [courseNumber, setCourseNumber] = useState('');
   const [selected, setSelected] = useState<MentorProfileResponse | null>(null);
   const { user } = useAuth();
   const subjects = useQuery(tutoredSubjectsQuery);
-  const subject = subjects.data?.find((option) => String(option.subjectId) === subjectId);
+  const subject = subjects.data?.find((option) => option.subjectId === subjectId);
   const number = subject?.courseNumbers.find((option) => option === courseNumber);
   const mentors = useQuery(
     mentorSearchQuery({
@@ -34,13 +45,14 @@ function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
     })
   );
 
-  const handleSearch = () => {
+  const handleSearch = (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
     if (keyword === searched) mentors.refetch();
     else setSearched(keyword);
   };
 
-  const handleSubject = (chosen: string) => {
-    setSubjectId(chosen);
+  const handleSubject = (chosen: SubjectId | null) => {
+    onSubject(chosen);
     setCourseNumber('');
   };
 
@@ -50,97 +62,91 @@ function FindMentorsTab({ onBooked }: { onBooked: () => void }) {
   };
 
   return (
-    <div>
-      <div className="bg-white shadow rounded-lg p-6 mb-6">
-        <div className="flex gap-2">
-          <input
-            type="text"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
-            placeholder="Search by name, company, department, major, expertise..."
-            className="flex-1 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
-          />
-          <button
-            onClick={handleSearch}
-            className="px-6 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-          >
-            Search
-          </button>
+    <div className="space-y-6">
+      <h1 className={PAGE_TITLE}>Who can help you?</h1>
+      <form role="search" onSubmit={handleSearch} className="flex flex-wrap items-end gap-3">
+        <div className="flex-1 basis-40">
+          <Field label="Search by name, company, major or expertise">
+            <input
+              type="search"
+              value={keyword}
+              onChange={(e) => setKeyword(e.target.value)}
+              placeholder="Try calculus"
+              className={`${INPUT_CLASS} min-h-14 rounded-full px-6 text-lg`}
+            />
+          </Field>
         </div>
-        <div className="mt-4">
-          <Loaded query={subjects} what="subjects">
-            {(options) => (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <Field label="Subject">
-                  <select
-                    value={subject ? subjectId : ''}
-                    onChange={(e) => handleSubject(e.target.value)}
-                    className={INPUT_CLASS}
-                  >
-                    <option value="">Any subject</option>
-                    {options.map((option) => (
-                      <option key={option.subjectId} value={option.subjectId}>{option.name}</option>
+        <button type="submit" className={`${MAIN_BUTTON} min-h-14`}>Search</button>
+      </form>
+      <Loaded query={subjects} what="subjects">
+        {(options) => (
+          <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
+            <div role="group" aria-label="Subject" className="flex flex-wrap gap-2.5">
+              <button type="button" aria-pressed={!subject} onClick={() => handleSubject(null)} className={CHIP}>
+                All
+              </button>
+              {options.map((option) => (
+                <button
+                  key={option.subjectId}
+                  type="button"
+                  aria-pressed={option.subjectId === subject?.subjectId}
+                  onClick={() => handleSubject(option.subjectId)}
+                  className={CHIP}
+                >
+                  {option.name}
+                </button>
+              ))}
+            </div>
+            {subject && (
+              <div className="w-full sm:w-60">
+                <Field label="Course">
+                  <select value={number ?? ''} onChange={(e) => setCourseNumber(e.target.value)} className={INPUT_CLASS}>
+                    <option value="">Any course</option>
+                    {subject.courseNumbers.map((option) => (
+                      <option key={option} value={option}>{subject.name} {option}</option>
                     ))}
                   </select>
                 </Field>
-                {subject && (
-                  <Field label="Course">
-                    <select
-                      value={number ?? ''}
-                      onChange={(e) => setCourseNumber(e.target.value)}
-                      className={INPUT_CLASS}
-                    >
-                      <option value="">Any course</option>
-                      {subject.courseNumbers.map((option) => (
-                        <option key={option} value={option}>{subject.name} {option}</option>
-                      ))}
-                    </select>
-                  </Field>
-                )}
               </div>
             )}
-          </Loaded>
-        </div>
-      </div>
+          </div>
+        )}
+      </Loaded>
 
       <Loaded query={mentors} what="mentors">
         {(results) => {
           const found = results.filter((mentor) => mentor.userId !== user?.userId);
           return found.length === 0 ? (
-            <p className="text-gray-600">No mentors found.</p>
+            <p className="text-lg">No tutors match. Try another subject or a shorter search.</p>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid lg:grid-cols-2 gap-5">
               {found.map((mentor) => (
-                <div key={mentor.mentorId} className="bg-white shadow rounded-lg p-6">
-                  <div className="flex items-center mb-4">
-                    {mentor.photoUrl ? (
-                      <img src={mentor.photoUrl} alt={mentor.firstName} className="w-16 h-16 rounded-full mr-4" />
-                    ) : (
-                      <div className="w-16 h-16 rounded-full bg-indigo-100 flex items-center justify-center mr-4">
-                        <span className="text-xl font-bold text-indigo-600">
-                          {mentor.firstName?.[0]}{mentor.lastName?.[0]}
-                        </span>
-                      </div>
-                    )}
-                    <div>
-                      <h3 className="font-bold text-lg">{mentor.firstName} {mentor.lastName}</h3>
-                      <p className="text-sm text-gray-600">{describeStanding(mentor)}</p>
+                <article key={mentor.mentorId} className={`${CARD} flex flex-col gap-3.5 min-w-0`}>
+                  <div className="flex items-center gap-4">
+                    <Avatar person={mentor} large />
+                    <div className="min-w-0">
+                      <h2 className="text-xl font-bold leading-snug break-words">{mentor.firstName} {mentor.lastName}</h2>
+                      <p className="text-mauve break-words">{describeStanding(mentor)}</p>
                     </div>
                   </div>
-                  <p className="text-sm text-gray-600 mb-4">{mentor.bio?.substring(0, 100)}...</p>
-                  {tutors(mentor) && <p className="text-sm text-gray-700 mb-4">Tutors: {tutors(mentor)}</p>}
+                  {tutors(mentor) && <p className="font-semibold">Tutors: {tutors(mentor)}</p>}
+                  {mentor.bio && <p className="text-mauve break-words">{shortBio(mentor.bio)}</p>}
                   {mentor.expertise && (
-                    <p className="text-xs text-gray-500 mb-4">
+                    <p className="text-mauve break-words">
                       <span className="font-semibold">Expertise:</span> {mentor.expertise}
                     </p>
                   )}
-                  <button
-                    onClick={() => setSelected(mentor)}
-                    className="w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  >
-                    Book Session
-                  </button>
-                </div>
+                  <div className="mt-auto pt-1">
+                    <button
+                      type="button"
+                      onClick={() => setSelected(mentor)}
+                      aria-label={`See times with ${mentor.firstName} ${mentor.lastName}`}
+                      className={MAIN_BUTTON}
+                    >
+                      See times
+                    </button>
+                  </div>
+                </article>
               ))}
             </div>
           );

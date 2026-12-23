@@ -7,6 +7,7 @@ import type { Notify } from '../utils/notice';
 import { sessionTime } from '../utils/sessionTime';
 import unreachable from '../utils/unreachable';
 import withNotice from '../utils/withNotice';
+import { CARD, LINE_BUTTON, MAIN_BUTTON, SECTION_TITLE } from '../utils/styles';
 import Loaded from './Loaded';
 
 const answerState = ({ source, status, reason }: MyAttendanceResponse) => {
@@ -26,7 +27,7 @@ const answerState = ({ source, status, reason }: MyAttendanceResponse) => {
   }
 };
 
-function HoursToConfirm({ onNotice }: { onNotice: Notify }) {
+function HoursToConfirm({ onNotice, answered }: { onNotice: Notify; answered: boolean }) {
   const rows = useQuery(myAttendanceQuery);
   const confirm = useSave(hoursService.confirm, [KEYS.attendance]);
   const dispute = useSave(hoursService.dispute, [KEYS.attendance]);
@@ -44,47 +45,55 @@ function HoursToConfirm({ onNotice }: { onNotice: Notify }) {
       return "Thanks. We'll review these hours.";
     });
 
+  if (answered && !rows.data) return null;
+
   return (
     <Loaded query={rows} what="your tutoring hours">
-      {(loaded) => loaded.length > 0 && (
-    <section className="mb-6">
-      <h3 className="text-lg font-semibold mb-2">Your tutoring hours</h3>
-      <ul className="space-y-3">
-        {loaded.map((row) => (
-          <li key={row.attendanceId} className="border rounded-lg p-4 space-y-1 text-sm text-gray-700">
-            <p className="font-semibold text-gray-900">{sessionTime(row)}</p>
-            <p>
-              {row.minutes === null
-                ? `You checked in to ${row.mentorName}'s drop-in.`
-                : `${row.mentorName} logged ${row.minutes} minutes with you.`}
-            </p>
-            {row.status === 'WAITING' ? (
-              <div className="flex gap-2 pt-1">
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleConfirm(row.attendanceId)}
-                  className="px-3 py-1 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+      {(loaded) => {
+        const shown = loaded.filter(({ status }) => (status !== 'WAITING') === answered);
+        return shown.length > 0 && (
+          <section className="space-y-3.5">
+            <h2 className={SECTION_TITLE}>{answered ? 'Your tutoring hours' : 'Needs your answer'}</h2>
+            <ul className="space-y-3">
+              {shown.map((row) => (
+                <li
+                  key={row.attendanceId}
+                  className={`${CARD} space-y-1.5 ${row.status === 'WAITING' ? 'bg-peach-soft!' : ''}`}
                 >
-                  Confirm
-                </button>
-                <button
-                  type="button"
-                  disabled={saving}
-                  onClick={() => handleDispute(row.attendanceId)}
-                  className="px-3 py-1 border border-red-300 text-red-700 rounded-md hover:bg-red-50 disabled:opacity-50"
-                >
-                  I wasn&apos;t there
-                </button>
-              </div>
-            ) : (
-              <p className={row.status === 'REJECTED' ? 'text-red-700' : 'text-gray-600'}>{answerState(row)}</p>
-            )}
-          </li>
-        ))}
-      </ul>
-    </section>
-      )}
+                  <p className="font-bold">{sessionTime(row)}</p>
+                  <p>
+                    {row.minutes === null
+                      ? `You checked in to ${row.mentorName}'s drop-in.`
+                      : `${row.mentorName} logged ${row.minutes} minutes with you.`}
+                  </p>
+                  {row.status === 'WAITING' ? (
+                    <div className="flex flex-wrap items-center gap-2.5 pt-2">
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleConfirm(row.attendanceId)}
+                        className={MAIN_BUTTON}
+                      >
+                        Confirm
+                      </button>
+                      <button
+                        type="button"
+                        disabled={saving}
+                        onClick={() => handleDispute(row.attendanceId)}
+                        className={LINE_BUTTON}
+                      >
+                        I wasn&apos;t there
+                      </button>
+                    </div>
+                  ) : (
+                    <p className={row.status === 'REJECTED' ? 'text-danger' : 'text-mauve'}>{answerState(row)}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </section>
+        );
+      }}
     </Loaded>
   );
 }

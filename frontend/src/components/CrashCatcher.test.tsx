@@ -92,7 +92,7 @@ test('trying again waits only five seconds for data that never comes', async () 
   expect(tryAgain().hasAttribute('disabled')).toBe(true);
   await skipMinutes(2 / 60);
 
-  expect(await screen.findByText('When:')).toBeTruthy();
+  expect(await screen.findByText('Science Hall 101')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
@@ -122,8 +122,7 @@ test('a crash on the mentor side says so', async () => {
 
 test('each crash is reported with its page and tab', async () => {
   onTestFinished(startErrorReports(api.postWithoutCookies));
-  const user = openAppAsStudent();
-  await openTab(user, 'My bookings');
+  openAppAsStudent('/bookings');
   await screen.findByRole('alert');
 
   await waitFor(() => expect(server.requests('POST /error-reports')).toHaveLength(1));
