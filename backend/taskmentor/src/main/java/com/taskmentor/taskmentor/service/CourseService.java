@@ -43,6 +43,7 @@ public class CourseService {
     private final TaskRepository taskRepository;
     private final BookingRepository bookingRepository;
     private final SlotBookings slotBookings;
+    private final MentorNotices notices;
     private final ZoneId campusZone;
 
     public CourseService(MentorCourseRepository courseRepository,
@@ -51,6 +52,7 @@ public class CourseService {
                          TaskRepository taskRepository,
                          BookingRepository bookingRepository,
                          SlotBookings slotBookings,
+                         MentorNotices notices,
                          @Value("${campus.timezone}") ZoneId campusZone) {
         this.courseRepository = courseRepository;
         this.mentorProfileRepository = mentorProfileRepository;
@@ -58,6 +60,7 @@ public class CourseService {
         this.taskRepository = taskRepository;
         this.bookingRepository = bookingRepository;
         this.slotBookings = slotBookings;
+        this.notices = notices;
         this.campusZone = campusZone;
     }
 
@@ -113,25 +116,32 @@ public class CourseService {
         if (course.getMentor().getApprovalStatus() != ApprovalStatus.APPROVED) {
             throw new ConflictException("Approve this mentor before their courses");
         }
-        course.approve(adminId, Instant.now());
+        Instant now = Instant.now();
+        course.approve(adminId, now);
         taskRepository.findByCourseIdForUpdate(courseId)
                 .ifPresentOrElse(Task::show, () -> taskRepository.save(Task.tutoring(course)));
+        notices.courseApproved(course, now);
         return CourseResponse.from(course);
     }
 
     @Transactional
     public CourseResponse refuse(Long courseId, String reason, Long adminId) {
         MentorCourse course = lockCourse(courseId);
-        course.refuse(reason, adminId, Instant.now());
+        Instant now = Instant.now();
+        course.refuse(reason, adminId, now);
+        notices.courseRefused(course, now);
         return CourseResponse.from(course);
     }
 
     @Transactional
     public WithdrawnCourseResponse withdraw(Long courseId, String reason, Long adminId) {
         Instant now = Instant.now();
-        lockCourse(courseId).withdraw(reason, adminId, now);
+        MentorCourse course = lockCourse(courseId);
+        CourseStatus before = course.getStatus();
+        course.withdraw(reason, adminId, now);
         Long taskId = hideTask(courseId);
         List<Booking> cancelled = slotBookings.cancelForTask(taskId, CancelledBy.ADMIN, null, now);
+        notices.courseWithdrawn(course, before, cancelled, now);
         return new WithdrawnCourseResponse(cancelled.stream()
                 .map(booking -> CancelledBookingResponse.from(booking, campusZone)).toList());
     }

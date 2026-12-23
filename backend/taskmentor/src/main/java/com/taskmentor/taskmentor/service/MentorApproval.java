@@ -9,7 +9,6 @@ import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.Role;
 import com.taskmentor.taskmentor.enums.Standing;
 import com.taskmentor.taskmentor.exception.NotFoundException;
-import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.MentorCourse;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.repository.MentorCourseRepository;
@@ -30,15 +29,18 @@ public class MentorApproval {
     private final MentorProfileRepository mentorProfileRepository;
     private final MentorCourseRepository courseRepository;
     private final SlotBookings slotBookings;
+    private final MentorNotices notices;
     private final ZoneId campusZone;
 
     public MentorApproval(MentorProfileRepository mentorProfileRepository,
                           MentorCourseRepository courseRepository,
                           SlotBookings slotBookings,
+                          MentorNotices notices,
                           @Value("${campus.timezone}") ZoneId campusZone) {
         this.mentorProfileRepository = mentorProfileRepository;
         this.courseRepository = courseRepository;
         this.slotBookings = slotBookings;
+        this.notices = notices;
         this.campusZone = campusZone;
     }
 
@@ -54,14 +56,21 @@ public class MentorApproval {
     @Transactional
     public AdminMentorResponse approve(Long mentorId, Standing standingSeen, Long adminId) {
         MentorProfile mentor = lock(mentorId);
-        mentor.approve(standingSeen, adminId, Instant.now());
+        Instant now = Instant.now();
+        boolean wasWaiting = mentor.getApprovalStatus() == ApprovalStatus.WAITING;
+        mentor.approve(standingSeen, adminId, now);
+        if (wasWaiting) {
+            notices.approved(mentor, now);
+        }
         return toResponse(mentor);
     }
 
     @Transactional
     public AdminMentorResponse refuse(Long mentorId, String reason, Long adminId) {
         MentorProfile mentor = lock(mentorId);
-        mentor.refuse(reason, adminId, Instant.now());
+        Instant now = Instant.now();
+        mentor.refuse(reason, adminId, now);
+        notices.refused(mentor, now);
         return toResponse(mentor);
     }
 
@@ -77,15 +86,18 @@ public class MentorApproval {
         MentorProfile mentor = lock(mentorId);
         Instant now = Instant.now();
         mentor.remove(reason, adminId, now);
-        List<Booking> cancelled = slotBookings.cancelAllNotStarted(mentorId, now);
-        return new RemovedMentorResponse(toResponse(mentor), cancelled.stream()
+        CancelledSessions cancelled = slotBookings.cancelAllNotStarted(mentorId, now);
+        notices.removed(mentor, cancelled, now);
+        return new RemovedMentorResponse(toResponse(mentor), cancelled.bookings().stream()
                 .map(booking -> CancelledBookingResponse.from(booking, campusZone)).toList());
     }
 
     @Transactional
     public AdminMentorResponse restore(Long mentorId, Long adminId) {
         MentorProfile mentor = lock(mentorId);
-        mentor.restore(adminId, Instant.now());
+        Instant now = Instant.now();
+        mentor.restore(adminId, now);
+        notices.restored(mentor, now);
         return toResponse(mentor);
     }
 
