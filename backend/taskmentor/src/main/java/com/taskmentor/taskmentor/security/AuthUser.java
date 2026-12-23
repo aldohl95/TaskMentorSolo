@@ -9,8 +9,8 @@ import java.time.Instant;
 import java.util.Collection;
 import java.util.Set;
 
-public record AuthUser(Long userId, String email, String passwordHash, Set<Role> roles, Instant passwordChangedAt)
-        implements UserDetails {
+public record AuthUser(Long userId, String email, String passwordHash, Set<Role> roles, Instant passwordChangedAt,
+                       boolean emailVerified) implements UserDetails {
 
     public AuthUser {
         roles = Set.copyOf(roles);

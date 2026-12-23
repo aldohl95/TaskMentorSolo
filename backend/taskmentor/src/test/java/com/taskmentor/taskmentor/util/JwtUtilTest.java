@@ -62,7 +62,7 @@ class JwtUtilTest {
     }
 
     private static AuthUser user(String email, Instant passwordChangedAt) {
-        return new AuthUser(1L, email, "hash", Set.of(Role.STUDENT), passwordChangedAt);
+        return new AuthUser(1L, email, "hash", Set.of(Role.STUDENT), passwordChangedAt, true);
     }
 
     private static Instant issuedAt(JwtUtil util, String token) {

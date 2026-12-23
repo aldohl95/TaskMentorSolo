@@ -114,6 +114,14 @@ public abstract class IntegrationTest {
     // ---- fixtures --------------------------------------------------------
 
     protected Session register(String role) throws Exception {
+        Session user = registerUnverified(role);
+        fixtures.update("UPDATE users SET email_verified_at = now() WHERE user_id = ?", user.userId());
+        fixtures.update("DELETE FROM one_time_links WHERE user_id = ?", user.userId());
+        fixtures.update("DELETE FROM email_outbox WHERE recipient = ?", user.email());
+        return user;
+    }
+
+    protected Session registerUnverified(String role) throws Exception {
         String email = role.toLowerCase() + "." + UUID.randomUUID() + "@example.com";
         JsonNode response = body(doPost("/api/auth/register", null,
                 Map.of("email", email, "password", "password123", "role", role))

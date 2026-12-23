@@ -10,13 +10,23 @@ public class AuthResponse {
     private String role;
     private Set<Role> roles;
     private Long userId;
+    private boolean emailVerified;
 
-    public AuthResponse(String token, String email, String role, Set<Role> roles, Long userId) {
+    public AuthResponse(String token, String email, String role, Set<Role> roles, Long userId, boolean emailVerified) {
         this.token = token;
         this.email = email;
         this.role = role;
         this.roles = roles;
         this.userId = userId;
+        this.emailVerified = emailVerified;
+    }
+
+    public boolean isEmailVerified() {
+        return emailVerified;
+    }
+
+    public void setEmailVerified(boolean emailVerified) {
+        this.emailVerified = emailVerified;
     }
 
     public String getToken() {

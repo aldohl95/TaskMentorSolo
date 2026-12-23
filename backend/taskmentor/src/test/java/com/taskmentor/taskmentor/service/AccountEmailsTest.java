@@ -41,4 +41,20 @@ class AccountEmailsTest {
                 TaskMentor
                 """), email);
     }
+
+    @Test
+    void theVerificationEmail_saysToLogInAndHowLongTheLinkWorks_andThatIgnoringItIsSafe() {
+        Email email = EMAILS.verifyLink("maya@college.edu", "s3cr3t-Value_x");
+
+        assertEquals(new Email("maya@college.edu", "Verify your email for TaskMentor", """
+                Someone signed up for TaskMentor with maya@college.edu.
+
+                Open this link and log in to verify the address (the link works for 24 hours and only once):
+                https://taskmentor.example/verify-email#token=s3cr3t-Value_x
+
+                If this wasn't you, ignore this email. The account can't be used until the address is verified.
+
+                TaskMentor
+                """), email);
+    }
 }

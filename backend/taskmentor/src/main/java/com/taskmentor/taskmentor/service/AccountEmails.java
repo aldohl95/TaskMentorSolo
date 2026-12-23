@@ -33,6 +33,15 @@ public class AccountEmails {
                 "If this wasn't you, reset it again from the login page:\n" + text.page("/login")));
     }
 
+    public Email verifyLink(String to, String token) {
+        return email(to, "Verify your email for TaskMentor", List.of(
+                "Someone signed up for TaskMentor with " + to + ".",
+                "Open this link and log in to verify the address (the link works for "
+                        + LinkPurpose.VERIFY_EMAIL.lifetime().toHours() + " hours and only once):\n"
+                        + text.page("/verify-email#token=" + token),
+                "If this wasn't you, ignore this email. The account can't be used until the address is verified."));
+    }
+
     private static Email email(String to, String subject, List<String> paragraphs) {
         return new Email(to, subject, EmailText.paragraphs(paragraphs) + EmailText.SIGN_OFF);
     }

@@ -1,6 +1,7 @@
 package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.enums.LinkPurpose;
+import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.model.User;
 import com.taskmentor.taskmentor.repository.UserRepository;
 import jakarta.persistence.EntityManager;
@@ -75,6 +76,10 @@ class OneTimeLinks {
                 .setParameter("hash", hash(token))
                 .getResultList();
         return users.stream().findFirst().flatMap(id -> userRepository.findById(((Number) id).longValue()));
+    }
+
+    static BadRequestException refused() {
+        return new BadRequestException("This link has expired or was already used.");
     }
 
     @Transactional

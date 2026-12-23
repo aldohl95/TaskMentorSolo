@@ -21,7 +21,7 @@ class OneTimeLinksMigrationTest extends MigrationTest {
                 INSERT INTO users (user_id, email, password) OVERRIDING SYSTEM VALUE VALUES (1, 'maya@college.edu', 'h1')""");
         Map<String, Object> before = users().get(0);
 
-        migrateToLatest();
+        migrateTo("16");
 
         Map<String, Object> after = users().get(0);
         assertTrue(after.containsKey("password_changed_at"), after.keySet().toString());
