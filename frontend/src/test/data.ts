@@ -15,11 +15,6 @@ import {
   type Role
 } from '../api/schemas.ts';
 
-const base64Url = (value: object) =>
-  btoa(JSON.stringify(value)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-
-const secondsFromNow = (seconds: number) => Math.floor(Date.now() / 1000) + seconds;
-
 interface LoginOptions {
   userId?: number;
   email?: string;
@@ -32,12 +27,12 @@ export const loginAs = (
   { userId = 1, email = `${role.toLowerCase()}@test.example`, lastsSeconds = 3600, emailVerified = true }: LoginOptions = {}
 ) =>
   AuthResponseSchema.parse({
-    token: `${base64Url({ alg: 'HS256' })}.${base64Url({ sub: email, exp: secondsFromNow(lastsSeconds) })}.signature`,
     email,
     role,
     roles: [role],
     userId,
-    emailVerified
+    emailVerified,
+    expiresAt: new Date(Date.now() + lastsSeconds * 1000).toISOString()
   });
 
 export const task = TaskResponseSchema.parse({

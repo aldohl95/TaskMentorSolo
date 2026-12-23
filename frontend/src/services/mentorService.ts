@@ -13,9 +13,9 @@ const mentorService = {
     api.put('/mentors/profile', profile, OwnMentorProfileResponseSchema),
   getMyProfile: () => api.get('/mentors/profile', OwnMentorProfileResponseSchema),
   getMentorProfile: (mentorId: MentorId) =>
-    api.get(`/mentors/${mentorId}/profile`, MentorProfileResponseSchema, { signedIn: false }),
+    api.get(`/mentors/${mentorId}/profile`, MentorProfileResponseSchema, { needsLogin: false }),
   searchMentors: (params: MentorSearchParams = {}) =>
-    api.get('/mentors/search', z.array(MentorProfileResponseSchema), { params, signedIn: false })
+    api.get('/mentors/search', z.array(MentorProfileResponseSchema), { params, needsLogin: false })
 };
 
 export default mentorService;

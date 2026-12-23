@@ -5,9 +5,11 @@ import type { Credentials } from '../services/authService';
 export interface AuthContextValue {
   user: AuthResponse | null;
   sessionExpired: boolean;
+  loggingOut: boolean;
   login: (credentials: Credentials) => Promise<AuthResponse>;
   register: (details: Credentials & { role: Role }) => Promise<AuthResponse>;
-  logout: () => void;
+  logout: () => Promise<void>;
+  forgetLogin: () => void;
   addRole: (role: Role) => void;
   markEmailVerified: (userId: UserId) => void;
 }

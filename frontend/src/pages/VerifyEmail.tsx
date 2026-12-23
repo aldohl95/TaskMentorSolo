@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
+import LogoutButton from '../components/LogoutButton';
 import SendVerificationEmail from '../components/SendVerificationEmail';
 import authService from '../services/authService';
 import type { AuthResponse } from '../api/schemas.ts';
@@ -13,7 +14,7 @@ type Problem = { kind: 'refused' } | { kind: 'otherAccount' | 'failed'; text: st
 
 function VerifyLink({ token, user }: { token: string | null; user: AuthResponse }) {
   const navigate = useNavigate();
-  const { logout, markEmailVerified } = useAuth();
+  const { markEmailVerified } = useAuth();
   const [problem, setProblem] = useState<Problem | null>(token ? null : { kind: 'refused' });
   const sent = useRef(false);
   const { userId } = user;
@@ -63,13 +64,10 @@ function VerifyLink({ token, user }: { token: string | null; user: AuthResponse 
         )}
         {problem?.kind === 'refused' && <SendVerificationEmail label="Send a new link" />}
         {problem?.kind === 'otherAccount' && (
-          <button
-            type="button"
-            onClick={logout}
+          <LogoutButton
+            label="Log out"
             className="w-full py-2 px-4 text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700"
-          >
-            Log out
-          </button>
+          />
         )}
         {problem?.kind === 'failed' && (
           <button

@@ -7,6 +7,7 @@ import useArrivalState from '../utils/useArrivalState';
 import NoticeBanner from '../components/NoticeBanner';
 import StudentDashboard from '../components/StudentDashboard';
 import AdminDashboard from '../components/AdminDashboard';
+import LogoutButton from '../components/LogoutButton';
 import MentorDashboard from '../components/MentorDashboard';
 
 const LABEL: Record<Role, string> = { STUDENT: 'Student', MENTOR: 'Mentor', ADMIN: 'Admin' };
@@ -19,7 +20,7 @@ const VERIFIED: Record<VerifyEmailResult, string> = {
 function Dashboard() {
   const { emailVerified } = useArrivalState<{ emailVerified: VerifyEmailResult }>();
   // ProtectedRoute guarantees a user here; logging out re-renders the route and redirects.
-  const { user, logout } = useAuth();
+  const { user } = useAuth();
   const bothSides = user !== null && user.roles.includes('STUDENT') && user.roles.includes('MENTOR');
   const [chosen, setChosen] = useState<{ userId: UserId; side: Role } | null>(() =>
     bothSides && pendingCheckInCode() !== null ? { userId: user.userId, side: 'STUDENT' } : null
@@ -61,12 +62,10 @@ function Dashboard() {
               </div>
             )}
             <span className="text-sm text-gray-700">{user.email}</span>
-            <button
-              onClick={logout}
+            <LogoutButton
+              label="Logout"
               className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500"
-            >
-              Logout
-            </button>
+            />
           </div>
         </div>
       </header>

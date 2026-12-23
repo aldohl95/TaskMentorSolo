@@ -1,18 +1,18 @@
 import { useQuery } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
-import { flushSync } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { emailVerifiedQuery } from '../api/queries.ts';
 import type { AuthResponse } from '../api/schemas.ts';
 import useAuth from '../auth/useAuth';
 import getErrorMessage from '../utils/errorMessage';
 import type { Notice } from '../utils/notice';
+import LogoutButton from './LogoutButton';
 import NoticeBanner from './NoticeBanner';
 import SendVerificationEmail from './SendVerificationEmail';
 
 function CheckYourEmail({ user: { userId, email } }: { user: AuthResponse }) {
   const navigate = useNavigate();
-  const { logout, markEmailVerified } = useAuth();
+  const { markEmailVerified } = useAuth();
   const [notice, setNotice] = useState<Notice>(null);
   const { data: verified, refetch } = useQuery(emailVerifiedQuery(userId));
 
@@ -31,12 +31,6 @@ function CheckYourEmail({ user: { userId, email } }: { user: AuthResponse }) {
     const { data, error } = await refetch();
     if (error) setNotice({ kind: 'error', text: getErrorMessage(error) });
     else if (!data) setNotice({ kind: 'error', text: 'Not verified yet. Open the link in the email first.' });
-  };
-
-  const signUpAgain = () => {
-    // Finish logging out first, or ProtectedRoute's redirect to /login wins.
-    flushSync(logout);
-    navigate('/register', { replace: true });
   };
 
   return (
@@ -58,12 +52,12 @@ function CheckYourEmail({ user: { userId, email } }: { user: AuthResponse }) {
         </div>
         <SendVerificationEmail label="Send another email" />
         <div className="text-center space-y-2">
-          <button type="button" onClick={signUpAgain} className="block w-full text-sm text-indigo-600 hover:text-indigo-500">
-            Wrong address? Log out and sign up again
-          </button>
-          <button type="button" onClick={logout} className="block w-full text-sm text-indigo-600 hover:text-indigo-500">
-            Log out
-          </button>
+          <LogoutButton
+            label="Wrong address? Log out and sign up again"
+            className="block w-full text-sm text-indigo-600 hover:text-indigo-500"
+            onLoggedOut={() => navigate('/register', { replace: true })}
+          />
+          <LogoutButton label="Log out" className="block w-full text-sm text-indigo-600 hover:text-indigo-500" />
         </div>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import authService from '../services/authService';
 import { onSessionExpired } from '../api/client.ts';
 import { onLoginChangedInAnotherTab, saveLogin } from '../api/session.ts';
@@ -15,6 +16,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   // logged in. Reading it in a useEffect caused a redirect to /login on refresh.
   const [user, setUser] = useState(() => authService.getCurrentUser());
   const [sessionExpired, setSessionExpired] = useState(false);
+  const [loggingOut, setLoggingOut] = useState(false);
 
   useEffect(
     () =>
@@ -75,8 +77,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     [updateUser]
   );
 
-  const logout = useCallback(() => {
-    authService.logout();
+  const forgetLogin = useCallback(() => {
+    authService.forgetLogin();
     forgetCheckInCode();
     forgetVerification();
     setUser(null);
@@ -84,9 +86,20 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
   }, [queryClient]);
 
+  const logout = useCallback(async () => {
+    setLoggingOut(true);
+    try {
+      await authService.logout();
+      // Finish logging out before the caller navigates, or ProtectedRoute's redirect to /login wins.
+      flushSync(forgetLogin);
+    } finally {
+      setLoggingOut(false);
+    }
+  }, [forgetLogin]);
+
   const value = useMemo(
-    () => ({ user, sessionExpired, login, register, logout, addRole, markEmailVerified }),
-    [user, sessionExpired, login, register, logout, addRole, markEmailVerified]
+    () => ({ user, sessionExpired, loggingOut, login, register, logout, forgetLogin, addRole, markEmailVerified }),
+    [user, sessionExpired, loggingOut, login, register, logout, forgetLogin, addRole, markEmailVerified]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

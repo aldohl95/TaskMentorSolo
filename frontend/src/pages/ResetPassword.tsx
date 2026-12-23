@@ -9,7 +9,7 @@ import { removeTokenFromAddress, tokenInAddress } from '../utils/tokenInAddress'
 
 function ResetPassword() {
   const navigate = useNavigate();
-  const { logout } = useAuth();
+  const { forgetLogin } = useAuth();
   const [token] = useState(tokenInAddress);
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -30,7 +30,7 @@ function ResetPassword() {
     setLoading(true);
     try {
       await authService.resetPassword(token, password);
-      logout();
+      forgetLogin();
       navigate('/login', { replace: true, state: { passwordChanged: true } });
     } catch (err) {
       if (isRefusedLink(err)) {

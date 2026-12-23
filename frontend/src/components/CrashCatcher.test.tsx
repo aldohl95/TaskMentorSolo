@@ -104,7 +104,7 @@ test('a page that breaks outside the tabs offers a reload instead of going blank
 });
 
 test('a crash on the mentor side says so', async () => {
-  onTestFinished(startErrorReports(api.postWithoutReply));
+  onTestFinished(startErrorReports(api.postWithoutCookies));
   server.on('GET /mentors/profile', ok(approvedMentor));
   server.on('GET /bookings/mentor', ok([impossibleDate]));
   server.on('GET /availability/slots', ok([]));
@@ -121,7 +121,7 @@ test('a crash on the mentor side says so', async () => {
 });
 
 test('each crash is reported with its page and tab', async () => {
-  onTestFinished(startErrorReports(api.postWithoutReply));
+  onTestFinished(startErrorReports(api.postWithoutCookies));
   const user = openAppAsStudent();
   await openTab(user, 'My Bookings');
   await screen.findByRole('alert');

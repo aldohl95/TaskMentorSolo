@@ -44,12 +44,12 @@ export type DayOfWeek = z.infer<typeof DayOfWeekSchema>;
 export const isCategory = (value: unknown): value is Category => CategorySchema.safeParse(value).success;
 
 export const AuthResponseSchema = z.object({
-  token: z.string().min(1),
   email: z.string(),
   role: RoleSchema,
   roles: z.array(RoleSchema),
   userId: UserIdSchema,
-  emailVerified: z.boolean()
+  emailVerified: z.boolean(),
+  expiresAt: z.iso.datetime()
 });
 
 export const VerifyEmailResponseSchema = z.object({ result: z.enum(['VERIFIED', 'ALREADY_VERIFIED']) });
