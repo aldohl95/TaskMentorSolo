@@ -38,6 +38,18 @@ final class EmailText {
         return value == null ? null : value.strip().replaceAll("\\s*\\R\\s*", " ");
     }
 
+    String bookings() {
+        return page("/bookings");
+    }
+
+    String findTutor() {
+        return page("/find");
+    }
+
+    String openSchedule() {
+        return "Open TaskMentor: " + page("/mentor/schedule");
+    }
+
     static String paragraphs(List<String> paragraphs) {
         StringBuilder text = new StringBuilder();
         paragraphs.forEach(paragraph -> text.append(paragraph).append("\n\n"));

@@ -51,7 +51,7 @@ public class NoticeEmails {
                 .append(intro).append(":\n\n");
         if (notice.cause() == Cause.MOVED) {
             notice.sessions().forEach(session -> body.append(movedSession(notice, session)).append("\n"));
-            body.append("You can cancel for free any time before a moved session starts: ").append(text.dashboard()).append("\n\n");
+            body.append("You can cancel for free any time before a moved session starts: ").append(text.bookings()).append("\n\n");
         } else {
             notice.sessions().forEach(session -> body.append("  ").append(describe(session)).append("\n"));
             body.append("\n");
@@ -61,8 +61,8 @@ public class NoticeEmails {
                 default -> notice.mentorFirstName() + "'s reason: " + notice.reason();
             }).append("\n\n");
             body.append(notice.canBookAgain()
-                    ? "You can book another time with " + notice.mentorFirstName() + " in TaskMentor: "
-                    : "You can find another mentor in TaskMentor: ").append(text.dashboard()).append("\n\n");
+                    ? "You can book another time with " + notice.mentorFirstName() + " in TaskMentor: " + text.bookings()
+                    : "You can find another mentor in TaskMentor: " + text.findTutor()).append("\n\n");
         }
         body.append(EmailText.SIGN_OFF);
         return new Email(notice.to(), subject, body.toString());

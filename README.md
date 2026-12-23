@@ -26,7 +26,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   logins from before it, emails a note that the password was changed, and counts as verifying the email.
 - **Login limit:** five wrong passwords for one email within 15 minutes of the first, and logging in to it is refused for
   15 minutes. Resetting the password ends the wait.
-- **Error reports:** if a dashboard tab breaks, only that tab shows a message, with "Try again"; any other page offers a
+- **Finding your way:** Home leads with a student's next session, and Today with a mentor's. Mentors see their sessions as a week
+  calendar (a list by day on phones). Every page has its own address, so the back button works and emails link to the right page.
+- **Error reports:** if a page breaks, only that page shows a message, with "Try again"; any other page offers a
   reload. Built versions report crashes, uncaught errors, server errors (5xx) and unexpected replies to the API, which emails
   the owner once per problem. Reports never hold names, emails, IDs, typed text or error messages.
 - **Role-based access:** students and mentors can only do what their role allows, and people can only see
@@ -124,6 +126,7 @@ Next:
 - [x] Email to students when someone else cancels or moves their booking
 - [x] Email to mentors about an admin's decisions on their account and courses
 - [x] Booking confirmations, reminders, and email to mentors when a student books or cancels
+- [x] Redesigned pages, with a week calendar for mentors and a menu bar on phones
 - [ ] Calendar invites
 - [x] Password reset by emailed link
 - [x] Email verification by emailed link

@@ -46,7 +46,7 @@ class NoticeEmailsTest {
 
                 Ana's reason: I'm sick today
 
-                You can book another time with Ana in TaskMentor: https://taskmentor.example/dashboard
+                You can book another time with Ana in TaskMentor: https://taskmentor.example/bookings
 
                 TaskMentor
                 """), email);
@@ -68,7 +68,7 @@ class NoticeEmailsTest {
 
                 Ana's reason: Office hours are ending early this term
 
-                You can book another time with Ana in TaskMentor: https://taskmentor.example/dashboard
+                You can book another time with Ana in TaskMentor: https://taskmentor.example/bookings
 
                 TaskMentor
                 """, email.body());
@@ -100,7 +100,7 @@ class NoticeEmailsTest {
                   Now: Thursday, Jan 21, 10:00 AM to 10:30 AM (Pacific Time), Library 204
                   Ana's email: ana@college.edu
 
-                You can cancel for free any time before a moved session starts: https://taskmentor.example/dashboard
+                You can cancel for free any time before a moved session starts: https://taskmentor.example/bookings
 
                 TaskMentor
                 """, email.body());
@@ -134,7 +134,7 @@ class NoticeEmailsTest {
 
                 Ana Lopez is no longer available on TaskMentor.
 
-                You can find another mentor in TaskMentor: https://taskmentor.example/dashboard
+                You can find another mentor in TaskMentor: https://taskmentor.example/find
 
                 TaskMentor
                 """, email.body());
@@ -154,7 +154,7 @@ class NoticeEmailsTest {
 
                 Computer Science 101 is no longer offered with Ana Lopez.
 
-                You can book another time with Ana in TaskMentor: https://taskmentor.example/dashboard
+                You can book another time with Ana in TaskMentor: https://taskmentor.example/bookings
 
                 TaskMentor
                 """, email.body());
@@ -176,7 +176,7 @@ class NoticeEmailsTest {
 
                 Ana's reason: I'm no longer a TA for it
 
-                You can book another time with Ana in TaskMentor: https://taskmentor.example/dashboard
+                You can book another time with Ana in TaskMentor: https://taskmentor.example/bookings
 
                 TaskMentor
                 """, email.body());
@@ -197,7 +197,7 @@ class NoticeEmailsTest {
 
                 Ana's reason: This session is now for Calculus only
 
-                You can book another time with Ana in TaskMentor: https://taskmentor.example/dashboard
+                You can book another time with Ana in TaskMentor: https://taskmentor.example/bookings
 
                 TaskMentor
                 """, email.body());
