@@ -165,7 +165,7 @@ test('booking a session shows it in My Bookings', async () => {
   await user.click(await dialog.findByRole('radio'));
   await user.click(dialog.getByRole('button', { name: 'Book' }));
 
-  expect(await screen.findByText('Session booked!')).toBeTruthy();
+  expect(await screen.findByText("Session booked! We've emailed you the details.")).toBeTruthy();
   expect(await screen.findByText('Science Hall 101')).toBeTruthy();
   expect(screen.queryByRole('dialog')).toBeNull();
 });

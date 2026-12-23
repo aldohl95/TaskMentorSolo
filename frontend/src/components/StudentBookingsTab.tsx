@@ -6,7 +6,7 @@ import type { BookingId, BookingResponse } from '../api/schemas.ts';
 import bookingService from '../services/bookingService';
 import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
 import { campusClockTime, campusDate } from '../utils/campusTime';
-import type { Notify } from '../utils/notice';
+import { SESSION_BOOKED, type Notify } from '../utils/notice';
 import { describeStanding } from '../utils/standing';
 import withNotice from '../utils/withNotice';
 import BookSessionDialog from './BookSessionDialog';
@@ -108,7 +108,7 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
           onClose={() => setRebooking(null)}
           onBooked={() => {
             setRebooking(null);
-            onNotice({ kind: 'success', text: 'Session booked' });
+            onNotice(SESSION_BOOKED);
           }}
         />
       )}

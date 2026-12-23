@@ -74,7 +74,7 @@ test('booking from a filtered course has its task already chosen', async () => {
   await user.click(await screen.findByRole('radio'));
   await user.click(screen.getByRole('button', { name: 'Book' }));
 
-  await screen.findByText('Session booked!');
+  await screen.findByText("Session booked! We've emailed you the details.");
   expect(server.requests('POST /bookings')[0]?.body).toMatchObject({ taskId: 6 });
 });
 
@@ -179,7 +179,7 @@ test('only times that allow the chosen topic are offered, and one that stops fit
   expect(radios().some((radio) => radio.checked)).toBe(false);
   await user.click(screen.getByRole('radio', { name: /Covers Math 151/ }));
   await user.click(screen.getByRole('button', { name: 'Book' }));
-  await screen.findByText('Session booked!');
+  await screen.findByText("Session booked! We've emailed you the details.");
   expect(server.requests('POST /bookings')[0]?.body).toMatchObject({ slotId: 8, taskId: 6 });
 });
 

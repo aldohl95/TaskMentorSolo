@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import useAuth from '../auth/useAuth';
-import type { Notice } from '../utils/notice';
+import { SESSION_BOOKED, type Notice } from '../utils/notice';
 import { pendingCheckInCode } from '../utils/pendingCheckIn';
 import ApplyToMentor from './ApplyToMentor';
 import DashboardTabs from './DashboardTabs';
@@ -22,7 +22,7 @@ function StudentDashboard({ onApplied }: { onApplied: () => void }) {
   };
 
   const handleBooked = () => {
-    setNotice({ kind: 'success', text: 'Session booked!' });
+    setNotice(SESSION_BOOKED);
     setActiveTab('bookings');
   };
 
