@@ -23,6 +23,8 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   account, the account sees only a "Check your email" page, and the API refuses everything that needs a login.
 - **Password reset:** "Forgot password?" emails a link that works once, for 60 minutes. Setting a new password signs out
   logins from before it, emails a note that the password was changed, and counts as verifying the email.
+- **Login limit:** five wrong passwords for one email within 15 minutes of the first, and logging in to it is refused for
+  15 minutes. Resetting the password ends the wait.
 - **Role-based access:** students and mentors can only do what their role allows, and people can only see
   their own bookings and private profiles (covered by automated tests).
 - **Profiles:** students and mentors each manage their own profile.
@@ -114,7 +116,8 @@ Next:
 - [ ] More email: booking confirmations, calendar invites and reminders
 - [x] Password reset by emailed link
 - [x] Email verification by emailed link
-- [ ] Sign-up limited to college emails, and rate limiting
+- [x] Limit on login attempts
+- [ ] Sign-up limited to college emails, and a limit by network address
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 
 ---
@@ -171,7 +174,7 @@ Edit `.env` and set:
 | `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | no | Turn on SMTP login and STARTTLS (default `false`); production SMTP such as SES needs both |
 | `MAIL_FROM` | no | No-reply address emails are sent from (default `no-reply@taskmentor.local`) |
 | `APP_URL` | no | Address of the site, used for links in emails (default `http://localhost:5173`) |
-| `EMAIL_JOB_ENABLED` | no | Send queued emails every 30 seconds and delete old emailed links (default `true`) |
+| `EMAIL_JOB_ENABLED` | no | Every 30 seconds, send queued emails and delete old emailed links and login counts (default `true`) |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
@@ -230,6 +233,12 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 Emails are stored trimmed and in lowercase, so sign-up, login and the admin's student search ignore capitals and
 surrounding spaces: `Maya@College.edu` and `maya@college.edu` are the same account.
 
+Five wrong passwords for one email within 15 minutes of the first block logging in to it for 15 minutes from the fifth,
+even with the right password: 429 "Too many wrong passwords for this email. Try again in 12 minutes, or reset your
+password." Emails with no account answer the same way. A successful login clears the count, a completed password reset
+ends the wait, and logins that are already open keep working. The emails tried are kept for about a day after the last
+try.
+
 Password reset needs no login:
 
 | Endpoint | Body | Notes |
@@ -259,7 +268,7 @@ Only a SHA-256 hash of each link's secret is stored, and links are deleted 30 da
 | `403` | Logged in, but the email isn't verified yet, or the role or ownership does not allow it (e.g. a student creating a task) |
 | `404` | Not found, or hidden from you (other people's bookings and student profiles) |
 | `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed or not approved yet, mentor removed, standing already approved, or something changed since you looked |
-| `429` | Too many verification emails in an hour; try again later |
+| `429` | Too many wrong passwords for an email, or too many verification emails in an hour; try again later |
 
 Profiles are saved with `PUT /api/students/profile` and `PUT /api/mentors/profile` (201 the first time,
 200 afterwards). A mentor's needs a `standing` and the fields that go with it:
