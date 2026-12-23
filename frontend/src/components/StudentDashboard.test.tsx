@@ -15,7 +15,7 @@ const tryAgain = { name: 'Try again' };
 
 test('a profile that fails to load offers a retry and no form to overwrite it with', async () => {
   server.on('GET /students/profile', fails());
-  const user = openAppAsStudent();
+  const user = openAppAsStudent('/profile');
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load your profile");
   expect(screen.queryByRole('button', { name: 'Save Profile' })).toBeNull();
@@ -27,7 +27,7 @@ test('a profile that fails to load offers a retry and no form to overwrite it wi
 
 test('a new student with no profile gets a blank form, not an error', async () => {
   server.on('GET /students/profile', fails(404));
-  openAppAsStudent();
+  openAppAsStudent('/profile');
 
   expect(await screen.findByRole('button', { name: 'Save Profile' })).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
@@ -35,19 +35,19 @@ test('a new student with no profile gets a blank form, not an error', async () =
 
 test('unsaved profile edits survive a long visit to another tab', async () => {
   makeTimeSkippable();
-  const user = openAppAsStudent();
+  const user = openAppAsStudent('/profile');
   await user.type(await screen.findByDisplayValue('Maths'), ' and poetry');
 
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await skipMinutes(30);
-  await openTab(user, 'My Profile');
+  await openTab(user, 'My profile');
 
   expect(await screen.findByDisplayValue('Maths and poetry')).toBeTruthy();
 });
 
 test('saving the profile sends the edits and confirms', async () => {
   server.on('PUT /students/profile', ok({ ...ownStudent, bio: 'Maths and poetry' }));
-  const user = openAppAsStudent();
+  const user = openAppAsStudent('/profile');
   await user.type(await screen.findByDisplayValue('Maths'), ' and poetry');
   await user.click(screen.getByRole('button', { name: 'Save Profile' }));
 
@@ -58,7 +58,7 @@ test('saving the profile sends the edits and confirms', async () => {
 test('mentors that fail to load offer a retry', async () => {
   server.on('GET /mentors/search', fails());
   const user = openAppAsStudent();
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load mentors");
 
@@ -69,7 +69,7 @@ test('mentors that fail to load offer a retry', async () => {
 
 test('a search that fails does not leave the old results looking like its answer', async () => {
   const user = openAppAsStudent();
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   await screen.findByText('Grace Hopper');
 
   server.on('GET /mentors/search', fails());
@@ -83,7 +83,7 @@ test('a search that fails does not leave the old results looking like its answer
 
 test('searching for the same words again asks the server again', async () => {
   const user = openAppAsStudent();
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   await screen.findByText('Grace Hopper');
   const before = server.requests('GET /mentors/search').length;
 
@@ -95,7 +95,7 @@ test('searching for the same words again asks the server again', async () => {
 test('bookings that fail to load offer a retry and never look like an empty list', async () => {
   server.on('GET /bookings/student', fails());
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load your bookings");
   expect(screen.queryByText(/No bookings yet/)).toBeNull();
@@ -113,7 +113,7 @@ test('cancelling a booking shows it as cancelled', async () => {
   });
   vi.spyOn(window, 'prompt').mockReturnValue('Ill');
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await user.click(await screen.findByRole('button', { name: 'Cancel booking' }));
 
   expect(await screen.findByText('Cancelled by you')).toBeTruthy();
@@ -128,7 +128,7 @@ test('bookings that cannot be refreshed stay on screen with a warning', async ()
   });
   vi.spyOn(window, 'prompt').mockReturnValue('');
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await user.click(await screen.findByRole('button', { name: 'Cancel booking' }));
 
   expect((await screen.findByRole('alert')).textContent).toContain('may be out of date');
@@ -136,7 +136,7 @@ test('bookings that cannot be refreshed stay on screen with a warning', async ()
 });
 
 const openDialog = async (user = openAppAsStudent()) => {
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   await user.click(await screen.findByRole('button', { name: 'Book Session' }));
   return { user, dialog: within(screen.getByRole('dialog')) };
 };
@@ -159,7 +159,7 @@ test('booking a session shows it in My Bookings', async () => {
     return ok(booking);
   });
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByText(/No bookings yet/);
   const { dialog } = await openDialog(user);
   await user.click(await dialog.findByRole('radio'));
@@ -176,9 +176,9 @@ test('an empty list that cannot be refreshed is not shown as empty', async () =>
     return ok(booking);
   });
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByText(/No bookings yet/);
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   await user.click(await screen.findByRole('button', { name: 'Book Session' }));
   await user.click(await screen.findByRole('radio'));
   await user.click(screen.getByRole('button', { name: 'Book' }));

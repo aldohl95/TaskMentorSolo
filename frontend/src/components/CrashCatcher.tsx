@@ -6,7 +6,7 @@ import { BAD_NOTICE, MAIN_BUTTON } from '../utils/styles';
 const LONGEST_WAIT_MS = 5000;
 
 interface CrashCatcherProps {
-  tab?: string;
+  page?: string;
   children: ReactNode;
 }
 
@@ -26,7 +26,7 @@ class CrashCatcher extends Component<CrashCatcherProps, CrashCatcherState> {
   }
 
   componentDidCatch(error: unknown) {
-    report(error, { kind: 'crash', tab: this.props.tab });
+    report(error, { kind: 'crash', page: this.props.page });
   }
 
   tryAgain = async () => {
@@ -40,17 +40,17 @@ class CrashCatcher extends Component<CrashCatcherProps, CrashCatcherState> {
 
   render() {
     if (!this.state.crashed) return this.props.children;
-    const inTab = this.props.tab !== undefined;
+    const keepsMenu = this.props.page !== undefined;
     return (
       <div role="alert" className={`m-4 ${BAD_NOTICE}`}>
         <p className="mb-3">Something went wrong on this page. Try again, or reload if it keeps happening.</p>
         <button
           type="button"
-          onClick={inTab ? this.tryAgain : () => window.location.reload()}
+          onClick={keepsMenu ? this.tryAgain : () => window.location.reload()}
           disabled={this.state.retrying}
           className={MAIN_BUTTON}
         >
-          {inTab ? 'Try again' : 'Reload'}
+          {keepsMenu ? 'Try again' : 'Reload'}
         </button>
       </div>
     );

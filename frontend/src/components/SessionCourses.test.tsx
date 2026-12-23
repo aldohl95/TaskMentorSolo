@@ -22,7 +22,7 @@ beforeEach(() => {
 
 const openHours = async () => {
   const user = openAppAsMentor();
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   await screen.findByText('Your Upcoming Slots');
   return user;
 };

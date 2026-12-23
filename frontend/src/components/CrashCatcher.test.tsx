@@ -26,22 +26,22 @@ beforeEach(() => {
 const tryAgain = () => screen.getByRole('button', { name: 'Try again' });
 
 test('a tab that breaks says so, and the header and other tabs still work', async () => {
-  const user = openAppAsStudent();
+  const user = openAppAsStudent('/profile');
   expect(await screen.findByDisplayValue('Ada')).toBeTruthy();
 
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   expect((await screen.findByRole('alert')).textContent).toContain(MESSAGE);
-  expect(screen.getByRole('button', { name: 'Logout' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy();
 
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   expect(await screen.findByText(/Grace/)).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
 test('trying again loads fresh data, and keeps what was typed in another tab', async () => {
-  const user = openAppAsStudent();
+  const user = openAppAsStudent('/profile');
   await user.type(await screen.findByDisplayValue('Maths'), ' and poetry');
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
 
   server.on('GET /bookings/student', ok([booking]));
@@ -49,13 +49,13 @@ test('trying again loads fresh data, and keeps what was typed in another tab', a
 
   expect(await screen.findByText('Grace Hopper')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
-  await openTab(user, 'My Profile');
+  await openTab(user, 'My profile');
   expect(await screen.findByDisplayValue('Maths and poetry')).toBeTruthy();
 });
 
 test('if it is still broken after trying again, the message comes back', async () => {
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
   const before = server.requests('GET /bookings/student').length;
 
@@ -68,7 +68,7 @@ test('if it is still broken after trying again, the message comes back', async (
 
 test('while the fresh data loads, trying again cannot be pressed twice', async () => {
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
   server.on('GET /bookings/student', neverReplies);
 
@@ -80,9 +80,9 @@ test('while the fresh data loads, trying again cannot be pressed twice', async (
 test('trying again waits only five seconds for data that never comes', async () => {
   makeTimeSkippable();
   const user = openAppAsStudent();
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   await screen.findByText(/Grace/);
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
   server.on('GET /bookings/student', ok([booking]));
   server.on('GET /mentors/search', neverReplies);
@@ -110,12 +110,12 @@ test('a crash on the mentor side says so', async () => {
   server.on('GET /availability/slots', ok([]));
   server.on('GET /mentors/courses', ok([]));
   const user = openAppAsMentor();
-  await openTab(user, 'Bookings');
+  await openTab(user, 'Schedule');
   await screen.findByText(MESSAGE);
 
   await waitFor(() =>
     expect(server.requests('POST /error-reports').map(({ body }) => body)).toContainEqual(
-      expect.objectContaining({ kind: 'CRASH', place: '/dashboard/mentor/bookings' })
+      expect.objectContaining({ kind: 'CRASH', place: '/mentor/schedule' })
     )
   );
 });
@@ -123,13 +123,13 @@ test('a crash on the mentor side says so', async () => {
 test('each crash is reported with its page and tab', async () => {
   onTestFinished(startErrorReports(api.postWithoutCookies));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
 
   await waitFor(() => expect(server.requests('POST /error-reports')).toHaveLength(1));
   expect(server.requests('POST /error-reports')[0]?.body).toMatchObject({
     kind: 'CRASH',
     errorType: 'RangeError',
-    place: '/dashboard/student/bookings'
+    place: '/bookings'
   });
 });

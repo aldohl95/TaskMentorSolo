@@ -23,7 +23,7 @@ beforeEach(() => {
 
 const openFinder = async () => {
   const user = openAppAsStudent();
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   await screen.findByText('Leo Reviewer');
   return user;
 };

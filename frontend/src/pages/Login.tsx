@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
 import Field from '../components/Field';
 import SignInFrame from '../components/SignInFrame';
@@ -10,7 +10,6 @@ import { BAD_NOTICE, GOOD_NOTICE, LINK, MAIN_BUTTON, WARNING_NOTICE } from '../u
 import useArrivalState from '../utils/useArrivalState';
 
 function Login() {
-  const navigate = useNavigate();
   const { login, sessionExpired } = useAuth();
   const { passwordChanged } = useArrivalState<{ passwordChanged: boolean }>();
   const [finishingVerification] = useState(() => pendingVerification() !== null);
@@ -35,7 +34,6 @@ function Login() {
 
     try {
       await login({ email: formData.email, password: formData.password });
-      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, 'Invalid email or password'));
     } finally {

@@ -90,8 +90,8 @@ test('someone signed in who opens the forgot-password page goes to their dashboa
   server.on('GET /bookings/student', { status: 200, body: [] });
   openAppAt('/forgot-password', loginAs('STUDENT'));
 
-  await screen.findByRole('button', { name: 'Logout' });
-  expect(window.location.pathname).toBe('/dashboard');
+  await screen.findByRole('button', { name: 'Log out' });
+  expect(window.location.pathname).toBe('/home');
 });
 
 test('a link with no token says so at once and offers a new one', async () => {

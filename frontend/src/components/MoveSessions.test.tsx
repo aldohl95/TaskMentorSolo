@@ -14,7 +14,7 @@ beforeEach(() => {
 
 const openMove = async () => {
   const user = openAppAsMentor();
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   await user.click(await screen.findByRole('button', { name: 'Move' }));
   return user;
 };
@@ -92,7 +92,7 @@ test('a student sees that their session moved, and which other booking it now ov
   const other = { ...booking, bookingId: 12, mentor: { ...mentor, mentorId: 5, firstName: 'Leo' }, overlapsBookingIds: [] };
   server.on('GET /bookings/student', ok([moved, other]));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
 
   expect(await screen.findByText('Moved by your mentor on Friday, Feb 20, 2099. You can cancel any time before it starts.'))
     .toBeTruthy();

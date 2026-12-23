@@ -8,7 +8,7 @@ import { fails, neverReplies, ok, server } from '../test/fakeServer.ts';
 
 const maya = () => loginAs('STUDENT', { email: 'maya@college.edu', emailVerified: false });
 const waitingPage = () => screen.findByRole('heading', { name: 'Check your email' });
-const dashboard = () => screen.findByText('Student Dashboard');
+const dashboard = () => screen.findByRole('link', { name: 'Home' });
 const requested = (route: string) => server.requests(route).length;
 
 const studentDashboardLoads = () => {
@@ -30,7 +30,7 @@ test('signing up opens the waiting page, which names the address and loads nothi
 
   await waitingPage();
   screen.getByText('maya@college.edu');
-  expect(screen.queryByText('Student Dashboard')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();
   expect(requested('GET /students/profile')).toBe(0);
 });
 

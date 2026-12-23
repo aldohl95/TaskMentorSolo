@@ -26,7 +26,7 @@ test('logging in keeps no token in the browser, even if a reply holds one', asyn
   await user.type(await screen.findByLabelText('Email address'), 'student@test.example');
   await user.type(screen.getByLabelText('Password'), 'not-a-real-password');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
-  await screen.findByText('Student Dashboard');
+  await screen.findByRole('link', { name: 'Home' });
 
   expect(readLogin()?.email).toBe('student@test.example');
   expect(JSON.stringify({ ...localStorage })).not.toContain(token);
@@ -36,10 +36,10 @@ test('logging out waits for the server, and a second click sends nothing more', 
   let reply: (reply: Reply) => void = () => {};
   server.on(LOGOUT, () => new Promise((resolve) => (reply = resolve)));
   const user = openAppAsStudent();
-  await user.click(await button('Logout'));
-  await user.click(await button('Logout'));
+  await user.click(await button('Log out'));
+  await user.click(await button('Log out'));
 
-  expect((await button('Logout')).hasAttribute('disabled')).toBe(true);
+  expect((await button('Log out')).hasAttribute('disabled')).toBe(true);
   expect(server.requests(LOGOUT)).toHaveLength(1);
   expect(readLogin()).not.toBeNull();
 
@@ -49,11 +49,11 @@ test('logging out waits for the server, and a second click sends nothing more', 
 });
 
 test('if logging out fails, the user stays logged in, is told, and can try again', async () => {
-  const user = openAppAsStudent();
+  const user = openAppAsStudent('/profile');
   await screen.findByDisplayValue('Ada');
   for (const failure of [noConnection, fails(500)]) {
     server.on(LOGOUT, failure);
-    await user.click(await button('Logout'));
+    await user.click(await button('Log out'));
 
     expect((await screen.findByRole('alert')).textContent).toBe(FAILED);
     expect(readLogin()).not.toBeNull();
@@ -62,7 +62,7 @@ test('if logging out fails, the user stays logged in, is told, and can try again
 
   let reply: (reply: Reply) => void = () => {};
   server.on(LOGOUT, () => new Promise((resolve) => (reply = resolve)));
-  await user.click(await button('Logout'));
+  await user.click(await button('Log out'));
   expect(screen.queryByRole('alert')).toBeNull();
 
   await act(async () => reply({ status: 204 }));

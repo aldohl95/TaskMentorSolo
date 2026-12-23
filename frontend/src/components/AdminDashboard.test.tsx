@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { z } from 'zod';
-import { openApp, openTab } from '../test/app.tsx';
+import { openApp, pressFilter } from '../test/app.tsx';
 import { loginAs, waitingMentor } from '../test/data.ts';
 import { fails, ok, server, type Reply } from '../test/fakeServer.ts';
 
@@ -16,9 +16,9 @@ test('an admin gets the admin page, with who to contact', async () => {
   openAppAsAdmin();
 
   expect(await screen.findByText('Grace Hopper')).toBeTruthy();
-  expect(screen.getByText('Admin Dashboard')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Mentors' })).toBeTruthy();
   expect(screen.getByText('grace@test.example')).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'My Tasks' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Courses and topics' })).toBeNull();
 });
 
 test('approving sends the standing on screen and clears the mentor from the list', async () => {
@@ -68,7 +68,7 @@ test('an admin changes the standing of an approved mentor', async () => {
     return ok({ ...approved, standing: 'PROFESSOR', department: 'History' });
   });
   const user = openAppAsAdmin();
-  await openTab(user, 'Approved');
+  await pressFilter(user, 'Approved');
   await user.selectOptions(await screen.findByLabelText('Standing'), 'Professor');
   await user.click(screen.getByRole('button', { name: 'Change standing' }));
 
@@ -80,12 +80,12 @@ test('the standing picker follows a change made by another admin', async () => {
   const approved = { ...waitingMentor, approvalStatus: 'APPROVED' };
   lists({ APPROVED: ok([approved]) });
   const user = openAppAsAdmin();
-  await openTab(user, 'Approved');
+  await pressFilter(user, 'Approved');
   await screen.findByLabelText('Standing');
 
   lists({ APPROVED: ok([{ ...approved, standing: 'PROFESSOR', department: 'History' }]) });
-  await openTab(user, 'Waiting');
-  await openTab(user, 'Approved');
+  await pressFilter(user, 'Waiting');
+  await pressFilter(user, 'Approved');
   await screen.findByText('Professor: History');
 
   expect(screen.getByRole<HTMLSelectElement>('combobox', { name: 'Standing' }).value).toBe('PROFESSOR');
@@ -94,7 +94,7 @@ test('the standing picker follows a change made by another admin', async () => {
 test('a list that fails to load offers a retry and never looks empty', async () => {
   server.on('GET /admin/mentors', fails());
   const user = openAppAsAdmin();
-  await openTab(user, 'Refused');
+  await pressFilter(user, 'Refused');
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load refused mentors");
   expect(screen.queryByText(/No refused mentors/)).toBeNull();
@@ -117,7 +117,7 @@ const adaBooked = {
 
 const openApprovedTab = async () => {
   const user = openAppAsAdmin();
-  await openTab(user, 'Approved');
+  await pressFilter(user, 'Approved');
   return user;
 };
 
@@ -145,7 +145,7 @@ test('removing a mentor warns first, sends the reason, and lists who to contact 
   expect(await screen.findByText('No approved mentors yet.')).toBeTruthy();
   expect(server.requests('POST /admin/mentors/2/remove')[0]?.body).toEqual({ reason: 'Three complaints' });
 
-  await openTab(user, 'Removed');
+  await pressFilter(user, 'Removed');
   expect(await screen.findByText('Three complaints')).toBeTruthy();
   expect(screen.getByText('Ada Lovelace')).toBeTruthy();
   expect(screen.getByRole('link', { name: 'ada@test.example' }).getAttribute('href')).toBe('mailto:ada@test.example');
@@ -205,7 +205,7 @@ test('an admin restores a removed mentor', async () => {
     return ok(approved);
   });
   const user = openAppAsAdmin();
-  await openTab(user, 'Removed');
+  await pressFilter(user, 'Removed');
   expect(await screen.findByText('Reason for removal:')).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Restore' }));
 

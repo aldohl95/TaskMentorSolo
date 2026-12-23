@@ -16,7 +16,7 @@ beforeEach(() => {
 
 test('each standing asks only for its own fields', async () => {
   server.on('GET /mentors/profile', fails(404));
-  const user = openAppAsMentor();
+  const user = openAppAsMentor('/mentor/profile');
   const standing = await screen.findByLabelText('I am a *');
   const shown = () =>
     ['Major *', 'Graduation year *', 'Department *', 'Role title *', 'Company *'].filter((label) =>
@@ -34,14 +34,14 @@ test('each standing asks only for its own fields', async () => {
 
 test('a waiting mentor is told so, and why tasks and hours are closed', async () => {
   server.on('GET /mentors/profile', ok(waiting));
-  const user = openAppAsMentor();
+  const user = openAppAsMentor('/mentor/profile');
   expect(await screen.findByText(/Waiting for approval/)).toBeTruthy();
 
-  await openTab(user, 'My Tasks');
+  await openTab(user, 'Courses and topics');
   expect(await screen.findByText(/add tasks once an admin has approved you/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Create Task' })).toBeNull();
 
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   expect(await screen.findByText(/publish hours once an admin has approved you/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Publish Slots' })).toBeNull();
 });
@@ -52,7 +52,7 @@ test('a refused mentor sees the reason and can send their profile again', async 
     server.on('GET /mentors/profile', ok(waiting));
     return ok(waiting);
   });
-  const user = openAppAsMentor();
+  const user = openAppAsMentor('/mentor/profile');
   expect(await screen.findByText('Which company?')).toBeTruthy();
 
   await user.click(screen.getByRole('button', { name: 'Save and send again' }));
@@ -63,7 +63,7 @@ test('a refused mentor sees the reason and can send their profile again', async 
 
 test('a refusal that arrives while the mentor is editing is shown, not wiped', async () => {
   server.on('GET /mentors/profile', ok(waiting));
-  const user = openAppAsMentor();
+  const user = openAppAsMentor('/mentor/profile');
   await screen.findByText(/Waiting for approval/);
   server.on('GET /mentors/profile', ok(refused));
   server.on('PUT /mentors/profile', fails(409, 'An admin has refused your profile'));
@@ -83,7 +83,7 @@ test('a refusal that arrives while the mentor is editing is shown, not wiped', a
 test('what was typed for another standing is not sent', async () => {
   server.on('GET /mentors/profile', ok(waiting));
   server.on('PUT /mentors/profile', ok({ ...waiting, ...professor }));
-  const user = openAppAsMentor();
+  const user = openAppAsMentor('/mentor/profile');
   await user.selectOptions(await screen.findByLabelText('I am a *'), 'Student (shown as Peer)');
   await user.type(screen.getByLabelText('Graduation year *'), '27');
   await user.selectOptions(screen.getByLabelText('I am a *'), 'Professor');
@@ -100,7 +100,7 @@ test('what was typed for another standing is not sent', async () => {
 
 test('an approved mentor cannot pick another standing', async () => {
   server.on('GET /mentors/profile', ok(approvedMentor));
-  openAppAsMentor();
+  openAppAsMentor('/mentor/profile');
 
   expect(await screen.findByText(/Ask an admin to change it/)).toBeTruthy();
   expect(screen.queryByLabelText('I am a *')).toBeNull();
@@ -108,12 +108,12 @@ test('an approved mentor cannot pick another standing', async () => {
 
 test('a standing changed by an admin is the one saved, even if the page was already open', async () => {
   server.on('GET /mentors/profile', ok(approvedMentor));
-  const user = openAppAsMentor();
+  const user = openAppAsMentor('/mentor/profile');
   await screen.findByLabelText('Company *');
   server.on('GET /mentors/profile', ok({ ...approvedMentor, ...professor }));
   server.on('PUT /mentors/profile', ok({ ...approvedMentor, ...professor }));
-  await openTab(user, 'Bookings');
-  await openTab(user, 'My Profile');
+  await openTab(user, 'Schedule');
+  await openTab(user, 'My profile');
 
   await user.type(await screen.findByLabelText('Department *'), 'History');
   await user.click(screen.getByRole('button', { name: 'Save Profile' }));
@@ -135,12 +135,12 @@ test('students see each mentor’s standing with what fits it', async () => {
   server.on('GET /bookings/student', ok([{ ...booking, mentor: { ...mentor, ...professor, tasks: null } }]));
   const user = openAppAsStudent();
 
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   expect(await screen.findByText('Professional: Engineer, Navy')).toBeTruthy();
   expect(screen.getByText('Professor: History')).toBeTruthy();
   expect(screen.getByText('Peer: Maths, class of 2027')).toBeTruthy();
 
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   expect((await screen.findAllByText('Professor: History')).length).toBe(2);
 });
 
@@ -149,26 +149,26 @@ const removed = { ...approvedMentor, approvalStatus: 'REMOVED', refusalReason: '
 test('a removed mentor sees why, and can only look at their bookings', async () => {
   server.on('GET /mentors/profile', ok(removed));
   server.on('GET /bookings/mentor', ok([cancelledBooking('ADMIN')]));
-  const user = openAppAsMentor();
+  const user = openAppAsMentor('/mentor/profile');
   expect(await screen.findByText('You’ve been removed as a mentor')).toBeTruthy();
   expect(screen.getByText('Three complaints')).toBeTruthy();
   expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
 
-  await openTab(user, 'My Tasks');
+  await openTab(user, 'Courses and topics');
   expect(await screen.findByText(/can’t add tasks/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Create Task' })).toBeNull();
 
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Publish Slots' })).toBeNull();
 
-  await openTab(user, 'Bookings');
+  await openTab(user, 'Schedule');
   expect(await screen.findByText('Cancelled by an admin')).toBeTruthy();
 });
 
 test('a mentor removed while editing their profile is shown why', async () => {
   server.on('GET /mentors/profile', ok(approvedMentor));
-  const user = openAppAsMentor();
+  const user = openAppAsMentor('/mentor/profile');
   await screen.findByLabelText('Company *');
   server.on('GET /mentors/profile', ok(removed));
   server.on('PUT /mentors/profile', fails(409, 'You have been removed'));
@@ -183,7 +183,7 @@ test('a student whose mentor was removed is told only that they are no longer av
   server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /bookings/student', ok([cancelledBooking('ADMIN')]));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
 
   expect(await screen.findByText('No longer available')).toBeTruthy();
   expect(screen.queryByText(/admin/i)).toBeNull();
@@ -198,7 +198,7 @@ test('a mentor removed while cancelling a session is told, and Availability clos
   });
   vi.spyOn(window, 'prompt').mockReturnValue('Ill');
   const user = openAppAsMentor();
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   await user.click(await screen.findByRole('button', { name: 'Cancel session' }));
 
   expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();
@@ -212,7 +212,7 @@ test('a mentor removed while publishing hours is told, and Availability closes',
     return fails(409, 'You have been removed');
   });
   const user = openAppAsMentor();
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   await user.type(await screen.findByLabelText('From *'), '10:00');
   await user.type(screen.getByLabelText('To *'), '10:30');
   await user.type(screen.getByLabelText('First date *'), '2099-03-02');
@@ -236,7 +236,7 @@ test('a student booking a mentor who was just removed stops being offered their 
     return fails(409, 'This session was cancelled');
   });
   const user = openAppAsStudent();
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   await user.click(await screen.findByRole('button', { name: 'Book Session' }));
   await user.click(await screen.findByRole('radio'));
   await user.click(screen.getByRole('button', { name: 'Book' }));

@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
 import Field from '../components/Field';
 import SignInFrame from '../components/SignInFrame';
@@ -15,7 +15,6 @@ const ACCOUNT_TYPES: { role: Role; label: string }[] = [
 ];
 
 function Register() {
-  const navigate = useNavigate();
   const { register } = useAuth();
   const [formData, setFormData] = useState<{ email: string; password: string; confirmPassword: string; role: Role }>({
     email: '',
@@ -47,7 +46,6 @@ function Register() {
 
     try {
       await register({ email: formData.email, password: formData.password, role: formData.role });
-      navigate('/dashboard', { replace: true });
     } catch (err) {
       setError(getErrorMessage(err, 'Registration failed'));
     } finally {

@@ -7,6 +7,8 @@ export const QUIET_BUTTON = `${BUTTON} min-h-11 px-5 py-2 bg-lilac text-plum hov
 export const LINE_BUTTON = `${BUTTON} min-h-11 px-5 py-2 border-[1.5px] border-mauve text-ink hover:bg-white`;
 export const DANGER_BUTTON = `${BUTTON} min-h-11 px-5 py-2 border-[1.5px] border-danger text-danger hover:bg-danger-soft`;
 
+export const CHIP = `${BUTTON} min-h-11 px-4.5 py-2 border-[1.5px] border-line bg-white text-ink hover:border-plum aria-pressed:bg-ink aria-pressed:border-ink aria-pressed:text-white`;
+
 export const LINK = 'text-plum font-semibold underline underline-offset-2 hover:text-ink';
 export const CARD = 'bg-white rounded-3xl p-5 sm:p-7';
 export const PAGE_TITLE = 'text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold tracking-tight leading-[1.08]';

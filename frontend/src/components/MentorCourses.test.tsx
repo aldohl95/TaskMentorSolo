@@ -14,7 +14,7 @@ beforeEach(() => {
 
 const openCourses = async () => {
   const user = openAppAsMentor();
-  await openTab(user, 'Courses');
+  await openTab(user, 'Courses and topics');
   return user;
 };
 
@@ -130,13 +130,13 @@ test('a tutoring task can be described but not renamed, recategorised or deleted
   server.on('GET /mentors/profile', ok({ ...approvedMentor, tasks: [tutoringTask] }));
   server.on('PUT /tasks/6', ok({ ...tutoringTask, description: 'Bring homework' }));
   const user = openAppAsMentor();
-  await openTab(user, 'My Tasks');
+  await openTab(user, 'Courses and topics');
   expect(await screen.findByText(/Drop the course/)).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Delete' })).toBeNull();
 
   await user.click(screen.getByRole('button', { name: 'Edit' }));
   expect(screen.queryByPlaceholderText(/Resume Review Session/)).toBeNull();
-  expect(screen.queryByRole('combobox')).toBeNull();
+  expect(screen.queryByRole('option', { name: 'Mock Interview' })).toBeNull();
   const description = screen.getByPlaceholderText(/Describe what/);
   await user.clear(description);
   await user.type(description, 'Bring homework');
@@ -150,7 +150,7 @@ test('deleting a task says booked sessions go ahead', async () => {
   server.on('GET /mentors/profile', ok({ ...approvedMentor, tasks: [task] }));
   const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   const user = openAppAsMentor();
-  await openTab(user, 'My Tasks');
+  await openTab(user, 'Courses and topics');
   await user.click(await screen.findByRole('button', { name: 'Delete' }));
 
   expect(confirm.mock.calls[0]?.[0]).toContain('Sessions already booked for it will go ahead');

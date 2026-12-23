@@ -48,10 +48,10 @@ const wrongReply = () => {
 };
 
 test('a crash says what broke, where, and in which lines, and nothing of the error message', () => {
-  assert.deepEqual(buildReport(crashError, { kind: 'crash', tab: 'student/bookings' }, page), {
+  assert.deepEqual(buildReport(crashError, { kind: 'crash', page: '/bookings' }, page), {
     kind: 'CRASH',
     errorType: 'TypeError',
-    place: '/dashboard/student/bookings',
+    place: '/bookings',
     positions: ['index-BBSKswfv.js:78:48668', 'index-BBSKswfv.js:12:9'],
     version: '16a521c',
     browser: 'Chrome 143',
@@ -88,9 +88,9 @@ test('the page is named without check-in codes or anything typed after it', () =
 });
 
 test('every page the app has can be named', () => {
-  const routes = [...readFileSync('src/App.tsx', 'utf8').matchAll(/path="(\/[^"/]*)/g)].map(([, route]) => route ?? '');
+  const routes = [...readFileSync('src/App.tsx', 'utf8').matchAll(/path="(\/[^":]*?)\/?(?::[^"]*)?"/g)].map(([, route]) => route ?? '');
 
-  assert.ok(routes.length > 5);
+  assert.ok(routes.length > 15);
   for (const route of routes) {
     assert.equal(buildReport(crashError, { kind: 'crash' }, { ...page, pathname: route })?.place, route);
   }

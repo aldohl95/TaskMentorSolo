@@ -1,37 +1,38 @@
-import { useState } from 'react';
-import type { Notice } from '../utils/notice';
-import ApprovedAvailability from './ApprovedAvailability';
 import CoursesTab from './CoursesTab';
-import DashboardTabs from './DashboardTabs';
+import ApprovedAvailability from './ApprovedAvailability';
 import HoursTab from './HoursTab';
 import MentorBookingsTab from './MentorBookingsTab';
-import MentorProfileTab from './MentorProfileTab';
+import MentorProfilePage from './MentorProfilePage';
 import MentorTasksTab from './MentorTasksTab';
+import MentorToday from './MentorToday';
+import PageStack, { type Arrival } from './PageStack';
 
-type TabId = 'profile' | 'courses' | 'tasks' | 'availability' | 'bookings' | 'hours';
-
-function MentorDashboard() {
-  const [activeTab, setActiveTab] = useState<TabId>('profile');
-  const [notice, setNotice] = useState<Notice>(null);
-
-  const openTab = (id: TabId) => {
-    setNotice(null);
-    setActiveTab(id);
-  };
-
+function MentorDashboard({ arrival }: { arrival: Arrival }) {
   return (
-    <DashboardTabs
-      side="mentor"
-      active={activeTab}
-      notice={notice}
-      onChange={openTab}
-      tabs={[
-        { id: 'profile', label: 'My Profile', content: <MentorProfileTab onNotice={setNotice} /> },
-        { id: 'courses', label: 'Courses', content: <CoursesTab onNotice={setNotice} /> },
-        { id: 'tasks', label: 'My Tasks', content: <MentorTasksTab onNotice={setNotice} /> },
-        { id: 'availability', label: 'Availability', content: <ApprovedAvailability onNotice={setNotice} /> },
-        { id: 'bookings', label: 'Bookings', content: <MentorBookingsTab /> },
-        { id: 'hours', label: 'Hours', content: <HoursTab onNotice={setNotice} /> }
+    <PageStack
+      arrival={arrival}
+      pages={[
+        { address: '/mentor/today', content: () => <MentorToday /> },
+        {
+          address: '/mentor/schedule',
+          content: (onNotice) => (
+            <div className="space-y-6">
+              <ApprovedAvailability onNotice={onNotice} />
+              <MentorBookingsTab />
+            </div>
+          )
+        },
+        {
+          address: '/mentor/courses',
+          content: (onNotice) => (
+            <div className="space-y-6">
+              <CoursesTab onNotice={onNotice} />
+              <MentorTasksTab onNotice={onNotice} />
+            </div>
+          )
+        },
+        { address: '/mentor/hours', content: (onNotice) => <HoursTab onNotice={onNotice} /> },
+        { address: '/mentor/profile', content: (onNotice) => <MentorProfilePage onNotice={onNotice} /> }
       ]}
     />
   );

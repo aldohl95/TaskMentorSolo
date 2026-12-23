@@ -1,0 +1,148 @@
+import { cleanup, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, expect, test } from 'vitest';
+import type { AuthResponse } from '../api/schemas.ts';
+import { openAppAt, openTab } from '../test/app.tsx';
+import { approvedMentor, loginAs, mentor, ownStudent } from '../test/data.ts';
+import { ok, server } from '../test/fakeServer.ts';
+
+const maya = loginAs('STUDENT', { userId: 30 });
+const mia = loginAs('MENTOR', { userId: 20 });
+const leo: AuthResponse = { ...loginAs('MENTOR', { userId: 31 }), roles: ['STUDENT', 'MENTOR'] };
+const admin = loginAs('ADMIN', { userId: 1 });
+const people = { student: maya, mentor: mia, admin };
+
+beforeEach(() => {
+  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /mentors/profile', ok(approvedMentor));
+  server.on('GET /mentors/search', ok([mentor]));
+  server.on('GET /mentors/courses', ok([]));
+  server.on('GET /bookings/student', ok([]));
+  server.on('GET /bookings/mentor', ok([]));
+  server.on('GET /availability/slots', ok([]));
+  server.on('GET /subjects', ok([]));
+  server.on('GET /admin/mentors', ok([]));
+  server.on('GET /admin/courses', ok([]));
+  server.on('GET /admin/subjects', ok([]));
+});
+
+const current = async (name: string) => {
+  const menu = await screen.findByRole('navigation', { name: 'Main' });
+  await waitFor(() =>
+    expect(within(menu).getByRole('link', { name }).getAttribute('aria-current')).toBe('page')
+  );
+};
+
+const signIn = async (user: ReturnType<typeof openAppAt>, as: AuthResponse) => {
+  server.on('POST /auth/login', ok(as));
+  await user.type(await screen.findByLabelText('Email address'), as.email);
+  await user.type(screen.getByLabelText('Password'), 'secret-pass');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+};
+
+test.each([
+  ['student', '/home', 'Home'],
+  ['student', '/find', 'Find a tutor'],
+  ['student', '/bookings', 'My bookings'],
+  ['mentor', '/mentor/today', 'Today'],
+  ['mentor', '/mentor/schedule', 'Schedule'],
+  ['mentor', '/mentor/courses', 'Courses and topics'],
+  ['mentor', '/mentor/hours', 'Hours'],
+  ['admin', '/admin/mentors', 'Mentors'],
+  ['admin', '/admin/courses', 'Courses'],
+  ['admin', '/admin/hours', 'Hours'],
+  ['admin', '/admin/reports', 'Reports'],
+  ['admin', '/admin/students', 'Students']
+] as const)('for the %s the address %s opens %s and marks it in the menu', async (who, address, name) => {
+  openAppAt(address, people[who]);
+  await current(name);
+  expect(window.location.pathname).toBe(address);
+});
+
+test.each([
+  ['student', '/profile'],
+  ['mentor', '/mentor/profile']
+] as const)('for the %s the profile is at %s, opened from the corner', async (who, address) => {
+  const user = openAppAt('/dashboard', people[who]);
+  await user.click(await screen.findByRole('link', { name: 'My profile' }));
+  expect(window.location.pathname).toBe(address);
+  expect(await screen.findByRole('heading', { name: 'My Profile' })).toBeTruthy();
+});
+
+test('the back button returns to the page before', async () => {
+  const user = openAppAt('/home', maya);
+  await openTab(user, 'Find a tutor');
+  await openTab(user, 'My bookings');
+  window.history.back();
+  await current('Find a tutor');
+});
+
+test.each([
+  ['student', '/dashboard', '/home'],
+  ['mentor', '/dashboard', '/mentor/today'],
+  ['admin', '/dashboard', '/admin/mentors'],
+  ['student', '/', '/home'],
+  ['student', '/no-such-page', '/home'],
+  ['student', '/login', '/home']
+] as const)('for the %s the address %s leads to the start page %s', async (who, from, start) => {
+  openAppAt(from, people[who]);
+  await waitFor(() => expect(window.location.pathname).toBe(start));
+});
+
+test.each([
+  ['student', '/mentor/schedule', '/home', 'GET /availability/slots'],
+  ['student', '/admin/mentors', '/home', 'GET /admin/mentors'],
+  ['mentor', '/find', '/mentor/today', 'GET /mentors/search'],
+  ['admin', '/mentor/hours', '/admin/mentors', 'GET /availability/hours']
+] as const)('for the %s the address %s belongs to someone else, so it opens %s without asking for %s', async (who, from, start, route) => {
+  openAppAt(from, people[who]);
+  await waitFor(() => expect(window.location.pathname).toBe(start));
+  await screen.findByRole('navigation', { name: 'Main' });
+  expect(server.requests(route)).toHaveLength(0);
+});
+
+test('a page opened while logged out is reached after signing in', async () => {
+  const user = openAppAt('/bookings');
+  await signIn(user, maya);
+  await current('My bookings');
+});
+
+test('the next person to sign in starts on their own page, not where the last person was', async () => {
+  const user = openAppAt('/mentor/hours', leo);
+  await user.click(await screen.findByRole('button', { name: 'Log out' }));
+  await signIn(user, { ...leo, userId: loginAs('MENTOR', { userId: 77 }).userId });
+  await waitFor(() => expect(window.location.pathname).toBe('/home'));
+});
+
+test('someone whose login ran out returns to the page they were on', async () => {
+  server.on('GET /mentors/search', { status: 401, body: { status: 401, detail: 'Expired' } });
+  server.on('GET /bookings/student', { status: 401, body: { status: 401, detail: 'Expired' } });
+  const user = openAppAt('/bookings', maya);
+  await screen.findByText('Your session expired. Please sign in again.');
+  server.on('GET /bookings/student', ok([]));
+  await signIn(user, maya);
+  await current('My bookings');
+});
+
+test('an address made to look like another site is never followed after signing in', async () => {
+  const user = openAppAt('/.//evil.example/bookings');
+  await signIn(user, maya);
+  await waitFor(() => expect(window.location.pathname).toBe('/home'));
+  expect(window.location.host).toBe('localhost:3000');
+});
+
+test('someone with both roles starts on the side they used last', async () => {
+  const user = openAppAt('/home', leo);
+  await user.click(await screen.findByRole('button', { name: 'Mentor' }));
+  await current('Today');
+  cleanup();
+  openAppAt('/dashboard', leo);
+  await current('Today');
+});
+
+test('opening a link to a page counts as using that side', async () => {
+  openAppAt('/mentor/courses', leo);
+  await current('Courses and topics');
+  cleanup();
+  openAppAt('/dashboard', leo);
+  await current('Today');
+});

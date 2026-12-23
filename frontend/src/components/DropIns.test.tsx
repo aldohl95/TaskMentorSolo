@@ -16,7 +16,7 @@ beforeEach(() => {
 
 test('a student sees their college ID, leading zero and all, and can change it', async () => {
   server.on('PUT /students/profile', ({ body }) => ok({ ...student, ...(body as object) }));
-  const user = openAppAsStudent();
+  const user = openAppAsStudent('/profile');
   const field = await screen.findByLabelText('College ID (for tutoring)');
   expect((field as HTMLInputElement).value).toBe('012345678');
 
@@ -35,7 +35,7 @@ const dropIn = { ...slot, slotId: 8, capacity: 50, bookedCount: 0, dropIn: true,
 const openHours = async () => {
   server.on('GET /mentors/profile', ok({ ...approvedMentor, tasks: [task, tutoringTask] }));
   const user = openAppAsMentor();
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   await screen.findByText('Your Upcoming Slots');
   return user;
 };
@@ -80,7 +80,7 @@ const codeField = () => screen.findByRole('textbox', { name: 'Check-in code' });
 test('a student checks in by typing the code their tutor shows', async () => {
   server.on('POST /check-ins', ok(checkedIn));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await user.type(await codeField(), 'k7mq 2xpa');
   await user.click(screen.getByRole('button', { name: 'Check in' }));
 
@@ -91,7 +91,7 @@ test('a student checks in by typing the code their tutor shows', async () => {
 test('a refused check-in says why and keeps the code', async () => {
   server.on('POST /check-ins', fails(409, 'Check-in opens 15 minutes before the session starts'));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await user.type(await codeField(), 'K7MQ2XPA');
   await user.click(screen.getByRole('button', { name: 'Check in' }));
 
@@ -107,7 +107,7 @@ test('opening the QR link shows the student side with the code filled in, even f
   openApp({ ...loginAs('MENTOR', { userId: 30 }), roles: ['STUDENT', 'MENTOR'] });
 
   expect(((await codeField()) as HTMLInputElement).value).toBe('K7MQ2XPA');
-  expect(screen.getByText('Student Dashboard')).toBeTruthy();
+  expect(screen.getByRole('link', { name: 'Home' })).toBeTruthy();
 });
 
 test('the QR link survives signing in first', async () => {
@@ -139,9 +139,9 @@ test('a student tutor sent to the student side by a link can still switch back, 
   await screen.findByText("You can't check in to your own session");
 
   await user.click(screen.getByRole('button', { name: 'Mentor' }));
-  expect(await screen.findByText('Mentor Dashboard')).toBeTruthy();
+  expect(await screen.findByRole('link', { name: 'Today' })).toBeTruthy();
 
-  await user.click(screen.getByRole('button', { name: 'Logout' }));
+  await user.click(screen.getByRole('button', { name: 'Log out' }));
   expect(sessionStorage.getItem('checkInCode')).toBeNull();
 });
 
