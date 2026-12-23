@@ -9,6 +9,7 @@ import java.util.List;
 
 public record BookingResponse(
         Long bookingId,
+        Long slotId,
         StudentProfileResponse student,
         MentorProfileResponse mentor,
         TaskResponse task,
