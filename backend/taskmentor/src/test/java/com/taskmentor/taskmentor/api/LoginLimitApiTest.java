@@ -1,10 +1,10 @@
 package com.taskmentor.taskmentor.api;
 
 import com.taskmentor.taskmentor.IntegrationTest;
-import com.taskmentor.taskmentor.dto.AuthResponse;
 import com.taskmentor.taskmentor.dto.LoginRequest;
 import com.taskmentor.taskmentor.exception.TooManyRequestsException;
 import com.taskmentor.taskmentor.service.AuthService;
+import com.taskmentor.taskmentor.service.NewLogin;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -256,7 +256,7 @@ class LoginLimitApiTest extends IntegrationTest {
         return output.getOut().lines().filter(line -> line.contains("WARN") && line.contains("Login limit reached")).count();
     }
 
-    private AuthResponse loginAt(Instant now, String email, String password) {
+    private NewLogin loginAt(Instant now, String email, String password) {
         LoginRequest request = new LoginRequest();
         request.setEmail(email);
         request.setPassword(password);

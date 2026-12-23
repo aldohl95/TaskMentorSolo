@@ -17,6 +17,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.emptyString;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -32,10 +33,11 @@ class AuthApiTest extends IntegrationTest {
     }
 
     @Test
-    void register_returns201WithTokenRoleAndRoles() throws Exception {
+    void register_returns201WithTheCookieRoleAndRoles() throws Exception {
         doPost("/api/auth/register", null, Map.of("email", uniqueEmail(), "password", "password123", "role", "student"))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.token", not(emptyString())))
+                .andExpect(cookie().value("login", not(emptyString())))
+                .andExpect(jsonPath("$.token").doesNotExist())
                 .andExpect(jsonPath("$.role").value("STUDENT"))
                 .andExpect(jsonPath("$.roles.length()").value(1))
                 .andExpect(jsonPath("$.roles[0]").value("STUDENT"))
@@ -129,18 +131,20 @@ class AuthApiTest extends IntegrationTest {
     @Test
     void register_malformedJson_returns400() throws Exception {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/auth/register")
+                        .header("Origin", OUR_ORIGIN)
                         .contentType("application/json").content("{not json"))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void login_withCorrectPassword_returns200WithTokenRoleAndRoles() throws Exception {
+    void login_withCorrectPassword_returns200WithTheCookieRoleAndRoles() throws Exception {
         for (String role : new String[] {"STUDENT", "MENTOR"}) {
             Session user = register(role);
 
             doPost("/api/auth/login", null, Map.of("email", user.email(), "password", "password123"))
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.token", not(emptyString())))
+                    .andExpect(cookie().value("login", not(emptyString())))
+                    .andExpect(jsonPath("$.token").doesNotExist())
                     .andExpect(jsonPath("$.role").value(role))
                     .andExpect(jsonPath("$.roles.length()").value(1))
                     .andExpect(jsonPath("$.roles[0]").value(role));

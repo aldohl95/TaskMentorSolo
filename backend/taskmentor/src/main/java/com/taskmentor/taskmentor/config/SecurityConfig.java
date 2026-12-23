@@ -35,15 +35,18 @@ public class SecurityConfig {
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
     private final UnverifiedEmailHandler unverifiedEmailHandler;
+    private final ForbiddenReply forbiddenReply;
     private final List<String> allowedOrigins;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService,
                           JwtAuthenticationFilter jwtAuthenticationFilter,
                           UnverifiedEmailHandler unverifiedEmailHandler,
+                          ForbiddenReply forbiddenReply,
                           @Value("${cors.allowed-origins}") List<String> allowedOrigins) {
         this.userDetailsService = userDetailsService;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
         this.unverifiedEmailHandler = unverifiedEmailHandler;
+        this.forbiddenReply = forbiddenReply;
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -103,6 +106,7 @@ public class SecurityConfig {
 
         http.authenticationProvider(authenticationProvider());
         http.addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
+        http.addFilterBefore(new OwnOriginFilter(allowedOrigins, forbiddenReply), JwtAuthenticationFilter.class);
 
         return http.build();
     }

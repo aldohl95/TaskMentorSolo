@@ -19,6 +19,7 @@ class EndpointRolesTest extends IntegrationTest {
     private static final Set<String> WITHOUT_A_ROLE_CHECK = Set.of(
             "POST /api/auth/register",
             "POST /api/auth/login",
+            "POST /api/auth/logout",
             "POST /api/auth/forgot-password",
             "POST /api/auth/reset-password",
             "POST /api/auth/verify-email",

@@ -211,8 +211,7 @@ class BookingApiTest extends IntegrationTest {
         doGet("/api/bookings/" + withReason, mentor.session())
                 .andExpect(jsonPath("$.cancelledBy").value("STUDENT"))
                 .andExpect(jsonPath("$.cancelReason").value("Exam moved"));
-        mockMvc.perform(post("/api/bookings/" + withoutBody + "/cancel")
-                        .header("Authorization", "Bearer " + student.token()))
+        mockMvc.perform(authorize(post("/api/bookings/" + withoutBody + "/cancel"), student))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.cancelledBy").value("STUDENT"))
                 .andExpect(jsonPath("$.cancelReason").isEmpty());

@@ -1,6 +1,7 @@
 package com.taskmentor.taskmentor.config;
 
 import com.taskmentor.taskmentor.security.AuthUser;
+import com.taskmentor.taskmentor.security.LoginCookie;
 import com.taskmentor.taskmentor.service.CustomUserDetailsService;
 import com.taskmentor.taskmentor.util.JwtUtil;
 import io.jsonwebtoken.JwtException;
@@ -18,34 +19,29 @@ import org.springframework.web.filter.OncePerRequestFilter;
 import java.io.IOException;
 
 /**
- * Authenticates a request from its {@code Authorization: Bearer <jwt>} header. An invalid, expired,
+ * Authenticates a request from the token in its {@link LoginCookie}. An invalid, expired,
  * or stale token (for example, its user was deleted) leaves the request unauthenticated, so Spring
  * Security answers 401 instead of the filter failing with a 500.
  */
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
-    private static final String BEARER_PREFIX = "Bearer ";
-
     private final JwtUtil jwtUtil;
     private final CustomUserDetailsService userDetailsService;
+    private final LoginCookie loginCookie;
 
-    public JwtAuthenticationFilter(JwtUtil jwtUtil, CustomUserDetailsService userDetailsService) {
+    public JwtAuthenticationFilter(JwtUtil jwtUtil, CustomUserDetailsService userDetailsService,
+                                   LoginCookie loginCookie) {
         this.jwtUtil = jwtUtil;
         this.userDetailsService = userDetailsService;
+        this.loginCookie = loginCookie;
     }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
             throws ServletException, IOException {
 
-        String header = request.getHeader("Authorization");
-
-        if (header != null && header.startsWith(BEARER_PREFIX)
-                && SecurityContextHolder.getContext().getAuthentication() == null) {
-            authenticate(header.substring(BEARER_PREFIX.length()), request);
-        }
-
+        loginCookie.tokenIn(request).ifPresent(token -> authenticate(token, request));
         filterChain.doFilter(request, response);
     }
 
@@ -61,7 +57,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }
         } catch (JwtException | IllegalArgumentException | UsernameNotFoundException e) {
-            logger.debug("Rejected bearer token: " + e.getClass().getSimpleName());
+            logger.debug("Rejected login cookie: " + e.getClass().getSimpleName());
         }
     }
 }

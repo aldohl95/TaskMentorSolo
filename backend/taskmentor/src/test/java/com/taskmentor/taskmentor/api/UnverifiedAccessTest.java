@@ -20,6 +20,7 @@ class UnverifiedAccessTest extends IntegrationTest {
     private static final Set<String> OPEN_WHILE_UNVERIFIED = Set.of(
             "POST /api/auth/register",
             "POST /api/auth/login",
+            "POST /api/auth/logout",
             "POST /api/auth/forgot-password",
             "POST /api/auth/reset-password",
             "POST /api/auth/verify-email",
@@ -56,8 +57,7 @@ class UnverifiedAccessTest extends IntegrationTest {
 
     private boolean refusesUntilVerified(RequestMethod method, String path, Session as) throws Exception {
         MockHttpServletResponse response = mockMvc.perform(
-                request(HttpMethod.valueOf(method.name()), path.replaceAll("\\{[^}]+}", "1"))
-                        .header("Authorization", "Bearer " + as.token())
+                authorize(request(HttpMethod.valueOf(method.name()), path.replaceAll("\\{[^}]+}", "1")), as)
                         .contentType("application/json").content("{}")).andReturn().getResponse();
         return response.getStatus() == 403
                 && objectMapper.readTree(response.getContentAsString()).path("detail").asText()

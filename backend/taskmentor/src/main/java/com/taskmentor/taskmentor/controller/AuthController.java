@@ -9,10 +9,13 @@ import com.taskmentor.taskmentor.dto.ResetPasswordRequest;
 import com.taskmentor.taskmentor.dto.VerifyEmailRequest;
 import com.taskmentor.taskmentor.dto.VerifyEmailResponse;
 import com.taskmentor.taskmentor.security.AuthUser;
+import com.taskmentor.taskmentor.security.LoginCookie;
 import com.taskmentor.taskmentor.service.AuthService;
 import com.taskmentor.taskmentor.service.EmailVerification;
+import com.taskmentor.taskmentor.service.NewLogin;
 import com.taskmentor.taskmentor.service.PasswordReset;
 import jakarta.validation.Valid;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -31,21 +34,29 @@ public class AuthController {
     private final AuthService authService;
     private final PasswordReset passwordReset;
     private final EmailVerification emailVerification;
+    private final LoginCookie loginCookie;
 
-    public AuthController(AuthService authService, PasswordReset passwordReset, EmailVerification emailVerification) {
+    public AuthController(AuthService authService, PasswordReset passwordReset, EmailVerification emailVerification,
+                          LoginCookie loginCookie) {
         this.authService = authService;
         this.passwordReset = passwordReset;
         this.emailVerification = emailVerification;
+        this.loginCookie = loginCookie;
     }
 
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(authService.register(request, Instant.now()));
+        return loggedIn(HttpStatus.CREATED, authService.register(request, Instant.now()));
     }
 
     @PostMapping("/login")
-    public AuthResponse login(@Valid @RequestBody LoginRequest request) {
-        return authService.login(request, Instant.now());
+    public ResponseEntity<AuthResponse> login(@Valid @RequestBody LoginRequest request) {
+        return loggedIn(HttpStatus.OK, authService.login(request, Instant.now()));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout() {
+        return loggedOut();
     }
 
     @PostMapping("/forgot-password")
@@ -57,7 +68,7 @@ public class AuthController {
     @PostMapping("/reset-password")
     public ResponseEntity<Void> resetPassword(@Valid @RequestBody ResetPasswordRequest request) {
         passwordReset.reset(request.token(), request.password(), Instant.now());
-        return ResponseEntity.noContent().build();
+        return loggedOut();
     }
 
     @GetMapping("/email-verification")
@@ -75,5 +86,15 @@ public class AuthController {
     public VerifyEmailResponse verifyEmail(@Valid @RequestBody VerifyEmailRequest request,
                                            @AuthenticationPrincipal AuthUser me) {
         return new VerifyEmailResponse(emailVerification.verify(me.userId(), request.token(), Instant.now()));
+    }
+
+    private ResponseEntity<AuthResponse> loggedIn(HttpStatus status, NewLogin login) {
+        return ResponseEntity.status(status)
+                .header(HttpHeaders.SET_COOKIE, loginCookie.holding(login.token()).toString())
+                .body(login.details());
+    }
+
+    private ResponseEntity<Void> loggedOut() {
+        return ResponseEntity.noContent().header(HttpHeaders.SET_COOKIE, loginCookie.cleared().toString()).build();
     }
 }
