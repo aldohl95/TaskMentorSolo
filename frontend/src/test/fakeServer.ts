@@ -9,7 +9,7 @@ interface SentRequest {
   route: string;
   params: unknown;
   body: unknown;
-  signedIn: boolean;
+  cookies: boolean;
 }
 
 type Handler = Reply | ((request: SentRequest) => Reply | Promise<Reply>);
@@ -21,17 +21,32 @@ export const ok = (body?: unknown): Reply => ({ status: 200, body });
 export const fails = (status = 500, detail = 'Something broke'): Reply => ({ status, body: { status, detail } });
 export const neverReplies = () => new Promise<Reply>(() => {});
 
-const adapter: AxiosAdapter = async (config) => {
-  const request: SentRequest = {
-    route: `${config.method?.toUpperCase()} ${config.url}`,
-    params: config.params,
-    body: typeof config.data === 'string' ? JSON.parse(config.data) : undefined,
-    signedIn: config.headers.has('Authorization')
-  };
+const answer = async (request: SentRequest): Promise<Reply> => {
   sent.push(request);
   const handler = handlers.get(request.route);
   if (!handler) throw new Error(`The fake server has no reply for ${request.route}`);
-  const { status, body } = typeof handler === 'function' ? await handler(request) : handler;
+  return typeof handler === 'function' ? handler(request) : handler;
+};
+
+const parsed = (body: unknown): unknown => (typeof body === 'string' ? JSON.parse(body) : undefined);
+
+const fakeFetch: typeof fetch = async (url, { method = 'GET', body, credentials } = {}) => {
+  const { status, body: reply } = await answer({
+    route: `${method} ${String(url).replace(/^\/api/, '')}`,
+    params: undefined,
+    body: parsed(body),
+    cookies: credentials !== 'omit'
+  });
+  return new Response(reply === undefined ? null : JSON.stringify(reply), { status });
+};
+
+const adapter: AxiosAdapter = async (config) => {
+  const { status, body } = await answer({
+    route: `${config.method?.toUpperCase()} ${config.url}`,
+    params: config.params,
+    body: parsed(config.data),
+    cookies: true
+  });
   const response: AxiosResponse = {
     data: structuredClone(body),
     status,
@@ -48,6 +63,7 @@ const adapter: AxiosAdapter = async (config) => {
 export const server = {
   install: () => {
     axios.defaults.adapter = adapter;
+    globalThis.fetch = fakeFetch;
   },
   reset: () => {
     handlers = new Map();

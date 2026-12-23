@@ -42,7 +42,7 @@ public class AuthService {
     }
 
     @Transactional
-    public AuthResponse register(RegisterRequest request, Instant now) {
+    public NewLogin register(RegisterRequest request, Instant now) {
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new ConflictException("Email already registered. Log in or reset your password.");
         }
@@ -54,22 +54,24 @@ public class AuthService {
         user = userRepository.save(user);
         emailVerification.sendLink(user.getUserId(), now);
 
-        return toResponse(user.getEmail(), user.getRoles(), user.getUserId(), user.isEmailVerified());
+        return newLogin(user.getEmail(), user.getRoles(), user.getUserId(), user.isEmailVerified());
     }
 
-    public AuthResponse login(LoginRequest request, Instant now) {
+    public NewLogin login(LoginRequest request, Instant now) {
         loginAttempts.countOrRefuse(request.getEmail(), now);
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
         AuthUser user = (AuthUser) authentication.getPrincipal();
         loginAttempts.clear(user.email());
 
-        return toResponse(user.email(), user.roles(), user.userId(), user.emailVerified());
+        return newLogin(user.email(), user.roles(), user.userId(), user.emailVerified());
     }
 
-    private AuthResponse toResponse(String email, Set<Role> roles, Long userId, boolean emailVerified) {
+    private NewLogin newLogin(String email, Set<Role> roles, Long userId, boolean emailVerified) {
         String primaryRole = primaryRole(roles);
-        return new AuthResponse(jwtUtil.generateToken(email, primaryRole), email, primaryRole, roles, userId, emailVerified);
+        String token = jwtUtil.generateToken(email, primaryRole);
+        return new NewLogin(token,
+                new AuthResponse(email, primaryRole, roles, userId, emailVerified, jwtUtil.extractExpiry(token)));
     }
 
     private static String primaryRole(Set<Role> roles) {

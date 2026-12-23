@@ -11,17 +11,8 @@ interface Refusal {
 export const shouldSignOut = ({ status, needsLogin, loginReplaced }: Refusal) =>
   needsLogin && !loginReplaced && status === 401;
 
-const isTokenExpired = (token: string) => {
-  try {
-    const encoded = token.split('.')[1];
-    if (encoded === undefined) return true;
-    const payload: unknown = JSON.parse(atob(encoded.replace(/-/g, '+').replace(/_/g, '/')));
-    if (typeof payload !== 'object' || payload === null) return true;
-    return 'exp' in payload && typeof payload.exp === 'number' && payload.exp * 1000 <= Date.now();
-  } catch {
-    return true;
-  }
-};
+export const isSameLogin = (one: AuthResponse | null, other: AuthResponse | null) =>
+  one?.userId === other?.userId && one?.expiresAt === other?.expiresAt;
 
 export const saveLogin = (login: AuthResponse) => {
   localStorage.setItem(STORAGE_KEY, JSON.stringify(login));
@@ -34,7 +25,7 @@ export const clearLogin = () => {
 export const readLogin = (): AuthResponse | null => {
   try {
     const parsed = AuthResponseSchema.safeParse(JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null'));
-    if (!parsed.success || isTokenExpired(parsed.data.token)) {
+    if (!parsed.success || Date.parse(parsed.data.expiresAt) <= Date.now()) {
       clearLogin();
       return null;
     }

@@ -138,7 +138,7 @@ class PasswordResetApiTest extends IntegrationTest {
         reset(link, "a-new-password").andExpect(status().isNoContent());
 
         doGet("/api/bookings/student", maya).andExpect(status().isUnauthorized());
-        String token = body(login(maya.email(), "a-new-password")).get("token").asText();
+        String token = tokenIn(login(maya.email(), "a-new-password"));
         doGet("/api/bookings/student", new Session(token, maya.userId(), maya.email())).andExpect(status().isOk());
     }
 

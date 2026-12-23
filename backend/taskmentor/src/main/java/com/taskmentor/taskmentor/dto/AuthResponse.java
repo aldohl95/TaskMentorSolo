@@ -2,23 +2,32 @@ package com.taskmentor.taskmentor.dto;
 
 import com.taskmentor.taskmentor.enums.Role;
 
+import java.time.Instant;
 import java.util.Set;
 
 public class AuthResponse {
-    private String token;
     private String email;
     private String role;
     private Set<Role> roles;
     private Long userId;
     private boolean emailVerified;
+    private Instant expiresAt;
 
-    public AuthResponse(String token, String email, String role, Set<Role> roles, Long userId, boolean emailVerified) {
-        this.token = token;
+    public AuthResponse(String email, String role, Set<Role> roles, Long userId, boolean emailVerified, Instant expiresAt) {
         this.email = email;
         this.role = role;
         this.roles = roles;
         this.userId = userId;
         this.emailVerified = emailVerified;
+        this.expiresAt = expiresAt;
+    }
+
+    public Instant getExpiresAt() {
+        return expiresAt;
+    }
+
+    public void setExpiresAt(Instant expiresAt) {
+        this.expiresAt = expiresAt;
     }
 
     public boolean isEmailVerified() {
@@ -27,14 +36,6 @@ public class AuthResponse {
 
     public void setEmailVerified(boolean emailVerified) {
         this.emailVerified = emailVerified;
-    }
-
-    public String getToken() {
-        return token;
-    }
-
-    public void setToken(String token) {
-        this.token = token;
     }
 
     public String getEmail() {

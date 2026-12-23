@@ -19,52 +19,67 @@ const fakeStorage: Storage = {
 };
 globalThis.localStorage = fakeStorage;
 
-const { readLogin } = await import('./session.ts');
+const { isSameLogin, readLogin } = await import('./session.ts');
 
-const b64url = (obj: object) =>
-  btoa(JSON.stringify(obj)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
-const fakeToken = (exp: number) => `${b64url({ alg: 'HS256' })}.${b64url({ sub: 'a@b.edu', exp })}.signature`;
-const nowSeconds = () => Math.floor(Date.now() / 1000);
+const inSeconds = (seconds: number) => new Date(Date.now() + seconds * 1000).toISOString();
+const valid = {
+  email: 'a@b.edu',
+  role: 'STUDENT',
+  roles: ['STUDENT'],
+  userId: 7,
+  emailVerified: true,
+  expiresAt: inSeconds(3600)
+};
+
+const readBack = (saved: unknown) => {
+  localStorage.setItem('user', typeof saved === 'string' ? saved : JSON.stringify(saved));
+  return readLogin();
+};
+
+const assertDropped = (saved: unknown) => {
+  assert.equal(readBack(saved), null);
+  assert.equal(localStorage.getItem('user'), null);
+};
 
 beforeEach(() => store.clear());
 
-test('returns the stored user while the token is valid', () => {
-  const user = { token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7, emailVerified: true };
-  localStorage.setItem('user', JSON.stringify(user));
-  assert.deepEqual(readLogin(), user);
+test('returns the stored user until the login runs out', () => {
+  assert.deepEqual(readBack(valid), valid);
 });
 
 // Regression: an expired token used to look "logged in" until an API call failed.
-test('clears and ignores an expired token', () => {
-  localStorage.setItem('user', JSON.stringify({ token: fakeToken(nowSeconds() - 60) }));
-  assert.equal(readLogin(), null);
-  assert.equal(localStorage.getItem('user'), null);
+test('clears and ignores a login that has run out', () => {
+  assertDropped({ ...valid, expiresAt: inSeconds(-60) });
 });
 
 test('clears corrupt storage instead of throwing', () => {
-  localStorage.setItem('user', '{not json');
-  assert.equal(readLogin(), null);
-  assert.equal(localStorage.getItem('user'), null);
+  assertDropped('{not json');
 });
 
-test('treats a malformed token as logged out', () => {
-  localStorage.setItem('user', JSON.stringify({ token: 'not-a-jwt' }));
-  assert.equal(readLogin(), null);
+test('treats a login whose expiry time cannot be read as logged out', () => {
+  assertDropped({ ...valid, expiresAt: 'not-a-time' });
 });
 
 test('treats a stored user without the fields the app needs as logged out', () => {
-  localStorage.setItem('user', JSON.stringify({ token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'OWNER' }));
-  assert.equal(readLogin(), null);
-  assert.equal(localStorage.getItem('user'), null);
+  assertDropped({ ...valid, role: 'OWNER' });
 });
 
 test('drops a login stored before emails were verified, so its owner signs in again', () => {
-  const old = { token: fakeToken(nowSeconds() + 3600), email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7 };
-  localStorage.setItem('user', JSON.stringify(old));
-  assert.equal(readLogin(), null);
-  assert.equal(localStorage.getItem('user'), null);
+  assertDropped({ ...valid, emailVerified: undefined });
+});
+
+test('drops a login stored with its token, so the token does not stay in the browser', () => {
+  assertDropped({ ...valid, expiresAt: undefined, token: 'header.payload.signature' });
 });
 
 test('returns null when nobody is logged in', () => {
   assert.equal(readLogin(), null);
+});
+
+test('a login is the same one after its details change, but not after logging in again or as someone else', () => {
+  const login = readBack(valid);
+  assert.equal(isSameLogin(login, readBack({ ...valid, emailVerified: false, roles: ['STUDENT', 'MENTOR'] })), true);
+  assert.equal(isSameLogin(login, readBack({ ...valid, expiresAt: inSeconds(7200) })), false);
+  assert.equal(isSameLogin(login, readBack({ ...valid, userId: 8 })), false);
+  assert.equal(isSameLogin(login, null), false);
 });

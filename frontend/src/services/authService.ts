@@ -8,7 +8,7 @@ export interface Credentials {
 }
 
 const signIn = async (url: string, body: object): Promise<AuthResponse> => {
-  const login = await api.post(url, body, AuthResponseSchema, { signedIn: false });
+  const login = await api.post(url, body, AuthResponseSchema, { needsLogin: false });
   saveLogin(login);
   return login;
 };
@@ -17,16 +17,17 @@ const authService = {
   register: (details: Credentials & { role: Role }) => signIn('/auth/register', details),
   login: (credentials: Credentials) => signIn('/auth/login', credentials),
   askForResetLink: async (email: string) => {
-    await api.postWithoutReply('/auth/forgot-password', { email }, { signedIn: false });
+    await api.postWithoutReply('/auth/forgot-password', { email }, { needsLogin: false });
   },
   resetPassword: async (token: string, password: string) => {
-    await api.postWithoutReply('/auth/reset-password', { token, password }, { signedIn: false });
+    await api.postWithoutReply('/auth/reset-password', { token, password }, { needsLogin: false });
   },
   isEmailVerified: async () => (await api.get('/auth/email-verification', EmailVerificationSchema)).verified,
   sendVerificationEmail: () => api.postWithoutReply('/auth/email-verification', {}),
   verifyEmail: async (token: string) =>
     (await api.post('/auth/verify-email', { token }, VerifyEmailResponseSchema)).result,
-  logout: clearLogin,
+  logout: () => api.postWithoutReply('/auth/logout', {}, { needsLogin: false }),
+  forgetLogin: clearLogin,
   getCurrentUser: readLogin
 };
 

@@ -8,7 +8,7 @@ import { createQueryClient } from './api/queryClient.ts'
 import { startErrorReports } from './errorReports/errorReports.ts'
 
 if (import.meta.env.PROD) {
-  startErrorReports(api.postWithoutReply)
+  startErrorReports(api.postWithoutCookies)
 }
 
 const root = document.getElementById('root')

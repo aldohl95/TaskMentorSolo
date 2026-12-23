@@ -4,7 +4,7 @@ import { SubjectResponseSchema, TutoredSubjectResponseSchema, type SubjectId } f
 
 const subjectService = {
   listOpen: () => api.get('/subjects', z.array(SubjectResponseSchema)),
-  listTutored: () => api.get('/subjects/tutored', z.array(TutoredSubjectResponseSchema), { signedIn: false }),
+  listTutored: () => api.get('/subjects/tutored', z.array(TutoredSubjectResponseSchema), { needsLogin: false }),
   listAll: () => api.get('/admin/subjects', z.array(SubjectResponseSchema)),
   create: (name: string) => api.post('/admin/subjects', { name }, SubjectResponseSchema),
   rename: (subjectId: SubjectId, name: string) =>

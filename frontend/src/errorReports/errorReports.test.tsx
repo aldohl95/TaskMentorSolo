@@ -16,7 +16,7 @@ beforeEach(() => {
   server.on(REPORTS, { status: 202 });
 });
 
-const start = () => onTestFinished(startErrorReports(api.postWithoutReply));
+const start = () => onTestFinished(startErrorReports(api.postWithoutCookies));
 
 const reports = () => server.requests(REPORTS).map(({ body }) => body);
 
@@ -53,7 +53,7 @@ test('a load the server fails is reported once, without the login, and the page 
   expect(reports()).toMatchObject([
     { kind: 'SERVER_ERROR', place: 'GET /bookings/student', status: 503, role: 'STUDENT', version: 'unknown' }
   ]);
-  expect(server.requests(REPORTS)[0]?.signedIn).toBe(false);
+  expect(server.requests(REPORTS)[0]?.cookies).toBe(false);
 });
 
 test('a save the server fails is reported by its pattern, and its message still shows', async () => {

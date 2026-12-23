@@ -1,6 +1,5 @@
 package com.taskmentor.taskmentor.api;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.taskmentor.taskmentor.IntegrationTest;
 import com.taskmentor.taskmentor.dto.VerifyEmailResponse.Result;
 import com.taskmentor.taskmentor.email.Email;
@@ -312,7 +311,7 @@ class EmailVerificationApiTest extends IntegrationTest {
     }
 
     private Session logIn(Session user, String password) throws Exception {
-        String token = body(login(user.email(), password).andExpect(status().isOk())).get("token").asText();
+        String token = tokenIn(login(user.email(), password).andExpect(status().isOk()));
         return new Session(token, user.userId(), user.email());
     }
 
@@ -320,14 +319,10 @@ class EmailVerificationApiTest extends IntegrationTest {
         return "verify." + UUID.randomUUID() + "@example.com";
     }
 
-    private ResultActions signUp(String email) throws Exception {
-        return doPost("/api/auth/register", null, Map.of("email", email, "password", "password123", "role", "STUDENT"));
-    }
-
     private Session newUser() throws Exception {
         String email = uniqueEmail();
-        JsonNode login = body(signUp(email).andExpect(status().isCreated()));
-        return new Session(login.get("token").asText(), login.get("userId").asLong(), email);
+        ResultActions login = signUp(email).andExpect(status().isCreated());
+        return new Session(tokenIn(login), body(login).get("userId").asLong(), email);
     }
 
     private ResultActions verify(Session as, String link) throws Exception {

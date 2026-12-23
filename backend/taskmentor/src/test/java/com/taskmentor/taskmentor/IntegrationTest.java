@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.taskmentor.taskmentor.email.RecordingEmailSender;
 import com.taskmentor.taskmentor.email.TestEmailConfig;
 import com.taskmentor.taskmentor.service.EmailOutbox;
+import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -91,6 +92,8 @@ public abstract class IntegrationTest {
     @Autowired
     private RecordingEmailSender sentEmails;
 
+    protected static final String OUR_ORIGIN = "http://localhost:5173";
+
     public record Session(String token, long userId, String email) {
     }
 
@@ -112,8 +115,17 @@ public abstract class IntegrationTest {
         return mockMvc.perform(authorize(delete(url), as));
     }
 
-    private MockHttpServletRequestBuilder authorize(MockHttpServletRequestBuilder request, Session as) {
-        return as == null ? request : request.header("Authorization", "Bearer " + as.token());
+    protected static MockHttpServletRequestBuilder authorize(MockHttpServletRequestBuilder request, Session as) {
+        request.header("Origin", OUR_ORIGIN);
+        return as == null ? request : request.cookie(loginCookie(as));
+    }
+
+    protected static Cookie loginCookie(Session as) {
+        return new Cookie("login", as.token());
+    }
+
+    protected static String tokenIn(ResultActions login) {
+        return login.andReturn().getResponse().getCookie("login").getValue();
     }
 
     protected String json(Object body) throws Exception {
@@ -122,6 +134,10 @@ public abstract class IntegrationTest {
 
     protected JsonNode body(ResultActions result) throws Exception {
         return objectMapper.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    protected ResultActions signUp(String email) throws Exception {
+        return doPost("/api/auth/register", null, Map.of("email", email, "password", "password123", "role", "STUDENT"));
     }
 
     protected ResultActions login(String email, String password) throws Exception {
@@ -154,10 +170,10 @@ public abstract class IntegrationTest {
 
     protected Session registerUnverified(String role) throws Exception {
         String email = role.toLowerCase() + "." + UUID.randomUUID() + "@example.com";
-        JsonNode response = body(doPost("/api/auth/register", null,
+        ResultActions signUp = doPost("/api/auth/register", null,
                 Map.of("email", email, "password", "password123", "role", role))
-                .andExpect(status().isCreated()));
-        return new Session(response.get("token").asText(), response.get("userId").asLong(), email);
+                .andExpect(status().isCreated());
+        return new Session(tokenIn(signUp), body(signUp).get("userId").asLong(), email);
     }
 
     /** Registers a student and saves their profile. Returns the session. */

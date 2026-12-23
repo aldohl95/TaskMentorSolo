@@ -5,6 +5,7 @@ import { fails, ok, server } from './fakeServer.ts';
 server.install();
 
 beforeEach(() => {
+  server.on('POST /auth/logout', { status: 204 });
   server.on('GET /subjects/tutored', ok([]));
   server.on('GET /mentors/profile', fails(404));
   server.on('GET /availability/hours', ok([]));

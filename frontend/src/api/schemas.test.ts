@@ -87,7 +87,7 @@ test('reads a mentor profile with its tasks, and rejects an unknown task categor
 });
 
 test('reads a login and rejects an unknown role', () => {
-  const login = { token: 'a.b.c', email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7, emailVerified: true };
+  const login = { email: 'a@b.edu', role: 'STUDENT', roles: ['STUDENT'], userId: 7, emailVerified: true, expiresAt: '2026-12-24T10:00:00Z' };
   assert.equal(AuthResponseSchema.parse(login).userId, 7);
   assert.equal(AuthResponseSchema.safeParse({ ...login, role: 'OWNER' }).success, false);
 });

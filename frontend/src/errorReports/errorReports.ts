@@ -1,7 +1,7 @@
 import { readLogin } from '../api/session.ts';
 import { buildReport, REPORTS_URL, type ErrorReport, type Where } from './buildReport.ts';
 
-type Send = (url: string, report: ErrorReport, options: { signedIn: boolean }) => Promise<void>;
+type Send = (url: string, report: ErrorReport) => Promise<void>;
 
 const MOST_PER_PAGE_LOAD = 10;
 
@@ -27,7 +27,7 @@ export const report = (error: unknown, where: Where) => {
     const problem = JSON.stringify(built);
     if (sent.has(problem) || sent.size >= MOST_PER_PAGE_LOAD) return;
     sent.add(problem);
-    send(REPORTS_URL, built, { signedIn: false }).catch(() => {});
+    send(REPORTS_URL, built).catch(() => {});
   } catch {
     return;
   }

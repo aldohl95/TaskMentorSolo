@@ -18,7 +18,8 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 
 ## ✨ What works today
 
-- **Accounts:** register and sign in as a **student** or a **mentor**; JWT authentication.
+- **Accounts:** register and sign in as a **student** or a **mentor**. The login is kept in a cookie
+  that page scripts can't read. It ends after 24 hours, or when the browser closes.
 - **Email verification:** signing up emails a link that works once, for 24 hours. Until it's opened while logged in to that
   account, the account sees only a "Check your email" page, and the API refuses everything that needs a login.
 - **Password reset:** "Forgot password?" emails a link that works once, for 60 minutes. Setting a new password signs out
@@ -120,6 +121,7 @@ Next:
 - [x] Password reset by emailed link
 - [x] Email verification by emailed link
 - [x] Limit on login attempts
+- [x] Login kept in a cookie that page scripts can't read
 - [x] Frontend error reports, emailed to the owner
 - [ ] Sign-up limited to college emails, and a limit by network address
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
@@ -165,14 +167,15 @@ Edit `.env` and set:
 | `DB_USERNAME` | no | Database user (default `postgres`) |
 | `DB_PASSWORD` | **yes** | Database password |
 | `JWT_SECRET` | **yes** | Token signing key, at least 32 bytes. Generate with `openssl rand -base64 64` |
-| `JWT_EXPIRATION_MS` | no | Token lifetime in ms (default 24h) |
+| `JWT_EXPIRATION_MS` | no | How long a login lasts, in ms (default 24h) |
+| `LOGIN_COOKIE_SECURE` | no | Send the login cookie only over HTTPS (default `true`). `.env.example` sets `false`, because Safari may refuse the cookie on `http://localhost`. Never turn it off in production |
 | `SHOW_SQL` | no | Log SQL statements (default `false`) |
 | `CAMPUS_TIMEZONE` | no | Timezone for published slots (default `America/Los_Angeles`) |
 | `BOOKING_MAX_UPCOMING` | no | Upcoming bookings one student can hold (default `8`) |
 | `BOOKING_CANCEL_NOTICE_IN_PERSON` | no | Notice needed to cancel an in-person booking (default `2h`) |
 | `BOOKING_CANCEL_NOTICE_ONLINE` | no | Notice needed to cancel an online booking (default `1h`) |
 | `BOOKING_MENTOR_CANCEL_NOTICE` | no | Notice a mentor needs to cancel a session (default `1h`) |
-| `ALLOWED_ORIGINS` | no | Comma-separated sites a browser may call the API from (default `http://localhost:5173,http://localhost:3000`). Not needed when the site and API share an address |
+| `ALLOWED_ORIGINS` | in production | Comma-separated addresses the site is served from (default `http://localhost:5173,http://localhost:3000`). The API refuses every change, logging in included, from any other address, even when the site and API share one |
 | `MAIL_HOST`, `MAIL_PORT` | no | SMTP server for email (default `localhost:1025`, the Mailpit inbox from Docker Compose) |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | no | SMTP login, if the server needs one (empty by default) |
 | `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | no | Turn on SMTP login and STARTTLS (default `false`); production SMTP such as SES needs both |
@@ -243,6 +246,14 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 {"status": 400, "detail": "Validation failed", "errors": {"email": "Invalid email format"}}
 ```
 
+Signing up and logging in set the login cookie: `HttpOnly`, `Secure`, `SameSite=Strict`, for `/api` only, gone when the browser
+closes. The replies hold the account's details and `expiresAt`, but never the token. The cookie is the only way to log in to the
+API; an `Authorization` header is ignored. `POST /api/auth/logout` answers 204 and clears the cookie, with or without a working
+login. It ends the login in that browser only; a password reset ends every login.
+
+Every `POST`, `PUT` and `DELETE` must carry an `Origin` header from `ALLOWED_ORIGINS`, or it is a 403 "TaskMentor can't accept changes from
+this address." Browsers add the header themselves; scripts and tools such as `curl` must set it.
+
 Emails are stored trimmed and in lowercase, so sign-up, login and the admin's student search ignore capitals and
 surrounding spaces: `Maya@College.edu` and `maya@college.edu` are the same account.
 
@@ -257,7 +268,7 @@ Password reset needs no login:
 | Endpoint | Body | Notes |
 |---|---|---|
 | `POST /api/auth/forgot-password` | `{"email": "..."}` | 202 with no body for any well-formed email, so it never says whether an account exists (a malformed email is a 400 with field errors). A real account gets a link to `APP_URL/reset-password#token=...`; at most 3 links per account per hour |
-| `POST /api/auth/reset-password` | `{"token": "...", "password": "..."}` | 204. The password follows sign-up's rules (6–72 characters). A link that is expired, used or unknown is a 400 "This link has expired or was already used." A reset uses up the account's other reset links, and every token issued before the second of the reset gets a 401 |
+| `POST /api/auth/reset-password` | `{"token": "...", "password": "..."}` | 204. The password follows sign-up's rules (6–72 characters). A link that is expired, used or unknown is a 400 "This link has expired or was already used." A reset uses up the account's other reset links, and every login from before the second of the reset gets a 401. The reply also clears the login cookie |
 
 A new account is logged in but unverified: `"emailVerified": false` in the sign-up and login replies. Until its email is
 verified, every endpoint that needs a login is a 403 "Verify your email first", except these three:
@@ -280,10 +291,10 @@ deleted 30 days after they were last seen.
 | `200` | Success (including a profile update) |
 | `201` | Created: register, create task, create booking, add a subject, ask for a course, first save of a profile (`Location` header on tasks and bookings) |
 | `202` | Asked for a password reset link (always, whether or not the account exists), or for another verification email |
-| `204` | Deleted a task, cancelled a course request, or reset a password |
+| `204` | Deleted a task, cancelled a course request, logged out, or reset a password |
 | `400` | Invalid input (field errors in `errors`), or a request that makes no sense (e.g. a task from a different mentor) |
-| `401` | Missing, invalid, or expired token; wrong email or password |
-| `403` | Logged in, but the email isn't verified yet, or the role or ownership does not allow it (e.g. a student creating a task) |
+| `401` | Missing, invalid, or expired login cookie; wrong email or password |
+| `403` | Logged in, but the email isn't verified yet, or the role or ownership does not allow it (e.g. a student creating a task). Also any change that doesn't come from an address in `ALLOWED_ORIGINS` |
 | `404` | Not found, or hidden from you (other people's bookings and student profiles) |
 | `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed or not approved yet, mentor removed, standing already approved, or something changed since you looked |
 | `429` | Too many wrong passwords for an email, or too many verification emails in an hour; try again later |
