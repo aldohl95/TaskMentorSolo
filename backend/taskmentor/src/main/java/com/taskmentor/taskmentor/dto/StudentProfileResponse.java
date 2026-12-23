@@ -1,5 +1,7 @@
 package com.taskmentor.taskmentor.dto;
 
+import com.taskmentor.taskmentor.model.StudentProfile;
+
 public class StudentProfileResponse {
     private Long studentId;
     private Long userId;
@@ -9,6 +11,15 @@ public class StudentProfileResponse {
     private String major;
     private Integer gradYear;
     private String interests;
+
+    public static StudentProfileResponse from(StudentProfile profile) {
+        return new StudentProfileResponse(profile.getStudentId(), profile.getUser().getUserId(), profile.getFirstName(),
+                profile.getLastName(), profile.getBio(), profile.getMajor(), profile.getGradYear(), profile.getInterests());
+    }
+
+    public static StudentProfileResponse nameOnly(StudentProfile profile) {
+        return new StudentProfileResponse(null, null, profile.getFirstName(), profile.getLastName(), null, null, null, null);
+    }
 
     // Constructors
     public StudentProfileResponse() {}

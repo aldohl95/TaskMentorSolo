@@ -25,6 +25,7 @@ import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
 import com.taskmentor.taskmentor.repository.StudentProfileRepository;
 import com.taskmentor.taskmentor.repository.TaskRepository;
+import com.taskmentor.taskmentor.service.NoticeEmails.Cause;
 import com.taskmentor.taskmentor.util.CampusTime;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -47,6 +48,7 @@ public class SlotBookings {
     private final TaskRepository taskRepository;
     private final SlotBookingQueries queries;
     private final BookingPolicy policy;
+    private final BookingNotices notices;
     private final ZoneId campusZone;
 
     SlotBookings(BookingRepository bookingRepository,
@@ -56,6 +58,7 @@ public class SlotBookings {
                  TaskRepository taskRepository,
                  SlotBookingQueries queries,
                  BookingPolicy policy,
+                 BookingNotices notices,
                  @Value("${campus.timezone}") ZoneId campusZone) {
         this.bookingRepository = bookingRepository;
         this.slotRepository = slotRepository;
@@ -64,6 +67,7 @@ public class SlotBookings {
         this.taskRepository = taskRepository;
         this.queries = queries;
         this.policy = policy;
+        this.notices = notices;
         this.campusZone = campusZone;
     }
 
@@ -129,8 +133,10 @@ public class SlotBookings {
         }
         List<Slot> open = slots.stream().filter(slot -> slot.getStatus() == SlotStatus.OPEN).toList();
         open.forEach(slot -> requireMentorCanCancel(slot, now));
+        List<Long> bookingIds = bookingRepository.findBookedIds(slotIds(open));
         queries.cancelSessions(slotIds(open), CancelledBy.MENTOR, reason, now);
         open.forEach(queries::refresh);
+        notices.cancelled(Cause.MENTOR_CANCELLED, bookingIds, reason, now);
         return slots;
     }
 
@@ -155,12 +161,14 @@ public class SlotBookings {
             throw new FieldException("cancelReason", "Tell your students why their bookings are cancelled");
         }
         queries.cancelSessions(slotIds(cancelling), CancelledBy.MENTOR, reason, now);
+        notices.cancelled(Cause.MENTOR_CANCELLED, bookingIds, reason, now);
         return new SessionChangeResponse(cancelling.size(), open.size() - cancelling.size(), bookingIds.size());
     }
 
     @Transactional
     public List<SessionMove> moveSessionsOutsideNotice(List<SessionMove> moves, Set<Long> seenBookingIds, Instant now) {
-        Set<Long> open = Set.copyOf(slotIds(openNotStarted(lockSlots(SessionMove.ids(moves)), now)));
+        List<Slot> locked = lockSlots(SessionMove.ids(moves));
+        Set<Long> open = Set.copyOf(slotIds(openNotStarted(locked, now)));
         List<SessionMove> moving = moves.stream().filter(move -> open.contains(move.slotId())
                 && policy.canMove(move.oldStartsAt(), move.newStartsAt(), now)).toList();
         if (moving.isEmpty()) {
@@ -171,6 +179,9 @@ public class SlotBookings {
             throw new ConflictException("The bookings for these sessions just changed. Check them and save again");
         }
         queries.moveSessions(moving, now);
+        Set<Long> moved = Set.copyOf(SessionMove.ids(moving));
+        locked.stream().filter(slot -> moved.contains(slot.getSlotId())).forEach(queries::refresh);
+        notices.moved(bookingIds, moving, now);
         return moving;
     }
 
@@ -195,6 +206,7 @@ public class SlotBookings {
         List<Long> slotIds = slotIds(lockOpenNotStarted(mentorId, now));
         List<Long> bookingIds = bookingRepository.findBookedIds(slotIds);
         queries.cancelSessions(slotIds, CancelledBy.ADMIN, null, now);
+        notices.cancelled(Cause.MENTOR_REMOVED, bookingIds, null, now);
         return bookingRepository.findAllWithDetails(bookingIds);
     }
 
@@ -205,6 +217,8 @@ public class SlotBookings {
         List<Long> slotIds = slotIds(lockBookedForTask(taskId, after));
         List<Long> bookingIds = bookingRepository.findBookedIdsForTask(slotIds, taskId);
         queries.cancelBookings(bookingIds, slotIds, cancelledBy, reason, now);
+        notices.cancelled(cancelledBy == CancelledBy.ADMIN ? Cause.COURSE_WITHDRAWN : Cause.COURSE_DROPPED, bookingIds,
+                reason, now);
         return bookingRepository.findAllWithDetails(bookingIds);
     }
 
@@ -236,6 +250,7 @@ public class SlotBookings {
         List<Long> cancelled = cancelReason == null ? List.of() : bookingIds(cancellable(uncovered, now));
         if (!cancelled.isEmpty()) {
             queries.cancelBookings(cancelled, slotIds, CancelledBy.MENTOR, cancelReason, now);
+            notices.cancelled(Cause.COURSES_CHANGED, cancelled, cancelReason, now);
         }
         return new SessionTopicsResponse(slots.size(), cancelled.size(), uncovered.size() - cancelled.size());
     }

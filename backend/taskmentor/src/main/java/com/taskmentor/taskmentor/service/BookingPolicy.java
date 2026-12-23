@@ -1,5 +1,6 @@
 package com.taskmentor.taskmentor.service;
 
+import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.Slot;
@@ -46,6 +47,15 @@ public class BookingPolicy {
 
     public boolean canCancel(Booking booking, Instant now) {
         return now.isBefore(cancelUntil(booking));
+    }
+
+    public ContactDetails contactDetails(Booking booking, Instant now) {
+        Slot slot = booking.getSlot();
+        if (booking.getStatus() != BookingStatus.BOOKED || !now.isBefore(slot.getEndsAt())) {
+            return ContactDetails.HIDDEN;
+        }
+        return new ContactDetails(slot.getMeetingLink(), slot.getMentor().getUser().getEmail(),
+                booking.getStudent().getUser().getEmail());
     }
 
     public Duration mentorCancelNotice() {

@@ -14,7 +14,6 @@ import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.Slot;
-import com.taskmentor.taskmentor.model.StudentProfile;
 import com.taskmentor.taskmentor.repository.BookingRepository;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
@@ -147,14 +146,15 @@ public class BookingService {
         Slot slot = booking.getSlot();
         MentorProfile mentor = slot.getMentor();
         Instant now = Instant.now();
-        boolean showContact = booking.getStatus() == BookingStatus.BOOKED && now.isBefore(slot.getEndsAt());
+        ContactDetails contact = policy.contactDetails(booking, now);
         boolean canBookAgain = booking.getCancelledBy() == CancelledBy.MENTOR && now.isBefore(slot.getStartsAt())
                 && mentor.getApprovalStatus() == ApprovalStatus.APPROVED;
         boolean showMoved = view == View.STUDENT && booking.getStatus() == BookingStatus.BOOKED
                 && policy.bookedBeforeTheMove(booking) && now.isBefore(slot.getStartsAt());
         return new BookingResponse(
                 booking.getBookingId(),
-                studentNameOnly ? nameOnly(booking.getStudent()) : toResponse(booking.getStudent()),
+                studentNameOnly ? StudentProfileResponse.nameOnly(booking.getStudent())
+                        : StudentProfileResponse.from(booking.getStudent()),
                 toResponse(mentor),
                 booking.getTask() == null ? null : TaskResponse.from(booking.getTask()),
                 campusTime(slot.getStartsAt()),
@@ -162,9 +162,9 @@ public class BookingService {
                 slot.getMode(),
                 slot.getBuilding(),
                 slot.getRoom(),
-                showContact ? slot.getMeetingLink() : null,
-                showContact ? mentor.getUser().getEmail() : null,
-                showContact ? booking.getStudent().getUser().getEmail() : null,
+                contact.meetingLink(),
+                contact.mentorEmail(),
+                contact.studentEmail(),
                 booking.getStatus(),
                 booking.getStudentMsg(),
                 campusTime(policy.cancelUntil(booking)),
@@ -175,23 +175,6 @@ public class BookingService {
                 canBookAgain,
                 showMoved ? campusTime(slot.getMovedAt()) : null,
                 overlapsBookingIds);
-    }
-
-    private static StudentProfileResponse nameOnly(StudentProfile student) {
-        return new StudentProfileResponse(null, null, student.getFirstName(), student.getLastName(),
-                null, null, null, null);
-    }
-
-    private static StudentProfileResponse toResponse(StudentProfile student) {
-        return new StudentProfileResponse(
-                student.getStudentId(),
-                student.getUser().getUserId(),
-                student.getFirstName(),
-                student.getLastName(),
-                student.getBio(),
-                student.getMajor(),
-                student.getGradYear(),
-                student.getInterests());
     }
 
     private static MentorProfileResponse toResponse(MentorProfile mentor) {
