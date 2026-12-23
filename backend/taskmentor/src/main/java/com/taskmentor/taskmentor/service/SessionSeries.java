@@ -4,6 +4,7 @@ import com.taskmentor.taskmentor.enums.SlotStatus;
 import com.taskmentor.taskmentor.exception.ConflictException;
 import com.taskmentor.taskmentor.exception.NotFoundException;
 import com.taskmentor.taskmentor.model.MentorProfile;
+import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository.SlotTime;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,11 +24,27 @@ class SessionSeries {
     }
 
     private final SlotRepository slotRepository;
+    private final MentorProfileRepository mentorProfileRepository;
     private final ZoneId campusZone;
 
-    SessionSeries(SlotRepository slotRepository, @Value("${campus.timezone}") ZoneId campusZone) {
+    SessionSeries(SlotRepository slotRepository, MentorProfileRepository mentorProfileRepository,
+                  @Value("${campus.timezone}") ZoneId campusZone) {
         this.slotRepository = slotRepository;
+        this.mentorProfileRepository = mentorProfileRepository;
         this.campusZone = campusZone;
+    }
+
+    MentorProfile approvedMentor(Long userId) {
+        MentorProfile mentor = mentorProfileRepository.findByUser_UserId(userId).orElseThrow(SessionSeries::sessionNotFound);
+        mentor.requireApproved();
+        return mentor;
+    }
+
+    MentorProfile lockApprovedMentor(Long userId) {
+        MentorProfile mentor = mentorProfileRepository.findByUserIdForUpdate(userId)
+                .orElseThrow(SessionSeries::sessionNotFound);
+        mentor.requireApproved();
+        return mentor;
     }
 
     Series around(Long slotId, MentorProfile mentor, Instant now) {

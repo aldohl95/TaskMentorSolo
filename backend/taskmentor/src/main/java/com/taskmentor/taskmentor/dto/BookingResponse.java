@@ -5,6 +5,7 @@ import com.taskmentor.taskmentor.enums.CancelledBy;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 
 import java.time.OffsetDateTime;
+import java.util.List;
 
 public record BookingResponse(
         Long bookingId,
@@ -26,5 +27,7 @@ public record BookingResponse(
         OffsetDateTime cancelledAt,
         CancelledBy cancelledBy,
         String cancelReason,
-        boolean canBookAgain) {
+        boolean canBookAgain,
+        OffsetDateTime movedAt,
+        List<Long> overlapsBookingIds) {
 }

@@ -1,11 +1,13 @@
 package com.taskmentor.taskmentor.repository;
 
 import com.taskmentor.taskmentor.enums.SlotStatus;
+import com.taskmentor.taskmentor.model.AvailabilityRule;
 import com.taskmentor.taskmentor.model.Slot;
 import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -45,6 +47,15 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Slot s WHERE s.slotId IN :slotIds ORDER BY s.slotId")
     List<Slot> findAllByIdForUpdate(@Param("slotIds") Collection<Long> slotIds);
+
+    @Query("SELECT s FROM Slot s WHERE s.mentor.mentorId = :mentorId "
+            + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN AND s.startsAt < :to AND s.endsAt > :from")
+    List<Slot> findOpenForMentorBetween(@Param("mentorId") Long mentorId, @Param("from") Instant from,
+                                        @Param("to") Instant to);
+
+    @Modifying
+    @Query("UPDATE Slot s SET s.rule = :rule WHERE s.slotId IN :slotIds")
+    void moveToRule(@Param("slotIds") Collection<Long> slotIds, @Param("rule") AvailabilityRule rule);
 
     @Query("SELECT s.slotId AS slotId, s.startsAt AS startsAt, s.status AS status FROM Slot s "
             + "WHERE s.mentor.mentorId = :mentorId "

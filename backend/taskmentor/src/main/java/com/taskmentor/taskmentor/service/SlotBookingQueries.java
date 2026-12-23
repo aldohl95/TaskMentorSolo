@@ -5,10 +5,14 @@ import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.Slot;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.Query;
 import org.springframework.stereotype.Repository;
 
 import java.time.Instant;
 import java.util.Collection;
+import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 @Repository
 class SlotBookingQueries {
@@ -76,6 +80,10 @@ class SlotBookingQueries {
         entityManager.refresh(slot);
     }
 
+    void refresh(Booking booking) {
+        entityManager.refresh(booking);
+    }
+
     void cancelSessions(Collection<Long> slotIds, CancelledBy cancelledBy, String reason, Instant now) {
         entityManager.createQuery("UPDATE Booking b "
                         + "SET b.status = com.taskmentor.taskmentor.enums.BookingStatus.CANCELLED, b.cancelledAt = :now, "
@@ -92,5 +100,24 @@ class SlotBookingQueries {
                         + "WHERE s.slotId IN :slotIds")
                 .setParameter("slotIds", slotIds)
                 .executeUpdate();
+    }
+
+    void moveSessions(List<SessionMove> moves, Instant now) {
+        Query update = entityManager.createNativeQuery("UPDATE slots SET starts_at = moved.starts_at, "
+                + "ends_at = moved.ends_at, moved_at = :now FROM (VALUES " + valueRows(moves.size())
+                + ") AS moved (slot_id, starts_at, ends_at) WHERE slots.slot_id = moved.slot_id");
+        for (int i = 0; i < moves.size(); i++) {
+            update.setParameter("id" + i, moves.get(i).slotId());
+            update.setParameter("start" + i, moves.get(i).newStartsAt());
+            update.setParameter("end" + i, moves.get(i).newEndsAt());
+        }
+        update.setParameter("now", now).executeUpdate();
+    }
+
+    private static String valueRows(int count) {
+        return IntStream.range(0, count)
+                .mapToObj(i -> "(CAST(:id" + i + " AS bigint), CAST(:start" + i + " AS timestamptz), CAST(:end" + i
+                        + " AS timestamptz))")
+                .collect(Collectors.joining(", "));
     }
 }

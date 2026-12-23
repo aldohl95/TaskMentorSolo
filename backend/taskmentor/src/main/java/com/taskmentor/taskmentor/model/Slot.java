@@ -68,6 +68,9 @@ public class Slot {
     @Column(name = "courses_only", nullable = false)
     private boolean coursesOnly;
 
+    @Column(name = "moved_at")
+    private Instant movedAt;
+
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(name = "slot_courses", joinColumns = @JoinColumn(name = "slot_id"),
             inverseJoinColumns = @JoinColumn(name = "course_id"))
@@ -99,6 +102,14 @@ public class Slot {
     public void openToAnyTopic() {
         coursesOnly = false;
         listedCourses = new HashSet<>();
+    }
+
+    public boolean overlaps(Instant otherStartsAt, Instant otherEndsAt) {
+        return startsAt.isBefore(otherEndsAt) && endsAt.isAfter(otherStartsAt);
+    }
+
+    public Instant getMovedAt() {
+        return movedAt;
     }
 
     public String getCheckInCode() {

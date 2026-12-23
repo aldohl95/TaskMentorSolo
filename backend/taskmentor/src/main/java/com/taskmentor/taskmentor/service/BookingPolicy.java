@@ -1,6 +1,7 @@
 package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.enums.MeetingMode;
+import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.Slot;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -34,8 +35,17 @@ public class BookingPolicy {
         return slot.getStartsAt().minus(slot.getMode() == MeetingMode.IN_PERSON ? inPersonNotice : onlineNotice);
     }
 
-    public boolean canCancel(Slot slot, Instant now) {
-        return now.isBefore(cancelUntil(slot));
+    public boolean bookedBeforeTheMove(Booking booking) {
+        Instant movedAt = booking.getSlot().getMovedAt();
+        return movedAt != null && booking.getCreatedAt().isBefore(movedAt);
+    }
+
+    public Instant cancelUntil(Booking booking) {
+        return bookedBeforeTheMove(booking) ? booking.getSlot().getStartsAt() : cancelUntil(booking.getSlot());
+    }
+
+    public boolean canCancel(Booking booking, Instant now) {
+        return now.isBefore(cancelUntil(booking));
     }
 
     public Duration mentorCancelNotice() {
@@ -48,5 +58,22 @@ public class BookingPolicy {
 
     public boolean mentorCanCancel(Instant startsAt, Instant now) {
         return now.isBefore(startsAt.minus(mentorCancelNotice));
+    }
+
+    public boolean canMove(Instant oldStartsAt, Instant newStartsAt, Instant now) {
+        return mentorCanCancel(oldStartsAt, now) && mentorCanCancel(newStartsAt, now);
+    }
+
+    public String mentorNotice() {
+        long minutes = mentorCancelNotice.toMinutes();
+        if (minutes % 60 != 0) {
+            return minutes + (minutes == 1 ? " minute" : " minutes");
+        }
+        long hours = minutes / 60;
+        return hours + (hours == 1 ? " hour" : " hours");
+    }
+
+    public String tooLateToMove() {
+        return "Sessions can be moved up to " + mentorNotice() + " before they start, to a time at least that far away";
     }
 }

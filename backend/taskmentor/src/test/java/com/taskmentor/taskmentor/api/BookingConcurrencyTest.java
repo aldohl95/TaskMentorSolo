@@ -310,6 +310,55 @@ class BookingConcurrencyTest extends IntegrationTest {
     }
 
     @Test
+    void movingWhileStudentsBookAndCancel_neverDeadlocks_andKeepsSeatCountsRight() throws Exception {
+        LocalDate day = LocalDate.now(CAMPUS).plusWeeks(2);
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor mentor = mentorWithProfile();
+            List<Long> slots = body(doPost("/api/availability", mentor.session(), Map.of("dayOfWeek", day.getDayOfWeek().name(),
+                    "startTime", "10:00", "endTime", "11:00", "startDate", day.toString(), "endDate", day.toString(),
+                    "slotMinutes", 30, "capacity", 3, "mode", "ONLINE", "meetingLink", "https://meet.example.com/abc")))
+                    .get("slots").findValues("slotId").stream().map(JsonNode::asLong).toList();
+            Session leaving = studentWithProfile();
+            Session joining = studentWithProfile();
+            long leavingBooking = createBooking(leaving, slots.get(0));
+            Callable<String> move = () -> "move " + doPost("/api/availability/slots/" + slots.get(0) + "/move",
+                    mentor.session(), Map.of("scope", "DAY", "date", day.plusDays(1).toString(), "startTime", "10:00",
+                            "seenBookingIds", List.of(leavingBooking))).andReturn().getResponse().getStatus();
+            Callable<String> leave = () -> "cancel " + cancel(leaving, leavingBooking).call();
+            Callable<String> join = () -> "book " + book(joining, slots.get(0)).call();
+
+            List<String> results = allAtOnce(List.of(move, leave, join));
+
+            assertTrue(List.of("book 201", "book 409").contains(results.get(0)), "got " + results);
+            assertEquals("cancel 200", results.get(1));
+            assertTrue(List.of("move 200", "move 409").contains(results.get(2)), "got " + results);
+            int booked = jdbc.queryForObject("SELECT count(*) FROM bookings WHERE slot_id = ? AND status = 'BOOKED'",
+                    Integer.class, slots.get(0));
+            assertBookedCount(booked, slots.get(0));
+        }
+    }
+
+    @Test
+    void aStudentTutorMovingOntoAnHourWhileBookingIt_getsOnlyOne() throws Exception {
+        LocalDate day = LocalDate.now(CAMPUS).plusWeeks(2);
+        for (int round = 0; round < ROUNDS; round++) {
+            Mentor leo = approvedStudentTutor();
+            long teaching = body(doPost("/api/availability", leo.session(), oneDayOfHours(day, "13:00", "13:30")))
+                    .get("slots").get(0).get("slotId").asLong();
+            long elsewhere = createSlot(mentorWithProfile(), day.plusDays(1).atTime(14, 0).atZone(CAMPUS).toInstant(),
+                    "ONLINE", 1);
+            Callable<Integer> move = () -> doPost("/api/availability/slots/" + teaching + "/move", leo.session(),
+                    Map.of("scope", "SESSION", "date", day.plusDays(1).toString(), "startTime", "14:00",
+                            "seenBookingIds", List.of())).andReturn().getResponse().getStatus();
+
+            List<Integer> results = allAtOnce(List.of(move, book(leo.session(), elsewhere)));
+
+            assertEquals(1, results.stream().filter(code -> code < 300).count(), "got " + results);
+            assertEquals(409, results.get(1));
+        }
+    }
+
+    @Test
     void twoStudentsClaimingTheSameCollegeIdAtOnce_leaveOneOwner_andKeepItOutOfTheLogs(CapturedOutput output)
             throws Exception {
         for (int round = 0; round < ROUNDS; round++) {

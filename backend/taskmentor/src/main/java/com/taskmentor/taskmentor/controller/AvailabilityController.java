@@ -6,6 +6,9 @@ import com.taskmentor.taskmentor.dto.EndHoursRequest;
 import com.taskmentor.taskmentor.dto.HourLogResponse;
 import com.taskmentor.taskmentor.dto.LogHoursRequest;
 import com.taskmentor.taskmentor.dto.LoggableSessionResponse;
+import com.taskmentor.taskmentor.dto.MovePreview;
+import com.taskmentor.taskmentor.dto.MoveRequest;
+import com.taskmentor.taskmentor.dto.MoveResponse;
 import com.taskmentor.taskmentor.dto.SessionCancelRequest;
 import com.taskmentor.taskmentor.dto.SessionChangePreview;
 import com.taskmentor.taskmentor.dto.SessionChangeResponse;
@@ -18,6 +21,8 @@ import com.taskmentor.taskmentor.enums.SessionScope;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.AvailabilityService;
 import com.taskmentor.taskmentor.service.HourLogService;
+import com.taskmentor.taskmentor.service.MoveTarget;
+import com.taskmentor.taskmentor.service.SessionMoving;
 import com.taskmentor.taskmentor.service.SessionShortening;
 import com.taskmentor.taskmentor.service.SessionTopics;
 import jakarta.validation.Valid;
@@ -27,7 +32,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.DayOfWeek;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
 
@@ -40,13 +47,16 @@ public class AvailabilityController {
     private final SessionTopics sessionTopics;
     private final HourLogService hourLogService;
     private final SessionShortening sessionShortening;
+    private final SessionMoving sessionMoving;
 
     public AvailabilityController(AvailabilityService availabilityService, SessionTopics sessionTopics,
-                                  HourLogService hourLogService, SessionShortening sessionShortening) {
+                                  HourLogService hourLogService, SessionShortening sessionShortening,
+                                  SessionMoving sessionMoving) {
         this.availabilityService = availabilityService;
         this.sessionTopics = sessionTopics;
         this.hourLogService = hourLogService;
         this.sessionShortening = sessionShortening;
+        this.sessionMoving = sessionMoving;
     }
 
     @PostMapping
@@ -85,6 +95,21 @@ public class AvailabilityController {
     public SessionChangeResponse endHours(@PathVariable Long slotId, @Valid @RequestBody EndHoursRequest request,
                                           @AuthenticationPrincipal AuthUser me) {
         return sessionShortening.endHours(me.userId(), slotId, request);
+    }
+
+    @GetMapping("/slots/{slotId}/move")
+    public MovePreview previewMove(@PathVariable Long slotId, @RequestParam SessionScope scope,
+                                   @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
+                                   @RequestParam(required = false) DayOfWeek dayOfWeek,
+                                   @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.TIME) LocalTime startTime,
+                                   @AuthenticationPrincipal AuthUser me) {
+        return sessionMoving.preview(me.userId(), slotId, new MoveTarget(scope, date, dayOfWeek, startTime));
+    }
+
+    @PostMapping("/slots/{slotId}/move")
+    public MoveResponse move(@PathVariable Long slotId, @Valid @RequestBody MoveRequest request,
+                             @AuthenticationPrincipal AuthUser me) {
+        return sessionMoving.move(me.userId(), slotId, request);
     }
 
     @PostMapping("/slots/{slotId}/hours")
