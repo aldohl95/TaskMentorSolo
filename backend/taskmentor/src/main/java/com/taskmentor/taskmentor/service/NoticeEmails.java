@@ -2,15 +2,12 @@ package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.email.Email;
 import com.taskmentor.taskmentor.enums.MeetingMode;
-import com.taskmentor.taskmentor.util.CampusTime;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.time.ZoneId;
-import java.time.format.TextStyle;
 import java.util.List;
-import java.util.Locale;
 
 @Component
 public class NoticeEmails {
@@ -25,12 +22,10 @@ public class NoticeEmails {
                          String course, String reason, boolean canBookAgain, List<Session> sessions) {
     }
 
-    private final String appUrl;
-    private final ZoneId campusZone;
+    private final EmailText text;
 
     public NoticeEmails(@Value("${app.url}") String appUrl, @Value("${campus.timezone}") ZoneId campusZone) {
-        this.appUrl = appUrl;
-        this.campusZone = campusZone;
+        this.text = new EmailText(appUrl, campusZone);
     }
 
     public Email write(Notice notice) {
@@ -56,7 +51,7 @@ public class NoticeEmails {
                 .append(intro).append(":\n\n");
         if (notice.cause() == Cause.MOVED) {
             notice.sessions().forEach(session -> body.append(movedSession(notice, session)).append("\n"));
-            body.append("You can cancel for free any time before a moved session starts: ").append(dashboard()).append("\n\n");
+            body.append("You can cancel for free any time before a moved session starts: ").append(text.dashboard()).append("\n\n");
         } else {
             notice.sessions().forEach(session -> body.append("  ").append(describe(session)).append("\n"));
             body.append("\n");
@@ -67,14 +62,10 @@ public class NoticeEmails {
             }).append("\n\n");
             body.append(notice.canBookAgain()
                     ? "You can book another time with " + notice.mentorFirstName() + " in TaskMentor: "
-                    : "You can find another mentor in TaskMentor: ").append(dashboard()).append("\n\n");
+                    : "You can find another mentor in TaskMentor: ").append(text.dashboard()).append("\n\n");
         }
-        body.append("TaskMentor\n");
+        body.append(EmailText.SIGN_OFF);
         return new Email(notice.to(), subject, body.toString());
-    }
-
-    private String dashboard() {
-        return appUrl + "/dashboard";
     }
 
     private static String byCount(Notice notice, String one, String several) {
@@ -84,7 +75,7 @@ public class NoticeEmails {
 
     private String movedSession(Notice notice, Session session) {
         StringBuilder lines = new StringBuilder()
-                .append("  Was: ").append(when(session.wasStartsAt(), session.wasEndsAt())).append("\n")
+                .append("  Was: ").append(text.when(session.wasStartsAt(), session.wasEndsAt())).append("\n")
                 .append("  Now: ").append(describe(session)).append("\n");
         ContactDetails contact = session.contact();
         if (contact.meetingLink() != null) {
@@ -97,19 +88,7 @@ public class NoticeEmails {
     }
 
     private String describe(Session session) {
-        return when(session.startsAt(), session.endsAt()) + ", " + place(session);
-    }
-
-    private String when(Instant startsAt, Instant endsAt) {
-        return CampusTime.describe(startsAt, endsAt, campusZone)
-                + " (" + campusZone.getDisplayName(TextStyle.FULL, Locale.US) + ")";
-    }
-
-    private static String place(Session session) {
-        if (session.mode() == MeetingMode.ONLINE) {
-            return "online";
-        }
-        return session.room() == null || session.room().isBlank() ? session.building()
-                : session.building() + " " + session.room();
+        return text.session(new SessionLine(session.startsAt(), session.endsAt(), session.mode(), session.building(),
+                session.room()));
     }
 }

@@ -41,6 +41,8 @@ public interface MentorCourseRepository extends JpaRepository<MentorCourse, Long
     Optional<MentorCourse> findByMentor_MentorIdAndSubject_SubjectIdAndNumber(Long mentorId, Long subjectId,
                                                                            String number);
 
+    List<MentorCourse> findByMentor_MentorIdAndStatus(Long mentorId, CourseStatus status);
+
     List<MentorCourse> findByMentor_MentorIdAndStatusAndCourseIdIn(Long mentorId, CourseStatus status,
                                                                  Collection<Long> courseIds);
 

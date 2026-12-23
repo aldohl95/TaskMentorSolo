@@ -66,6 +66,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   the mentor or withdraws a course, each affected student gets one plain-text email listing their sessions. A mentor's
   reason is included; an admin's never is. Move emails carry the meeting link and the mentor's email. Emails are saved
   with the change and sent every 5 minutes, with retries for about a day.
+- **Email to mentors:** an admin's decisions email the mentor: approved (naming courses still waiting), refused,
+  removed (listing the cancelled sessions), restored, and a course approved, refused or withdrawn (listing cancelled
+  bookings and the sessions it paused). The admin's exact reason is included. A mentor's own changes send nothing.
 - **Clear API errors:** consistent status codes and error format (see API conventions below).
 
 ## 🧰 Tech stack
@@ -103,7 +106,8 @@ Next:
 - [x] Tutored hours: the tutor logs them, each student confirms, and an admin settles disputes
 - [x] Tutored-hours reports that tutors and admins can export
 - [x] Email to students when someone else cancels or moves their booking
-- [ ] More email: mentor account updates, booking confirmations, calendar invites and reminders
+- [x] Email to mentors about an admin's decisions on their account and courses
+- [ ] More email: booking confirmations, calendar invites and reminders
 - [ ] College-email sign-up, password reset, and rate limiting
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 

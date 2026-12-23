@@ -101,4 +101,12 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     @Query("SELECT s FROM Slot s WHERE s.mentor.mentorId = :mentorId AND s.startsAt > :now "
             + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN ORDER BY s.slotId")
     List<Slot> findOpenNotStartedForUpdate(@Param("mentorId") Long mentorId, @Param("now") Instant now);
+
+    @Query("SELECT s FROM Slot s WHERE s.mentor.mentorId = :mentorId AND s.startsAt > :now "
+            + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN AND s.coursesOnly = true "
+            + "AND EXISTS (SELECT 1 FROM Slot l JOIN l.listedCourses c WHERE l = s AND c.courseId = :courseId) "
+            + "AND NOT EXISTS (SELECT 1 FROM Slot a JOIN a.listedCourses c WHERE a = s "
+            + "AND c.status = com.taskmentor.taskmentor.enums.CourseStatus.APPROVED)")
+    List<Slot> findPausedListing(@Param("mentorId") Long mentorId, @Param("courseId") Long courseId,
+                                 @Param("now") Instant now);
 }

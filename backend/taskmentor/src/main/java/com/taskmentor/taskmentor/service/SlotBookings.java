@@ -201,13 +201,15 @@ public class SlotBookings {
     }
 
     @Transactional
-    public List<Booking> cancelAllNotStarted(Long mentorId, Instant now) {
+    public CancelledSessions cancelAllNotStarted(Long mentorId, Instant now) {
         lockMentorById(mentorId);
-        List<Long> slotIds = slotIds(lockOpenNotStarted(mentorId, now));
+        List<Slot> sessions = lockOpenNotStarted(mentorId, now);
+        List<Long> slotIds = slotIds(sessions);
         List<Long> bookingIds = bookingRepository.findBookedIds(slotIds);
         queries.cancelSessions(slotIds, CancelledBy.ADMIN, null, now);
+        sessions.forEach(queries::refresh);
         notices.cancelled(Cause.MENTOR_REMOVED, bookingIds, null, now);
-        return bookingRepository.findAllWithDetails(bookingIds);
+        return new CancelledSessions(sessions, bookingRepository.findAllWithDetails(bookingIds));
     }
 
     @Transactional
