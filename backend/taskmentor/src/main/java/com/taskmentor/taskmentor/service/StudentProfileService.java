@@ -85,24 +85,11 @@ public class StudentProfileService {
         if (!isOwner && !isBookedMentor) {
             throw new NotFoundException("Student profile not found");
         }
-        return mapToResponse(profile);
+        return StudentProfileResponse.from(profile);
     }
 
 
     private OwnStudentProfileResponse toOwnResponse(StudentProfile profile) {
-        return new OwnStudentProfileResponse(mapToResponse(profile), profile.getCollegeId());
-    }
-
-    private StudentProfileResponse mapToResponse(StudentProfile profile) {
-        return new StudentProfileResponse(
-                profile.getStudentId(),
-                profile.getUser().getUserId(),
-                profile.getFirstName(),
-                profile.getLastName(),
-                profile.getBio(),
-                profile.getMajor(),
-                profile.getGradYear(),
-                profile.getInterests()
-        );
+        return new OwnStudentProfileResponse(StudentProfileResponse.from(profile), profile.getCollegeId());
     }
 }

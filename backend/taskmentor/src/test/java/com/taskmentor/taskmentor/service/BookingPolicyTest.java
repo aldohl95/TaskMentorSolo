@@ -1,12 +1,14 @@
 package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.dto.AvailabilityRuleRequest;
+import com.taskmentor.taskmentor.enums.BookingStatus;
 import com.taskmentor.taskmentor.enums.MeetingMode;
 import com.taskmentor.taskmentor.model.AvailabilityRule;
 import com.taskmentor.taskmentor.model.Booking;
 import com.taskmentor.taskmentor.model.MentorProfile;
 import com.taskmentor.taskmentor.model.Slot;
 import com.taskmentor.taskmentor.model.StudentProfile;
+import com.taskmentor.taskmentor.model.User;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
@@ -18,6 +20,7 @@ import java.time.LocalTime;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class BookingPolicyTest {
@@ -59,5 +62,47 @@ class BookingPolicyTest {
 
         assertFalse(POLICY.canCancel(booking, Instant.parse("2027-03-01T11:00:00Z")));
         assertEquals(Instant.parse("2027-03-01T11:00:00Z"), POLICY.cancelUntil(booking));
+    }
+
+    private static Booking withEmails(Booking booking) {
+        booking.getStudent().setUser(user("maya@college.edu"));
+        MentorProfile mentor = new MentorProfile();
+        mentor.setUser(user("ana@college.edu"));
+        ReflectionTestUtils.setField(booking.getSlot(), "mentor", mentor);
+        return booking;
+    }
+
+    private static User user(String email) {
+        User user = new User();
+        user.setEmail(email);
+        return user;
+    }
+
+    @Test
+    void contactDetails_areAllShownWhileTheBookingIsBookedAndTheSessionHasNotEnded() {
+        Booking booking = withEmails(onlineAtNoon(Instant.parse("2027-03-01T09:00:00Z"), null));
+
+        ContactDetails shown = POLICY.contactDetails(booking, Instant.parse("2027-03-01T12:29:59Z"));
+
+        assertEquals(new ContactDetails("https://meet.example.com/x", "ana@college.edu", "maya@college.edu"), shown);
+    }
+
+    @Test
+    void contactDetails_areAllHiddenOnceTheSessionEnds() {
+        Booking booking = withEmails(onlineAtNoon(Instant.parse("2027-03-01T09:00:00Z"), null));
+
+        ContactDetails hidden = POLICY.contactDetails(booking, Instant.parse("2027-03-01T12:30:00Z"));
+
+        assertNull(hidden.meetingLink());
+        assertNull(hidden.mentorEmail());
+        assertNull(hidden.studentEmail());
+    }
+
+    @Test
+    void contactDetails_areAllHiddenOnACancelledBooking() {
+        Booking booking = withEmails(onlineAtNoon(Instant.parse("2027-03-01T09:00:00Z"), null));
+        ReflectionTestUtils.setField(booking, "status", BookingStatus.CANCELLED);
+
+        assertEquals(ContactDetails.HIDDEN, POLICY.contactDetails(booking, Instant.parse("2027-03-01T10:00:00Z")));
     }
 }
