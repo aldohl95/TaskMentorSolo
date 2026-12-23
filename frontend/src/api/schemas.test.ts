@@ -50,7 +50,9 @@ const booking = {
   cancelledAt: null,
   cancelledBy: null,
   cancelReason: null,
-  canBookAgain: false
+  canBookAgain: false,
+  movedAt: null,
+  overlapsBookingIds: []
 };
 
 test('reads a cancelled booking, including a student shown by name only', () => {

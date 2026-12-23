@@ -1,16 +1,20 @@
-import type { UseQueryResult } from '@tanstack/react-query';
 import type { FormEvent } from 'react';
 import { KEYS } from './queries.ts';
-import type { SessionChangePreview, SessionChangeResponse } from './schemas.ts';
 import useSave from './useSave.ts';
-import { sessionChangeOutcome } from '../utils/bookingOutcome';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 
-export default function useSessionChange(
-  save: () => Promise<SessionChangeResponse>,
-  preview: UseQueryResult<SessionChangePreview>,
-  { onNotice, onClose, failure }: { onNotice: Notify; onClose: () => void; failure: string }
+interface SessionChangeOptions<Result> {
+  onNotice: Notify;
+  onClose: () => void;
+  failure: string;
+  outcome: (result: Result) => string;
+}
+
+export default function useSessionChange<Result>(
+  save: () => Promise<Result>,
+  preview: { refetch: () => unknown },
+  { onNotice, onClose, failure, outcome }: SessionChangeOptions<Result>
 ) {
   const change = useSave(save, [KEYS.slots, KEYS.bookings, KEYS.mentorProfile, KEYS.courses]);
 
@@ -22,7 +26,7 @@ export default function useSessionChange(
         throw error;
       });
       onClose();
-      return sessionChangeOutcome(result).join(' ');
+      return outcome(result);
     });
   };
 

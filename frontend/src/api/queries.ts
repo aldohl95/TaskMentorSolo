@@ -15,6 +15,7 @@ import type {
   MentorId,
   MentorProfileResponse,
   MentorSearchParams,
+  MoveWhere,
   ReportRange,
   SessionScope,
   ShortenScope,
@@ -121,6 +122,17 @@ export const shortenPreviewQuery = (slotId: SlotId, scope: ShortenScope, startTi
   queryOptions({
     queryKey: [...KEYS.sessionChanges, 'shorten', slotId, scope, startTime, endTime],
     queryFn: () => availabilityService.previewShorten(slotId, scope, startTime, endTime)
+  });
+
+export const movePreviewQuery = (
+  slotId: SlotId,
+  scope: SessionScope,
+  where: MoveWhere,
+  startTime: string
+) =>
+  queryOptions({
+    queryKey: [...KEYS.sessionChanges, 'move', slotId, scope, where, startTime],
+    queryFn: () => availabilityService.previewMove(slotId, scope, where, startTime)
   });
 
 export const endHoursPreviewQuery = (slotId: SlotId) =>

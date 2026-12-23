@@ -28,7 +28,9 @@ export const SlotStatusSchema = z.enum(['OPEN', 'CANCELLED']);
 export const StandingSchema = z.enum(['STUDENT', 'PROFESSOR', 'PROFESSIONAL']);
 export const BookingStatusSchema = z.enum(['BOOKED', 'CANCELLED']);
 export const CancelledBySchema = z.enum(['STUDENT', 'MENTOR', 'ADMIN']);
-export const DayOfWeekSchema = z.enum(['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY']);
+export const DAYS_OF_WEEK = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'] as const;
+
+export const DayOfWeekSchema = z.enum(DAYS_OF_WEEK);
 
 export type Role = z.infer<typeof RoleSchema>;
 export type Category = z.infer<typeof CategorySchema>;
@@ -221,6 +223,18 @@ export const SessionChangeResponseSchema = z.object({
   cancelledBookings: z.number()
 });
 
+export const MovePreviewSchema = z.object({
+  movedSessionIds: z.array(SlotIdSchema),
+  keptSessionIds: z.array(SlotIdSchema),
+  bookingIds: z.array(BookingIdSchema)
+});
+
+export const MoveResponseSchema = z.object({
+  movedSessions: z.number(),
+  keptSessions: z.number(),
+  movedBookings: z.number()
+});
+
 export const SessionTopicsResponseSchema = z.object({
   changedSessions: z.number(),
   cancelledBookings: z.number(),
@@ -389,7 +403,9 @@ export const BookingResponseSchema = z.object({
   cancelledAt: z.string().nullable(),
   cancelledBy: CancelledBySchema.nullable(),
   cancelReason: z.string().nullable(),
-  canBookAgain: z.boolean()
+  canBookAgain: z.boolean(),
+  movedAt: z.string().nullable(),
+  overlapsBookingIds: z.array(BookingIdSchema)
 });
 
 export type AuthResponse = z.infer<typeof AuthResponseSchema>;
@@ -411,6 +427,8 @@ export type SlotResponse = z.infer<typeof SlotResponseSchema>;
 export type WeeklyHours = z.infer<typeof WeeklyHoursSchema>;
 export type SessionChangePreview = z.infer<typeof SessionChangePreviewSchema>;
 export type SessionChangeResponse = z.infer<typeof SessionChangeResponseSchema>;
+export type MovePreview = z.infer<typeof MovePreviewSchema>;
+export type MoveResponse = z.infer<typeof MoveResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;
 export type AvailabilityRuleResponse = z.infer<typeof AvailabilityRuleResponseSchema>;
 export type BookingResponse = z.infer<typeof BookingResponseSchema>;
@@ -496,6 +514,16 @@ export interface ShortenRequest {
   endTime: string;
   seenBookingIds: BookingId[];
   cancelReason: string | null;
+}
+
+export type MoveWhere = { date: string } | { dayOfWeek: DayOfWeek };
+
+export interface MoveRequest {
+  scope: SessionScope;
+  date: string | null;
+  dayOfWeek: DayOfWeek | null;
+  startTime: string;
+  seenBookingIds: BookingId[];
 }
 
 export interface EndHoursRequest {

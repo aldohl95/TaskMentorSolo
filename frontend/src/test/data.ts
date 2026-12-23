@@ -156,7 +156,9 @@ export const booking = BookingResponseSchema.parse({
   cancelledAt: null,
   cancelledBy: null,
   cancelReason: null,
-  canBookAgain: false
+  canBookAgain: false,
+  movedAt: null,
+  overlapsBookingIds: []
 });
 
 export const cancelledBooking = (cancelledBy: CancelledBy) =>
