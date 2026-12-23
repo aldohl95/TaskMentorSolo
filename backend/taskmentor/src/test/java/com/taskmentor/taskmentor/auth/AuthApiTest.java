@@ -61,7 +61,7 @@ class AuthApiTest extends IntegrationTest {
                 .andExpect(status().isConflict())
                 .andExpect(content().contentTypeCompatibleWith("application/problem+json"))
                 .andExpect(jsonPath("$.status").value(409))
-                .andExpect(jsonPath("$.detail").value("Email already registered"));
+                .andExpect(jsonPath("$.detail").value("Email already registered. Log in or reset your password."));
     }
 
     @Test
@@ -94,7 +94,7 @@ class AuthApiTest extends IntegrationTest {
         doPost("/api/auth/register", null,
                 Map.of("email", " " + email.toUpperCase() + " ", "password", "password123", "role", "MENTOR"))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Email already registered"));
+                .andExpect(jsonPath("$.detail").value("Email already registered. Log in or reset your password."));
     }
 
     @Test

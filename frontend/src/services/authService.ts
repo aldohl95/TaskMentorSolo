@@ -1,5 +1,5 @@
 import { api } from '../api/client.ts';
-import { AuthResponseSchema, type AuthResponse, type Role } from '../api/schemas.ts';
+import { AuthResponseSchema, EmailVerificationSchema, VerifyEmailResponseSchema, type AuthResponse, type Role } from '../api/schemas.ts';
 import { clearLogin, readLogin, saveLogin } from '../api/session.ts';
 
 export interface Credentials {
@@ -22,6 +22,10 @@ const authService = {
   resetPassword: async (token: string, password: string) => {
     await api.postWithoutReply('/auth/reset-password', { token, password }, { signedIn: false });
   },
+  isEmailVerified: async () => (await api.get('/auth/email-verification', EmailVerificationSchema)).verified,
+  sendVerificationEmail: () => api.postWithoutReply('/auth/email-verification', {}),
+  verifyEmail: async (token: string) =>
+    (await api.post('/auth/verify-email', { token }, VerifyEmailResponseSchema)).result,
   logout: clearLogin,
   getCurrentUser: readLogin
 };

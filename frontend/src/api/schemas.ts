@@ -48,8 +48,13 @@ export const AuthResponseSchema = z.object({
   email: z.string(),
   role: RoleSchema,
   roles: z.array(RoleSchema),
-  userId: UserIdSchema
+  userId: UserIdSchema,
+  emailVerified: z.boolean()
 });
+
+export const VerifyEmailResponseSchema = z.object({ result: z.enum(['VERIFIED', 'ALREADY_VERIFIED']) });
+
+export const EmailVerificationSchema = z.object({ verified: z.boolean() });
 
 const CourseTagSchema = z.object({
   courseId: CourseIdSchema,
@@ -408,6 +413,7 @@ export const BookingResponseSchema = z.object({
   overlapsBookingIds: z.array(BookingIdSchema)
 });
 
+export type VerifyEmailResult = z.infer<typeof VerifyEmailResponseSchema>['result'];
 export type AuthResponse = z.infer<typeof AuthResponseSchema>;
 export type TaskResponse = z.infer<typeof TaskResponseSchema>;
 export type MentorProfileResponse = z.infer<typeof MentorProfileResponseSchema>;

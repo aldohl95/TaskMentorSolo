@@ -1,6 +1,7 @@
 import { queryOptions } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
 import adminMentorService from '../services/adminMentorService';
+import authService from '../services/authService';
 import availabilityService from '../services/availabilityService';
 import bookingService from '../services/bookingService';
 import mentorService from '../services/mentorService';
@@ -19,7 +20,8 @@ import type {
   ReportRange,
   SessionScope,
   ShortenScope,
-  SlotId
+  SlotId,
+  UserId
 } from './schemas.ts';
 
 const nullIfNotFound = async <T>(load: Promise<T>): Promise<T | null> => {
@@ -32,6 +34,7 @@ const nullIfNotFound = async <T>(load: Promise<T>): Promise<T | null> => {
 };
 
 export const KEYS = {
+  emailVerified: ['emailVerified'],
   studentProfile: ['studentProfile'],
   mentorProfile: ['mentorProfile'],
   mentorSearch: ['mentorSearch'],
@@ -48,6 +51,9 @@ export const KEYS = {
   toSettle: ['toSettle'],
   reports: ['reports']
 } as const;
+
+export const emailVerifiedQuery = (userId: UserId) =>
+  queryOptions({ queryKey: [...KEYS.emailVerified, userId], queryFn: authService.isEmailVerified });
 
 export const studentProfileQuery = queryOptions({
   queryKey: KEYS.studentProfile,

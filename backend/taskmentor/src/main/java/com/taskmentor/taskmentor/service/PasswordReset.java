@@ -1,7 +1,6 @@
 package com.taskmentor.taskmentor.service;
 
 import com.taskmentor.taskmentor.enums.LinkPurpose;
-import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.model.User;
 import com.taskmentor.taskmentor.repository.UserRepository;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -37,8 +36,9 @@ public class PasswordReset {
     @Transactional
     public void reset(String token, String newPassword, Instant now) {
         User user = links.use(LinkPurpose.PASSWORD_RESET, token, now)
-                .orElseThrow(() -> new BadRequestException("This link has expired or was already used."));
+                .orElseThrow(OneTimeLinks::refused);
         user.changePassword(passwordEncoder.encode(newPassword), now);
+        user.verifyEmail(now);
         outbox.add(emails.passwordChanged(user.getEmail(), now), now);
     }
 }

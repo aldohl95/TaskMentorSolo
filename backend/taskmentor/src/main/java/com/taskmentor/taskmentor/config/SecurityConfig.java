@@ -1,11 +1,13 @@
 package com.taskmentor.taskmentor.config;
 
+import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.CustomUserDetailsService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.security.authorization.AuthorizationDecision;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
 import org.springframework.security.config.annotation.authentication.configuration.AuthenticationConfiguration;
@@ -32,13 +34,16 @@ public class SecurityConfig {
 
     private final CustomUserDetailsService userDetailsService;
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final UnverifiedEmailHandler unverifiedEmailHandler;
     private final List<String> allowedOrigins;
 
     public SecurityConfig(CustomUserDetailsService userDetailsService,
                           JwtAuthenticationFilter jwtAuthenticationFilter,
+                          UnverifiedEmailHandler unverifiedEmailHandler,
                           @Value("${cors.allowed-origins}") List<String> allowedOrigins) {
         this.userDetailsService = userDetailsService;
         this.jwtAuthenticationFilter = jwtAuthenticationFilter;
+        this.unverifiedEmailHandler = unverifiedEmailHandler;
         this.allowedOrigins = allowedOrigins;
     }
 
@@ -80,14 +85,17 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/email-verification", "/api/auth/verify-email").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/mentors/search", "/api/mentors/*/profile",
                                 "/api/subjects/tutored").permitAll()
-                        .anyRequest().authenticated()
+                        .anyRequest().access((authentication, request) -> new AuthorizationDecision(
+                                authentication.get().getPrincipal() instanceof AuthUser user && user.emailVerified()))
                 )
                 // Missing or invalid credentials are 401 (the default would be 403).
-                .exceptionHandling(ex -> ex.authenticationEntryPoint(
-                        new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                .exceptionHandling(ex -> ex
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .accessDeniedHandler(unverifiedEmailHandler))
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
                 );

@@ -4,9 +4,10 @@ import authService from '../services/authService';
 import { onSessionExpired } from '../api/client.ts';
 import { onLoginChangedInAnotherTab, saveLogin } from '../api/session.ts';
 import { forgetCheckInCode } from '../utils/pendingCheckIn';
+import { forgetVerification } from '../utils/pendingVerification';
 import { AuthContext } from './authContext';
 import type { Credentials } from '../services/authService';
-import type { Role } from '../api/schemas.ts';
+import type { AuthResponse, Role, UserId } from '../api/schemas.ts';
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
@@ -50,26 +51,42 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return registered;
   }, []);
 
-  const addRole = useCallback((role: Role) => {
+  const updateUser = useCallback((change: (current: AuthResponse) => AuthResponse) => {
     setUser((current) => {
-      if (!current || current.roles.includes(role)) return current;
-      const updated = { ...current, roles: [...current.roles, role] };
-      saveLogin(updated);
+      const updated = current && change(current);
+      if (updated && updated !== current) saveLogin(updated);
       return updated;
     });
   }, []);
 
+  const addRole = useCallback(
+    (role: Role) =>
+      updateUser((current) =>
+        current.roles.includes(role) ? current : { ...current, roles: [...current.roles, role] }
+      ),
+    [updateUser]
+  );
+
+  const markEmailVerified = useCallback(
+    (verifiedUser: UserId) =>
+      updateUser((current) =>
+        current.userId !== verifiedUser || current.emailVerified ? current : { ...current, emailVerified: true }
+      ),
+    [updateUser]
+  );
+
   const logout = useCallback(() => {
     authService.logout();
     forgetCheckInCode();
+    forgetVerification();
     setUser(null);
     setSessionExpired(false);
     queryClient.clear();
   }, [queryClient]);
 
   const value = useMemo(
-    () => ({ user, sessionExpired, login, register, logout, addRole }),
-    [user, sessionExpired, login, register, logout, addRole]
+    () => ({ user, sessionExpired, login, register, logout, addRole, markEmailVerified }),
+    [user, sessionExpired, login, register, logout, addRole, markEmailVerified]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
