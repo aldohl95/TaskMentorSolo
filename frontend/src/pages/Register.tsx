@@ -2,6 +2,7 @@ import { useState, type ChangeEvent, type FormEvent } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
 import getErrorMessage from '../utils/errorMessage';
+import newPasswordProblem from '../utils/newPassword';
 import type { Role } from '../api/schemas.ts';
 
 function Register() {
@@ -27,13 +28,9 @@ function Register() {
     e.preventDefault();
     setError('');
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
-    if (formData.password.length < 6) {
-      setError('Password must be at least 6 characters');
+    const problem = newPasswordProblem(formData.password, formData.confirmPassword);
+    if (problem) {
+      setError(problem);
       return;
     }
 

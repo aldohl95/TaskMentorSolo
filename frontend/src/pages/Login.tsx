@@ -1,11 +1,18 @@
-import { useState, type ChangeEvent, type FormEvent } from 'react';
-import { useNavigate, Link } from 'react-router-dom';
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
 import getErrorMessage from '../utils/errorMessage';
 
 function Login() {
   const navigate = useNavigate();
   const { login, sessionExpired } = useAuth();
+  const location = useLocation();
+  const [passwordChanged] = useState(
+    () => (location.state as { passwordChanged?: boolean } | null)?.passwordChanged === true
+  );
+  useEffect(() => {
+    if (location.state) navigate(location.pathname, { replace: true, state: null });
+  }, [location, navigate]);
   const [formData, setFormData] = useState({
     email: '',
     password: ''
@@ -47,7 +54,12 @@ function Login() {
           </p>
         </div>
         <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-          {sessionExpired && !error && (
+          {passwordChanged && !error && (
+            <div role="status" className="bg-green-50 border border-green-400 text-green-800 px-4 py-3 rounded">
+              Password changed, please log in.
+            </div>
+          )}
+          {sessionExpired && !passwordChanged && !error && (
             <div role="status" className="bg-yellow-50 border border-yellow-400 text-yellow-900 px-4 py-3 rounded">
               Your session expired. Please sign in again.
             </div>
@@ -102,8 +114,11 @@ function Login() {
             </button>
           </div>
 
-          <div className="text-center">
-            <Link to="/register" className="text-sm text-indigo-600 hover:text-indigo-500">
+          <div className="text-center space-y-2">
+            <Link to="/forgot-password" className="block text-sm text-indigo-600 hover:text-indigo-500">
+              Forgot password?
+            </Link>
+            <Link to="/register" className="block text-sm text-indigo-600 hover:text-indigo-500">
               Don't have an account? Register
             </Link>
           </div>

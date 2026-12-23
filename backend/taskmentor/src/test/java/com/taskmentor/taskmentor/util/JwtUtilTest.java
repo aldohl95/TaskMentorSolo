@@ -1,7 +1,13 @@
 package com.taskmentor.taskmentor.util;
 
+import com.taskmentor.taskmentor.enums.Role;
+import com.taskmentor.taskmentor.security.AuthUser;
+import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.Test;
+
+import java.time.Instant;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
@@ -26,8 +32,41 @@ class JwtUtilTest {
 
         assertEquals("student@college.edu", util.extractEmail(token));
         assertEquals("STUDENT", util.extractRole(token));
-        assertTrue(util.validateToken(token, "student@college.edu"));
-        assertFalse(util.validateToken(token, "someone-else@college.edu"));
+        assertTrue(util.validateToken(token, user("student@college.edu", null)));
+        assertFalse(util.validateToken(token, user("someone-else@college.edu", null)));
+    }
+
+    @Test
+    void aTokenIssuedBeforeThePasswordChanged_isNoLongerValid() {
+        JwtUtil util = jwt(SECRET, 60_000);
+        String token = util.generateToken("maya@college.edu", "STUDENT");
+
+        assertFalse(util.validateToken(token, user("maya@college.edu", issuedAt(util, token).plusSeconds(1))));
+    }
+
+    @Test
+    void aTokenIssuedInTheSameSecondAsTheChange_orLater_isValid() {
+        JwtUtil util = jwt(SECRET, 60_000);
+        String token = util.generateToken("maya@college.edu", "STUDENT");
+
+        assertTrue(util.validateToken(token, user("maya@college.edu", issuedAt(util, token))));
+        assertTrue(util.validateToken(token, user("maya@college.edu", issuedAt(util, token).minusSeconds(1))));
+    }
+
+    @Test
+    void aUserWhoNeverChangedTheirPassword_keepsEveryValidToken() {
+        JwtUtil util = jwt(SECRET, 60_000);
+        String token = util.generateToken("maya@college.edu", "STUDENT");
+
+        assertTrue(util.validateToken(token, user("maya@college.edu", null)));
+    }
+
+    private static AuthUser user(String email, Instant passwordChangedAt) {
+        return new AuthUser(1L, email, "hash", Set.of(Role.STUDENT), passwordChangedAt);
+    }
+
+    private static Instant issuedAt(JwtUtil util, String token) {
+        return util.extractClaim(token, Claims::getIssuedAt).toInstant();
     }
 
     @Test

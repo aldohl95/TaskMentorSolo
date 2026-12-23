@@ -3,7 +3,9 @@ package com.taskmentor.taskmentor.model;
 import com.taskmentor.taskmentor.enums.Role;
 import jakarta.persistence.*;
 
+import java.time.Instant;
 import java.time.LocalDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
@@ -27,6 +29,9 @@ public class User {
     private String email;
 
     private String password;
+
+    @Column(name = "password_changed_at")
+    private Instant passwordChangedAt;
 
     @Column(name = "created_at")
     private LocalDateTime createdAt;
@@ -84,6 +89,15 @@ public class User {
 
     public void setPassword(String password) {
         this.password = password;
+    }
+
+    public void changePassword(String hash, Instant now) {
+        this.password = hash;
+        this.passwordChangedAt = now.truncatedTo(ChronoUnit.SECONDS);
+    }
+
+    public Instant getPasswordChangedAt() {
+        return passwordChangedAt;
     }
 
     public LocalDateTime getCreatedAt() {

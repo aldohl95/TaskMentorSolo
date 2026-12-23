@@ -16,6 +16,12 @@ const signIn = async (url: string, body: object): Promise<AuthResponse> => {
 const authService = {
   register: (details: Credentials & { role: Role }) => signIn('/auth/register', details),
   login: (credentials: Credentials) => signIn('/auth/login', credentials),
+  askForResetLink: async (email: string) => {
+    await api.postWithoutReply('/auth/forgot-password', { email }, { signedIn: false });
+  },
+  resetPassword: async (token: string, password: string) => {
+    await api.postWithoutReply('/auth/reset-password', { token, password }, { signedIn: false });
+  },
   logout: clearLogin,
   getCurrentUser: readLogin
 };

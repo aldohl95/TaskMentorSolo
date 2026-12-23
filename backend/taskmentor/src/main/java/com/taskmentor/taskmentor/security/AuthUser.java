@@ -5,13 +5,19 @@ import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Set;
 
-public record AuthUser(Long userId, String email, String passwordHash, Set<Role> roles) implements UserDetails {
+public record AuthUser(Long userId, String email, String passwordHash, Set<Role> roles, Instant passwordChangedAt)
+        implements UserDetails {
 
     public AuthUser {
         roles = Set.copyOf(roles);
+    }
+
+    public boolean acceptsTokenIssuedAt(Instant issuedAt) {
+        return passwordChangedAt == null || !issuedAt.isBefore(passwordChangedAt);
     }
 
     public boolean hasRole(Role role) {

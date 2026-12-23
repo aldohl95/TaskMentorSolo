@@ -19,6 +19,8 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 ## ✨ What works today
 
 - **Accounts:** register and sign in as a **student** or a **mentor**; JWT authentication.
+- **Password reset:** "Forgot password?" emails a link that works once, for 60 minutes. Setting a new password signs out
+  logins from before it and emails a note that the password was changed.
 - **Role-based access:** students and mentors can only do what their role allows, and people can only see
   their own bookings and private profiles (covered by automated tests).
 - **Profiles:** students and mentors each manage their own profile.
@@ -65,7 +67,7 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Email to students:** when a mentor cancels, shortens, moves or changes a session, drops a course, or an admin removes
   the mentor or withdraws a course, each affected student gets one plain-text email listing their sessions. A mentor's
   reason is included; an admin's never is. Move emails carry the meeting link and the mentor's email. Emails are saved
-  with the change and sent every 5 minutes, with retries for about a day.
+  with the change and sent every 30 seconds, with retries for about a day.
 - **Email to mentors:** an admin's decisions email the mentor: approved (naming courses still waiting), refused,
   removed (listing the cancelled sessions), restored, and a course approved, refused or withdrawn (listing cancelled
   bookings and the sessions it paused). The admin's exact reason is included. A mentor's own changes send nothing.
@@ -108,7 +110,8 @@ Next:
 - [x] Email to students when someone else cancels or moves their booking
 - [x] Email to mentors about an admin's decisions on their account and courses
 - [ ] More email: booking confirmations, calendar invites and reminders
-- [ ] College-email sign-up, password reset, and rate limiting
+- [x] Password reset by emailed link
+- [ ] College-email sign-up and rate limiting
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 
 ---
@@ -165,7 +168,7 @@ Edit `.env` and set:
 | `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | no | Turn on SMTP login and STARTTLS (default `false`); production SMTP such as SES needs both |
 | `MAIL_FROM` | no | No-reply address emails are sent from (default `no-reply@taskmentor.local`) |
 | `APP_URL` | no | Address of the site, used for links in emails (default `http://localhost:5173`) |
-| `EMAIL_JOB_ENABLED` | no | Send queued emails every 5 minutes (default `true`) |
+| `EMAIL_JOB_ENABLED` | no | Send queued emails every 30 seconds and delete old reset links (default `true`) |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
@@ -223,11 +226,21 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 Emails are stored trimmed and in lowercase, so sign-up, login and the admin's student search ignore capitals and
 surrounding spaces: `Maya@College.edu` and `maya@college.edu` are the same account.
 
+Password reset needs no login:
+
+| Endpoint | Body | Notes |
+|---|---|---|
+| `POST /api/auth/forgot-password` | `{"email": "..."}` | 202 with no body for any well-formed email, so it never says whether an account exists (a malformed email is a 400 with field errors). A real account gets a link to `APP_URL/reset-password#token=...`; at most 3 links per account per hour |
+| `POST /api/auth/reset-password` | `{"token": "...", "password": "..."}` | 204. The password follows sign-up's rules (6–72 characters). A link that is expired, used or unknown is a 400 "This link has expired or was already used." A reset uses up the account's other links, and every token issued before the second of the reset gets a 401 |
+
+Only a SHA-256 hash of each link's secret is stored, and links are deleted 30 days after they expire.
+
 | Status | Meaning |
 |---|---|
 | `200` | Success (including a profile update) |
 | `201` | Created: register, create task, create booking, add a subject, ask for a course, first save of a profile (`Location` header on tasks and bookings) |
-| `204` | Deleted a task, or cancelled a course request |
+| `202` | Asked for a password reset link (always, whether or not the account exists) |
+| `204` | Deleted a task, cancelled a course request, or reset a password |
 | `400` | Invalid input (field errors in `errors`), or a request that makes no sense (e.g. a task from a different mentor) |
 | `401` | Missing, invalid, or expired token; wrong email or password |
 | `403` | Logged in, but the role or ownership does not allow it (e.g. a student creating a task) |

@@ -23,7 +23,7 @@ class LowercaseEmailsMigrationTest extends MigrationTest {
                     (2, 'leo@college.edu', 'h2')""");
         List<Map<String, Object>> before = users();
 
-        migrateToLatest();
+        migrateTo("15");
 
         List<Map<String, Object>> after = users();
         assertEquals("maya@college.edu", after.get(0).remove("email"));
