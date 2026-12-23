@@ -1,5 +1,5 @@
 package com.taskmentor.taskmentor.enums;
 
 public enum EmailStatus {
-    PENDING, SENT, FAILED
+    PENDING, SENT, FAILED, EXPIRED
 }
