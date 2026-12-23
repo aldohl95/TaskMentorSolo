@@ -1,5 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
+import { BAD_NOTICE, MAIN_BUTTON } from '../utils/styles';
 
 interface LoadedProps<T> {
   query: UseQueryResult<T>;
@@ -13,7 +14,7 @@ function Loaded<T>({ query, what, children }: LoadedProps<T>) {
   return (
     <>
       {isError && (
-        <div role="alert" className="mb-4 p-4 rounded bg-red-50 text-red-800">
+        <div role="alert" className={`mb-4 ${BAD_NOTICE}`}>
           <p className="mb-3">
             {nothingToShow
               ? `We couldn't load ${what}.`
@@ -22,13 +23,13 @@ function Loaded<T>({ query, what, children }: LoadedProps<T>) {
           <button
             type="button"
             onClick={() => refetch()}
-            className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
+            className={MAIN_BUTTON}
           >
             Try again
           </button>
         </div>
       )}
-      {!isError && nothingToShow && <p className="text-gray-600">Loading...</p>}
+      {!isError && nothingToShow && <p className="text-mauve">Loading...</p>}
       {!nothingToShow && children(data)}
     </>
   );

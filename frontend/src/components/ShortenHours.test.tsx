@@ -16,7 +16,7 @@ beforeEach(() => {
 
 const openShorten = async () => {
   const user = openAppAsMentor();
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   await user.click(await screen.findByRole('button', { name: 'Shorten hours' }));
   return user;
 };
@@ -109,7 +109,7 @@ test('ending the hours from a session shows what goes and always needs a reason'
   server.on(END_PREVIEW, ok({ cancelledSessionIds: [7, 8, 9], keptSessionIds: [], bookingIds: [20] }));
   server.on(END, ok({ cancelledSessions: 3, keptSessions: 0, cancelledBookings: 1 }));
   const user = openAppAsMentor();
-  await openTab(user, 'Availability');
+  await openTab(user, 'Schedule');
   await user.click(await screen.findByRole('button', { name: 'End these hours from here' }));
 
   expect(await screen.findByText('3 sessions will be cancelled.')).toBeTruthy();
@@ -132,7 +132,7 @@ test('a booking the server says can be booked again offers another time with tha
   server.on('GET /bookings/student', ok([again, removedSince, byAdmin, { ...booking, bookingId: 12 }]));
   server.on('GET /mentors/2/slots', ok([openSlot]));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
 
   expect(await screen.findAllByRole('button', { name: 'Book another time with Grace' })).toHaveLength(1);
   await user.click(screen.getByRole('button', { name: 'Book another time with Grace' }));
@@ -146,7 +146,7 @@ test('booking another time says the details were emailed', async () => {
   server.on('GET /mentors/2/slots', ok([openSlot]));
   server.on('POST /bookings', ok(booking));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await user.click(await screen.findByRole('button', { name: 'Book another time with Grace' }));
 
   await user.click(await screen.findByRole('radio'));

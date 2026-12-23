@@ -1,44 +1,50 @@
 import { useState } from 'react';
-import useAuth from '../auth/useAuth';
-import { SESSION_BOOKED, type Notice } from '../utils/notice';
-import { pendingCheckInCode } from '../utils/pendingCheckIn';
-import ApplyToMentor from './ApplyToMentor';
-import DashboardTabs from './DashboardTabs';
-import FindMentorsTab from './FindMentorsTab';
-import StudentBookingsTab from './StudentBookingsTab';
-import StudentProfileTab from './StudentProfileTab';
+import { useNavigate } from 'react-router-dom';
+import type { SubjectId } from '../api/schemas.ts';
+import { SESSION_BOOKED } from '../utils/notice';
+import FindTutorPage from './FindTutorPage';
+import PageStack, { type Arrival } from './PageStack';
+import StudentBookingsPage from './StudentBookingsPage';
+import StudentHome from './StudentHome';
+import StudentProfilePage from './StudentProfilePage';
 
-type TabId = 'profile' | 'mentors' | 'bookings' | 'apply';
-
-function StudentDashboard({ onApplied }: { onApplied: () => void }) {
-  const { user } = useAuth();
-  const canApply = user !== null && !user.roles.includes('MENTOR');
-  const [activeTab, setActiveTab] = useState<TabId>(() => (pendingCheckInCode() ? 'bookings' : 'profile'));
-  const [notice, setNotice] = useState<Notice>(null);
-
-  const openTab = (id: TabId) => {
-    setNotice(null);
-    setActiveTab(id);
-  };
-
-  const handleBooked = () => {
-    setNotice(SESSION_BOOKED);
-    setActiveTab('bookings');
-  };
-
+function StudentDashboard({ arrival }: { arrival: Arrival }) {
+  const navigate = useNavigate();
+  const [subjectId, setSubjectId] = useState<SubjectId | null>(null);
+  const [freshSearch, setFreshSearch] = useState(0);
   return (
-    <DashboardTabs
-      side="student"
-      active={activeTab}
-      notice={notice}
-      onChange={openTab}
-      tabs={[
-        { id: 'profile', label: 'My Profile', content: <StudentProfileTab onNotice={setNotice} /> },
-        { id: 'mentors', label: 'Find Mentors', content: <FindMentorsTab onBooked={handleBooked} /> },
-        { id: 'bookings', label: 'My Bookings', content: <StudentBookingsTab onNotice={setNotice} /> },
-        ...(canApply
-          ? [{ id: 'apply' as const, label: 'Become a Tutor', content: <ApplyToMentor onNotice={setNotice} onApplied={onApplied} /> }]
-          : [])
+    <PageStack
+      arrival={arrival}
+      pages={[
+        {
+          address: '/home',
+          content: (onNotice) => (
+            <StudentHome
+              onNotice={onNotice}
+              onSubject={(chosen) => {
+                setSubjectId(chosen);
+                setFreshSearch(freshSearch + 1);
+                navigate('/find');
+              }}
+            />
+          )
+        },
+        {
+          address: '/find',
+          content: (onNotice) => (
+            <FindTutorPage
+              key={freshSearch}
+              subjectId={subjectId}
+              onSubject={setSubjectId}
+              onBooked={() => {
+                onNotice(SESSION_BOOKED, '/bookings');
+                navigate('/bookings');
+              }}
+            />
+          )
+        },
+        { address: '/bookings', content: (onNotice) => <StudentBookingsPage onNotice={onNotice} /> },
+        { address: '/profile', content: (onNotice) => <StudentProfilePage onNotice={onNotice} /> }
       ]}
     />
   );

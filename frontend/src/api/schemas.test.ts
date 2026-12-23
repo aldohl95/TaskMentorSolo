@@ -31,6 +31,7 @@ const mentor = {
 
 const booking = {
   bookingId: 41,
+  slotId: 7,
   student: { studentId: 8, userId: 21, firstName: 'Sam', lastName: 'Student', bio: null, major: 'CS',
     gradYear: 2028, interests: null },
   mentor: { ...mentor, tasks: null },

@@ -17,6 +17,14 @@ export const upcomingFirst = <T extends Pick<BookingResponse, 'endsAt'>>(booking
   ...bookings.filter((booking) => isOver(booking, now)).reverse()
 ];
 
+export const nextBooking = (bookings: BookingResponse[], now: number) =>
+  bookings
+    .filter((booking) => bookingState(booking, now) === 'Booked')
+    .sort((one, other) => Date.parse(one.startsAt) - Date.parse(other.startsAt))[0];
+
+export const placeOf = ({ mode, building, room }: Pick<BookingResponse, 'mode' | 'building' | 'room'>) =>
+  mode === 'IN_PERSON' ? `${building} ${room}` : 'Online';
+
 const CANCELLED_BY: Record<CancelledBy, Record<Viewer, string>> = {
   STUDENT: { STUDENT: 'Cancelled by you', MENTOR: 'Cancelled by the student' },
   MENTOR: { STUDENT: 'Cancelled by your mentor', MENTOR: 'Cancelled by you' },

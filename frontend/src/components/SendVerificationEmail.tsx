@@ -5,6 +5,7 @@ import authService from '../services/authService';
 import getErrorMessage from '../utils/errorMessage';
 import { isConflict } from '../utils/refused';
 import type { Notice } from '../utils/notice';
+import { QUIET_BUTTON } from '../utils/styles';
 import NoticeBanner from './NoticeBanner';
 
 function SendVerificationEmail({ label }: { label: string }) {
@@ -38,7 +39,7 @@ function SendVerificationEmail({ label }: { label: string }) {
         type="button"
         onClick={send}
         disabled={sending}
-        className="w-full py-2 px-4 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 disabled:opacity-50"
+        className={`${QUIET_BUTTON} w-full`}
       >
         {label}
       </button>

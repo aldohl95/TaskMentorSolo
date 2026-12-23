@@ -3,7 +3,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { api } from '../api/client.ts';
 import { startErrorReports } from '../errorReports/errorReports.ts';
 import { makeTimeSkippable, openAppAsMentor, openAppAsStudent, openAppAt, openTab, skipMinutes } from '../test/app.tsx';
-import { approvedMentor, booking, mentor, ownStudent } from '../test/data.ts';
+import { approvedMentor, booking, mentor, ownStudent, slot } from '../test/data.ts';
 import { neverReplies, ok, server } from '../test/fakeServer.ts';
 
 vi.mock('../pages/ForgotPassword', () => ({
@@ -25,23 +25,23 @@ beforeEach(() => {
 
 const tryAgain = () => screen.getByRole('button', { name: 'Try again' });
 
-test('a tab that breaks says so, and the header and other tabs still work', async () => {
-  const user = openAppAsStudent();
+test('a page that breaks says so, and the menu and other pages still work', async () => {
+  const user = openAppAsStudent('/profile');
   expect(await screen.findByDisplayValue('Ada')).toBeTruthy();
 
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   expect((await screen.findByRole('alert')).textContent).toContain(MESSAGE);
-  expect(screen.getByRole('button', { name: 'Logout' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Log out' })).toBeTruthy();
 
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   expect(await screen.findByText(/Grace/)).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('trying again loads fresh data, and keeps what was typed in another tab', async () => {
-  const user = openAppAsStudent();
+test('trying again loads fresh data, and keeps what was typed on another page', async () => {
+  const user = openAppAsStudent('/profile');
   await user.type(await screen.findByDisplayValue('Maths'), ' and poetry');
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
 
   server.on('GET /bookings/student', ok([booking]));
@@ -49,13 +49,13 @@ test('trying again loads fresh data, and keeps what was typed in another tab', a
 
   expect(await screen.findByText('Grace Hopper')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
-  await openTab(user, 'My Profile');
+  await openTab(user, 'My profile');
   expect(await screen.findByDisplayValue('Maths and poetry')).toBeTruthy();
 });
 
 test('if it is still broken after trying again, the message comes back', async () => {
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
   const before = server.requests('GET /bookings/student').length;
 
@@ -68,7 +68,7 @@ test('if it is still broken after trying again, the message comes back', async (
 
 test('while the fresh data loads, trying again cannot be pressed twice', async () => {
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
   server.on('GET /bookings/student', neverReplies);
 
@@ -80,9 +80,9 @@ test('while the fresh data loads, trying again cannot be pressed twice', async (
 test('trying again waits only five seconds for data that never comes', async () => {
   makeTimeSkippable();
   const user = openAppAsStudent();
-  await openTab(user, 'Find Mentors');
+  await openTab(user, 'Find a tutor');
   await screen.findByText(/Grace/);
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await screen.findByRole('alert');
   server.on('GET /bookings/student', ok([booking]));
   server.on('GET /mentors/search', neverReplies);
@@ -92,11 +92,11 @@ test('trying again waits only five seconds for data that never comes', async () 
   expect(tryAgain().hasAttribute('disabled')).toBe(true);
   await skipMinutes(2 / 60);
 
-  expect(await screen.findByText('When:')).toBeTruthy();
+  expect(await screen.findByText('Science Hall 101')).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('a page that breaks outside the tabs offers a reload instead of going blank', async () => {
+test('a page that breaks before sign-in offers a reload instead of going blank', async () => {
   openAppAt('/forgot-password');
 
   expect((await screen.findByRole('alert')).textContent).toContain(MESSAGE);
@@ -106,30 +106,28 @@ test('a page that breaks outside the tabs offers a reload instead of going blank
 test('a crash on the mentor side says so', async () => {
   onTestFinished(startErrorReports(api.postWithoutCookies));
   server.on('GET /mentors/profile', ok(approvedMentor));
-  server.on('GET /bookings/mentor', ok([impossibleDate]));
-  server.on('GET /availability/slots', ok([]));
+  server.on('GET /availability/slots', ok([{ ...slot, startsAt: impossibleDate.startsAt }]));
   server.on('GET /mentors/courses', ok([]));
   const user = openAppAsMentor();
-  await openTab(user, 'Bookings');
+  await openTab(user, 'Schedule');
   await screen.findByText(MESSAGE);
 
   await waitFor(() =>
     expect(server.requests('POST /error-reports').map(({ body }) => body)).toContainEqual(
-      expect.objectContaining({ kind: 'CRASH', place: '/dashboard/mentor/bookings' })
+      expect.objectContaining({ kind: 'CRASH', place: '/mentor/schedule' })
     )
   );
 });
 
-test('each crash is reported with its page and tab', async () => {
+test('each crash is reported with its page', async () => {
   onTestFinished(startErrorReports(api.postWithoutCookies));
-  const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  openAppAsStudent('/bookings');
   await screen.findByRole('alert');
 
   await waitFor(() => expect(server.requests('POST /error-reports')).toHaveLength(1));
   expect(server.requests('POST /error-reports')[0]?.body).toMatchObject({
     kind: 'CRASH',
     errorType: 'RangeError',
-    place: '/dashboard/student/bookings'
+    place: '/bookings'
   });
 });

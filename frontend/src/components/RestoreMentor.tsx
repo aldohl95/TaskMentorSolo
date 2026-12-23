@@ -4,6 +4,7 @@ import type { AdminMentorResponse } from '../api/schemas.ts';
 import adminMentorService from '../services/adminMentorService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
+import { MAIN_BUTTON } from '../utils/styles';
 
 function RestoreMentor({ mentor, onNotice }: { mentor: AdminMentorResponse; onNotice: Notify }) {
   const restore = useSave(() => adminMentorService.restore(mentor.mentorId), [KEYS.adminMentors, KEYS.adminCourses]);
@@ -19,7 +20,7 @@ function RestoreMentor({ mentor, onNotice }: { mentor: AdminMentorResponse; onNo
       type="button"
       disabled={restore.isPending}
       onClick={handleRestore}
-      className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+      className={MAIN_BUTTON}
     >
       Restore
     </button>

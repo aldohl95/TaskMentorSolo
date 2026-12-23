@@ -153,6 +153,7 @@ public class BookingService {
                 && policy.bookedBeforeTheMove(booking) && now.isBefore(slot.getStartsAt());
         return new BookingResponse(
                 booking.getBookingId(),
+                slot.getSlotId(),
                 studentNameOnly ? StudentProfileResponse.nameOnly(booking.getStudent())
                         : StudentProfileResponse.from(booking.getStudent()),
                 toResponse(mentor),

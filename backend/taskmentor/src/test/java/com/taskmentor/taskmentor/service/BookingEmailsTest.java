@@ -46,7 +46,7 @@ class BookingEmailsTest {
                   Meeting link: https://meet.example.com/mia
                   Mia's email: mia@college.edu
 
-                You can cancel until Tuesday, Jan 12, 1:00 PM (Pacific Time): https://taskmentor.example/dashboard
+                You can cancel until Tuesday, Jan 12, 1:00 PM (Pacific Time): https://taskmentor.example/bookings
 
                 TaskMentor
                 """), EMAILS.confirmation(ONLINE, CANCEL_UNTIL, DAY_BEFORE));
@@ -81,7 +81,7 @@ class BookingEmailsTest {
                   Meeting link: https://meet.example.com/mia
                   Mia's email: mia@college.edu
 
-                You can cancel until Tuesday, Jan 12, 1:00 PM (Pacific Time): https://taskmentor.example/dashboard
+                You can cancel until Tuesday, Jan 12, 1:00 PM (Pacific Time): https://taskmentor.example/bookings
 
                 TaskMentor
                 """), EMAILS.dayBefore(ONLINE, CANCEL_UNTIL, DAY_BEFORE));
@@ -115,7 +115,7 @@ class BookingEmailsTest {
                   Maya's message: It's two pages.
                     Is that too long?
 
-                Open TaskMentor: https://taskmentor.example/dashboard
+                Open TaskMentor: https://taskmentor.example/mentor/schedule
 
                 TaskMentor
                 """), EMAILS.booked(ONLINE, "It's two pages.\nIs that too long?\n"));
@@ -131,7 +131,7 @@ class BookingEmailsTest {
                   Tuesday, Jan 12, 3:00 PM to 4:00 PM (Pacific Time), Library 101
                   Maya's email: maya@college.edu
 
-                Open TaskMentor: https://taskmentor.example/dashboard
+                Open TaskMentor: https://taskmentor.example/mentor/schedule
 
                 TaskMentor
                 """;
@@ -150,7 +150,7 @@ class BookingEmailsTest {
                   Tuesday, Jan 12, 2:00 PM to 2:30 PM (Pacific Time), online
                   Reason: I have an exam
 
-                Open TaskMentor: https://taskmentor.example/dashboard
+                Open TaskMentor: https://taskmentor.example/mentor/schedule
 
                 TaskMentor
                 """), EMAILS.studentCancelled(ONLINE, "I have an exam"));
@@ -161,7 +161,7 @@ class BookingEmailsTest {
 
                   Tuesday, Jan 12, 2:00 PM to 2:30 PM (Pacific Time), online
 
-                Open TaskMentor: https://taskmentor.example/dashboard
+                Open TaskMentor: https://taskmentor.example/mentor/schedule
 
                 TaskMentor
                 """, EMAILS.studentCancelled(ONLINE, null).body());
@@ -197,7 +197,7 @@ class BookingEmailsTest {
                   Tuesday, Jan 12, 3:00 PM to 4:00 PM (Pacific Time), Library 101
                     Drop-in
 
-                Open TaskMentor: https://taskmentor.example/dashboard
+                Open TaskMentor: https://taskmentor.example/mentor/schedule
 
                 TaskMentor
                 """), EMAILS.mentorDay(MIA, List.of(

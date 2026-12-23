@@ -8,6 +8,7 @@ import saveFile from '../utils/saveFile';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
 import Loaded from './Loaded';
+import { CARD, TALL_QUIET_BUTTON } from '../utils/styles';
 
 const STATUS: Record<HoursReportRow['status'], string> = {
   WAITING: 'Waiting',
@@ -46,8 +47,8 @@ function HoursReport({ what, withTutor, report, range, onRangeChange, csv, onNot
     });
 
   return (
-    <section className="space-y-4">
-      <div className="flex flex-wrap items-end gap-2">
+    <div className={`${CARD} space-y-5`}>
+      <div className="flex flex-wrap items-end gap-4">
         <Field label="From">
           <input type="date" value={shown.from} onChange={(e) => onRangeChange({ ...shown, from: e.target.value })} className={INPUT_CLASS} />
         </Field>
@@ -57,7 +58,7 @@ function HoursReport({ what, withTutor, report, range, onRangeChange, csv, onNot
         <button
           type="button"
           onClick={handleDownload}
-          className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700"
+          className={TALL_QUIET_BUTTON}
         >
           Download CSV
         </button>
@@ -65,39 +66,39 @@ function HoursReport({ what, withTutor, report, range, onRangeChange, csv, onNot
       <Loaded query={report} what={what}>
         {({ rows, studentMinutes, tutorMinutes }) => (
           <>
-            <p className="font-semibold text-gray-900">
+            <p className="text-lg font-bold">
               <span>Student-minutes: {studentMinutes}</span> · <span>Tutor-minutes: {tutorMinutes}</span>
             </p>
             {rows.length === 0 ? (
-              <p className="text-gray-600">No logged sessions in these dates.</p>
+              <p className="text-mauve">No logged sessions in these dates.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="min-w-full text-sm text-left text-gray-700">
+                <table className="w-full min-w-3xl text-left text-[0.9375rem]">
                   <thead>
                     <tr>
-                      <th className="pr-4">Date</th>
-                      <th className="pr-4">Time</th>
-                      {withTutor && <th className="pr-4">Tutor</th>}
-                      <th className="pr-4">Course</th>
-                      <th className="pr-4">Student</th>
-                      <th className="pr-4">College ID</th>
-                      <th className="pr-4">Minutes</th>
-                      <th className="pr-4">Status</th>
-                      <th>Counted</th>
+                      <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Date</th>
+                      <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Time</th>
+                      {withTutor && <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Tutor</th>}
+                      <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Course</th>
+                      <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Student</th>
+                      <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">College ID</th>
+                      <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Minutes</th>
+                      <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Status</th>
+                      <th scope="col" className="py-2.5 font-semibold text-mauve">Counted</th>
                     </tr>
                   </thead>
                   <tbody>
                     {rows.map((row, index) => (
-                      <tr key={`${row.slotId}-${index}`} className="border-t">
-                        <td className="pr-4">{campusDate(row.startsAt)}</td>
-                        <td className="pr-4">{campusTimeRange(row)}</td>
-                        {withTutor && <td className="pr-4">{row.tutorName}</td>}
-                        <td className="pr-4">{row.course}</td>
-                        <td className="pr-4">{WHO[row.kind](row)}</td>
-                        <td className="pr-4">{row.kind === 'STUDENT' ? collegeIdOrNoId(row.collegeId) : ''}</td>
-                        <td className="pr-4">{row.minutes}</td>
-                        <td className="pr-4">{STATUS[row.status]}</td>
-                        <td>{row.counted ? 'Yes' : 'No'}</td>
+                      <tr key={`${row.slotId}-${index}`} className="border-t border-line align-top">
+                        <td className="py-3 pr-4">{campusDate(row.startsAt)}</td>
+                        <td className="py-3 pr-4">{campusTimeRange(row)}</td>
+                        {withTutor && <td className="py-3 pr-4">{row.tutorName}</td>}
+                        <td className="py-3 pr-4">{row.course}</td>
+                        <td className="py-3 pr-4">{WHO[row.kind](row)}</td>
+                        <td className="py-3 pr-4">{row.kind === 'STUDENT' ? collegeIdOrNoId(row.collegeId) : ''}</td>
+                        <td className="py-3 pr-4">{row.minutes}</td>
+                        <td className="py-3 pr-4">{STATUS[row.status]}</td>
+                        <td className="py-3">{row.counted ? 'Yes' : 'No'}</td>
                       </tr>
                     ))}
                   </tbody>
@@ -107,7 +108,7 @@ function HoursReport({ what, withTutor, report, range, onRangeChange, csv, onNot
           </>
         )}
       </Loaded>
-    </section>
+    </div>
   );
 }
 

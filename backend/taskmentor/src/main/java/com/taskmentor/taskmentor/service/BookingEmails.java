@@ -122,7 +122,7 @@ public class BookingEmails {
     }
 
     private Email toMentor(Person mentor, String subject, List<String> lines) {
-        return email(mentor, subject, subject, lines, text.openTaskMentor());
+        return email(mentor, subject, subject, lines, text.openSchedule());
     }
 
     private Email email(Person to, String subject, String intro, List<String> lines, String... after) {
@@ -133,7 +133,7 @@ public class BookingEmails {
 
     private String cancelLine(Details booking, Instant cancelUntil, Instant now) {
         return now.isBefore(cancelUntil)
-                ? "You can cancel until " + text.when(cancelUntil) + ": " + text.dashboard()
+                ? "You can cancel until " + text.when(cancelUntil) + ": " + text.bookings()
                 : "It's too late to cancel in TaskMentor. If you can't come, email " + booking.mentor().firstName() + ".";
     }
 

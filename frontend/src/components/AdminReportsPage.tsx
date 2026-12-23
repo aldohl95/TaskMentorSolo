@@ -5,10 +5,11 @@ import { MentorIdSchema, type MentorId, type ReportRange } from '../api/schemas.
 import reportService from '../services/reportService';
 import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
+import { PAGE_TITLE } from '../utils/styles';
 import Field from './Field';
 import HoursReport from './HoursReport';
 
-function AdminReportsTab({ onNotice }: { onNotice: Notify }) {
+function AdminReportsPage({ onNotice }: { onNotice: Notify }) {
   const [mentorId, setMentorId] = useState<MentorId | null>(null);
   const [range, setRange] = useState<ReportRange | null>(null);
   const approved = useQuery(adminMentorsQuery('APPROVED'));
@@ -19,19 +20,22 @@ function AdminReportsTab({ onNotice }: { onNotice: Notify }) {
     ...(removed.data ?? []).map((tutor) => ({ tutor, label: `${tutor.firstName} ${tutor.lastName} (removed)` }))
   ];
   return (
-    <div className="bg-white shadow rounded-lg p-6 space-y-4">
-      <Field label="Tutor">
-        <select
-          value={mentorId ?? ''}
-          onChange={(e) => setMentorId(e.target.value === '' ? null : MentorIdSchema.parse(Number(e.target.value)))}
-          className={INPUT_CLASS}
-        >
-          <option value="">All tutors</option>
-          {tutors.map(({ tutor, label }) => (
-            <option key={tutor.mentorId} value={tutor.mentorId}>{label}</option>
-          ))}
-        </select>
-      </Field>
+    <div className="space-y-6">
+      <h1 className={PAGE_TITLE}>Tutoring hours</h1>
+      <div className="sm:w-80">
+        <Field label="Tutor">
+          <select
+            value={mentorId ?? ''}
+            onChange={(e) => setMentorId(e.target.value === '' ? null : MentorIdSchema.parse(Number(e.target.value)))}
+            className={INPUT_CLASS}
+          >
+            <option value="">All tutors</option>
+            {tutors.map(({ tutor, label }) => (
+              <option key={tutor.mentorId} value={tutor.mentorId}>{label}</option>
+            ))}
+          </select>
+        </Field>
+      </div>
       <HoursReport
         what="the report"
         withTutor
@@ -45,4 +49,4 @@ function AdminReportsTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default AdminReportsTab;
+export default AdminReportsPage;

@@ -10,6 +10,7 @@ import reportService from '../services/reportService';
 import HoursReport from './HoursReport';
 import Loaded from './Loaded';
 import LogHoursForm from './LogHoursForm';
+import { CARD, PEACH_CARD, PAGE_TITLE, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
 
 type Attendee = HourLogResponse['attendees'][number];
 type Change = HourLogResponse['changes'][number];
@@ -70,10 +71,10 @@ function LogSummary({ log, dropIn }: { log: HourLogResponse; dropIn: boolean }) 
       ) : (
         log.status === 'LOGGED' && <p>Nobody came, so an admin will check this session.</p>
       )}
-      {log.status === 'REJECTED' && <p className="text-red-700">Rejected: {log.reason}</p>}
+      {log.status === 'REJECTED' && <p className="text-danger">Rejected: {log.reason}</p>}
       {log.status === 'ADMIN_CONFIRMED' && <p>Confirmed by an admin</p>}
       <details>
-        <summary className="cursor-pointer text-indigo-600">History</summary>
+        <summary className="font-semibold text-plum">History</summary>
         <ul className="list-disc pl-5">
           {log.changes.map((change, index) => (
             <li key={index}>{campusDate(change.changedAt)}: {describeChange(change)}</li>
@@ -88,10 +89,10 @@ function SessionToLog({ session, onNotice }: { session: LoggableSessionResponse;
   const [changing, setChanging] = useState(false);
   const { log } = session;
   return (
-    <li className="border rounded-lg p-4 space-y-2 text-sm text-gray-700">
-      <h3 className="font-semibold text-gray-900">{sessionTime(session)}</h3>
+    <li className={`${log === null && session.open ? PEACH_CARD : CARD} space-y-2 break-words`}>
+      <h3 className="text-lg font-bold">{sessionTime(session)}</h3>
       <p>{session.dropIn ? 'Drop-in' : `Booked by ${session.students.map((student) => student.studentName).join(', ')}`}</p>
-      <p className="text-gray-500">
+      <p className="text-mauve">
         {session.open
           ? `You can log or change this until ${campusDate(session.logClosesAt)}.`
           : `Logging closed on ${campusDate(session.logClosesAt)}.`}
@@ -111,7 +112,7 @@ function SessionToLog({ session, onNotice }: { session: LoggableSessionResponse;
             <button
               type="button"
               onClick={() => setChanging(true)}
-              className="px-3 py-1 border border-indigo-300 text-indigo-700 rounded-md hover:bg-indigo-50"
+              className={QUIET_BUTTON}
             >
               Change log
             </button>
@@ -122,39 +123,46 @@ function SessionToLog({ session, onNotice }: { session: LoggableSessionResponse;
   );
 }
 
-function HoursTab({ onNotice }: { onNotice: Notify }) {
+function MentorHoursPage({ onNotice }: { onNotice: Notify }) {
   const sessions = useQuery(loggableHoursQuery);
   const [range, setRange] = useState<ReportRange | null>(null);
   const report = useQuery(myHoursReportQuery(range));
   return (
-    <div className="bg-white shadow rounded-lg p-6">
-      <h2 className="text-2xl font-bold mb-2">Hours</h2>
-      <p className="text-gray-600 mb-6">Log each tutoring session within 7 days of its end.</p>
-      <Loaded query={sessions} what="your sessions to log">
-        {(loaded) =>
-          loaded.length === 0 ? (
-            <p className="text-gray-600">No tutoring sessions from the last 7 days to log.</p>
-          ) : (
-            <ul className="space-y-4">
-              {loaded.map((session) => (
-                <SessionToLog key={session.slotId} session={session} onNotice={onNotice} />
-              ))}
-            </ul>
-          )
-        }
-      </Loaded>
-      <h2 className="text-2xl font-bold mt-10 mb-4">Report</h2>
-      <HoursReport
-        what="your report"
-        withTutor={false}
-        report={report}
-        range={range}
-        onRangeChange={setRange}
-        csv={reportService.mineCsv}
-        onNotice={onNotice}
-      />
+    <div className="space-y-9">
+      <h1 className={PAGE_TITLE}>Hours</h1>
+      <section className="space-y-3.5">
+        <div>
+          <h2 className={SECTION_TITLE}>Sessions to log</h2>
+          <p className="text-mauve">Log each tutoring session within 7 days of its end.</p>
+        </div>
+        <Loaded query={sessions} what="your sessions to log">
+          {(loaded) =>
+            loaded.length === 0 ? (
+              <p>No tutoring sessions from the last 7 days to log.</p>
+            ) : (
+              <ul className="space-y-4">
+                {loaded.map((session) => (
+                  <SessionToLog key={session.slotId} session={session} onNotice={onNotice} />
+                ))}
+              </ul>
+            )
+          }
+        </Loaded>
+      </section>
+      <section className="space-y-3.5">
+        <h2 className={SECTION_TITLE}>Report</h2>
+        <HoursReport
+          what="your report"
+          withTutor={false}
+          report={report}
+          range={range}
+          onRangeChange={setRange}
+          csv={reportService.mineCsv}
+          onNotice={onNotice}
+        />
+      </section>
     </div>
   );
 }
 
-export default HoursTab;
+export default MentorHoursPage;

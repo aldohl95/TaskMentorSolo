@@ -1,8 +1,8 @@
 import { act, screen, waitFor } from '@testing-library/react';
-import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, expect, onTestFinished, test } from 'vitest';
 import { z } from 'zod';
 import { api } from '../api/client.ts';
-import { openAppAsStudent, openAppAt, openTab } from '../test/app.tsx';
+import { answerDialog, openAppAsStudent, openAppAt, openTab } from '../test/app.tsx';
 import { booking, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 import { startErrorReports } from './errorReports.ts';
@@ -32,7 +32,7 @@ const settle = () => act(() => new Promise((resolve) => setTimeout(resolve, 50))
 
 test('nothing is sent until reporting is started', async () => {
   server.on('GET /bookings/student', fails(500));
-  openAppAsStudent();
+  openAppAsStudent('/profile');
   await screen.findByDisplayValue('Ada');
   unhandledRejection(ourError(1));
   await settle();
@@ -44,7 +44,7 @@ test('a load the server fails is reported once, without the login, and the page 
   start();
   server.on('GET /bookings/student', fails(503));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await user.click(await screen.findByRole('button', { name: 'Try again' }));
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load your bookings");
@@ -60,10 +60,10 @@ test('a save the server fails is reported by its pattern, and its message still 
   start();
   server.on('GET /bookings/student', ok([booking]));
   server.on('POST /bookings/9/cancel', fails(500, 'Something broke'));
-  vi.spyOn(window, 'prompt').mockReturnValue('private words');
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
   await user.click(await screen.findByRole('button', { name: /cancel/i }));
+  await answerDialog(user, 'Cancel booking', 'private words');
 
   expect(await screen.findByText('Something broke')).toBeTruthy();
   await waitFor(() => expect(reports()).toHaveLength(1));
@@ -75,7 +75,7 @@ test('a reply of the wrong shape is reported by its field names', async () => {
   start();
   server.on('GET /bookings/student', ok([{ ...booking, startsAt: 20261223 }]));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load your bookings");
   await waitFor(() => expect(reports()).toHaveLength(1));
@@ -128,7 +128,7 @@ test('an error already reported as a failed request is not reported again as unc
 test('a report that cannot be sent is dropped quietly', async () => {
   start();
   server.on(REPORTS, fails(500));
-  openAppAsStudent();
+  openAppAsStudent('/profile');
   await screen.findByDisplayValue('Ada');
   const before = document.body.innerHTML;
   uncaught(ourError(1));
@@ -141,7 +141,7 @@ test('a report that cannot be sent is dropped quietly', async () => {
 test('a refused report does not sign anyone out', async () => {
   start();
   server.on(REPORTS, fails(401));
-  openAppAsStudent();
+  openAppAsStudent('/profile');
   await screen.findByDisplayValue('Ada');
   uncaught(ourError(1));
   await settle();

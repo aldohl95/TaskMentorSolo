@@ -7,6 +7,7 @@ import { courseName } from '../utils/courseName';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import ReasonForm from './ReasonForm';
+import { DANGER_BUTTON } from '../utils/styles';
 
 interface WithdrawCourseProps {
   course: CourseResponse;
@@ -32,14 +33,14 @@ function WithdrawCourse({ course, onNotice, onCancelled }: WithdrawCourseProps) 
 
   if (!withdrawing) {
     return (
-      <button type="button" onClick={() => setWithdrawing(true)} className="px-4 py-2 border border-red-300 text-red-700 rounded-md hover:bg-red-50 disabled:opacity-50">
+      <button type="button" onClick={() => setWithdrawing(true)} className={DANGER_BUTTON}>
         Withdraw {name}
       </button>
     );
   }
 
   return (
-    <div className="pt-2">
+    <div className="space-y-3">
       <p>
         All upcoming bookings for {name} will be cancelled. The mentor will read your exact reason. Students won’t see it,
         only “No longer available”.

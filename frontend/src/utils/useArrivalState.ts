@@ -6,7 +6,7 @@ export default function useArrivalState<T>(): Partial<T> {
   const location = useLocation();
   const [arrival] = useState(() => (location.state ?? {}) as Partial<T>);
   useEffect(() => {
-    if (location.state) navigate(location.pathname, { replace: true, state: null });
+    if (location.state && window.location.pathname === location.pathname) navigate(location.pathname, { replace: true, state: null });
   }, [location, navigate]);
   return arrival;
 }

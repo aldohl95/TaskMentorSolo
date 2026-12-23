@@ -85,9 +85,7 @@ const openBookings = async (rows: unknown[]) => {
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/search', ok([]));
   server.on('GET /attendance/mine', ok(rows));
-  const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
-  return user;
+  return openAppAsStudent('/bookings');
 };
 
 test('a student confirms their hours', async () => {
@@ -208,7 +206,7 @@ test('a student is told when their hours could not load', async () => {
   server.on('GET /mentors/search', ok([]));
   server.on('GET /attendance/mine', fails(500));
   const user = openAppAsStudent();
-  await openTab(user, 'My Bookings');
+  await openTab(user, 'My bookings');
 
   expect(await screen.findByText("We couldn't load your tutoring hours.")).toBeTruthy();
 });

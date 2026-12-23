@@ -8,7 +8,7 @@ import { fails, neverReplies, ok, server } from '../test/fakeServer.ts';
 
 const maya = () => loginAs('STUDENT', { email: 'maya@college.edu', emailVerified: false });
 const waitingPage = () => screen.findByRole('heading', { name: 'Check your email' });
-const dashboard = () => screen.findByText('Student Dashboard');
+const dashboard = () => screen.findByRole('link', { name: 'Home' });
 const requested = (route: string) => server.requests(route).length;
 
 const studentDashboardLoads = () => {
@@ -25,12 +25,12 @@ test('signing up opens the waiting page, which names the address and loads nothi
   const user = openAppAt('/register');
   await user.type(await screen.findByLabelText('Email address'), 'maya@college.edu');
   await user.type(screen.getByLabelText('Password'), 'password123');
-  await user.type(screen.getByLabelText('Confirm Password'), 'password123');
-  await user.click(screen.getByRole('button', { name: 'Register' }));
+  await user.type(screen.getByLabelText('Confirm password'), 'password123');
+  await user.click(screen.getByRole('button', { name: 'Create account' }));
 
   await waitingPage();
   screen.getByText('maya@college.edu');
-  expect(screen.queryByText('Student Dashboard')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Home' })).toBeNull();
   expect(requested('GET /students/profile')).toBe(0);
 });
 
@@ -126,7 +126,7 @@ test('the waiting page has a way to log out', async () => {
 
   await user.click(await screen.findByRole('button', { name: 'Log out' }));
 
-  await screen.findByRole('heading', { name: 'Sign in to TaskMentor' });
+  await screen.findByRole('heading', { name: 'Welcome back' });
   expect(readLogin()).toBeNull();
 });
 
@@ -206,7 +206,7 @@ test('a link for a different account says so, is forgotten, and offers to log ou
   expect(pendingVerification()).toBeNull();
   await user.click(screen.getByRole('button', { name: 'Log out' }));
 
-  await screen.findByRole('heading', { name: 'Sign in to TaskMentor' });
+  await screen.findByRole('heading', { name: 'Welcome back' });
   expect(screen.queryByText('Log in to finish verifying your email.')).toBeNull();
   expect(readLogin()).toBeNull();
 });

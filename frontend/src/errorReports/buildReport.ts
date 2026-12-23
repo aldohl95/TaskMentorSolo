@@ -3,7 +3,7 @@ import { ZodError } from 'zod';
 import type { Role } from '../api/schemas.ts';
 
 export type Where =
-  | { kind: 'crash'; tab?: string }
+  | { kind: 'crash'; page?: string }
   | { kind: 'uncaught' }
   | { kind: 'request'; method: string; url: string };
 
@@ -31,7 +31,12 @@ export const REPORTS_URL = '/error-reports';
 
 const MOST_LISTED = 10;
 
-const PAGES = ['login', 'register', 'forgot-password', 'reset-password', 'verify-email', 'dashboard', 'check-in'];
+const PAGES = [
+  '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/check-in', '/dashboard',
+  '/home', '/find', '/bookings', '/profile',
+  '/mentor/today', '/mentor/schedule', '/mentor/courses', '/mentor/hours', '/mentor/profile',
+  '/admin/mentors', '/admin/courses', '/admin/hours', '/admin/reports', '/admin/students'
+];
 
 const BROWSERS: [name: string, version: RegExp][] = [
   ['Edge', /\bEdg(?:A|iOS)?\/(\d{1,4})/],
@@ -68,8 +73,8 @@ const positionsIn = (error: unknown, origin: string) => {
 };
 
 const pageName = (pathname: string) => {
-  const first = pathname.split('/')[1] ?? '';
-  return PAGES.includes(first) ? `/${first}` : '/';
+  const [, first = '', second = ''] = pathname.split('/');
+  return PAGES.find((page) => page === `/${first}/${second}` || page === `/${first}`) ?? '/';
 };
 
 const requestPattern = (method: string, url: string) =>
@@ -103,7 +108,7 @@ export const buildReport = (error: unknown, where: Where, page: Page): ErrorRepo
 
   const positions = positionsIn(error, page.origin);
   if (where.kind === 'crash') {
-    const place = pageName(page.pathname) + (where.tab ? `/${where.tab}` : '');
+    const place = pageName(where.page ?? page.pathname);
     return { ...common, kind: 'CRASH', place, positions };
   }
   if (isAxiosError(error) || positions.length === 0) return null;

@@ -1,6 +1,7 @@
 import type { FormEvent } from 'react';
 import { INPUT_CLASS } from '../utils/inputClass';
 import Field from './Field';
+import { DANGER_BUTTON, QUIET_BUTTON } from '../utils/styles';
 
 interface ReasonFormProps {
   label?: string;
@@ -27,7 +28,7 @@ function ReasonForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 pt-2">
+    <form onSubmit={handleSubmit} className="space-y-3">
       <Field label={label}>
         <textarea
           rows={3}
@@ -38,18 +39,18 @@ function ReasonForm({
           className={INPUT_CLASS}
         />
       </Field>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
           onClick={onBack}
-          className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
+          className={QUIET_BUTTON}
         >
           Back
         </button>
         <button
           type="submit"
           disabled={saving}
-          className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50"
+          className={DANGER_BUTTON}
         >
           {submitLabel}
         </button>

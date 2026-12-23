@@ -4,7 +4,7 @@ import { mentorProfileQuery } from '../api/queries.ts';
 import useAuth from '../auth/useAuth';
 import type { Notify } from '../utils/notice';
 import Loaded from './Loaded';
-import { MentorProfileForm } from './MentorProfileTab';
+import { MentorProfileForm } from './MentorProfileSection';
 
 function AlreadyApplied({ onFound }: { onFound: () => void }) {
   useEffect(onFound, [onFound]);

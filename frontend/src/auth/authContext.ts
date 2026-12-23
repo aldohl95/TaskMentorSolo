@@ -4,6 +4,7 @@ import type { Credentials } from '../services/authService';
 
 export interface AuthContextValue {
   user: AuthResponse | null;
+  lastUserId: UserId | null;
   sessionExpired: boolean;
   loggingOut: boolean;
   login: (credentials: Credentials) => Promise<AuthResponse>;

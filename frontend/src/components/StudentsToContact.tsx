@@ -1,5 +1,6 @@
 import { campusDate, campusTimeRange } from '../utils/campusTime';
 import type { ContactList } from '../utils/contactList';
+import { LINK, WARNING_NOTICE, WHITE_BUTTON } from '../utils/styles';
 
 interface StudentsToContactProps {
   list: ContactList;
@@ -8,17 +9,17 @@ interface StudentsToContactProps {
 
 function StudentsToContact({ list: { mentorName, course, cancelledBookings }, onClose }: StudentsToContactProps) {
   return (
-    <section className="mb-6 p-4 rounded border border-yellow-300 bg-yellow-50 text-sm text-yellow-900 break-words">
-      <h2 className="font-bold text-lg">Tell these students</h2>
+    <section className={`mb-6 break-words ${WARNING_NOTICE}`}>
+      <h2 className="text-lg font-bold break-words">Students whose sessions were cancelled</h2>
       <p>
-        Their {course ? `${course} sessions` : 'sessions'} with {mentorName} were cancelled, and nobody has emailed them. This list is
-        gone once you close it or leave the page.
+        Their {course ? `${course} sessions` : 'sessions'} with {mentorName} were cancelled. They’ve been emailed, so contact
+        them only if you want to help them further. This list is gone once you close it or leave the site.
       </p>
       <ul className="my-3 space-y-2">
         {cancelledBookings.map((booking) => (
           <li key={booking.bookingId}>
             <span className="font-semibold">{booking.firstName} {booking.lastName}</span>{' '}
-            <a href={`mailto:${booking.email}`} className="text-indigo-600 underline">{booking.email}</a>
+            <a href={`mailto:${booking.email}`} className={LINK}>{booking.email}</a>
             <p>{campusDate(booking.startsAt)}, {campusTimeRange(booking)}</p>
           </li>
         ))}
@@ -26,7 +27,7 @@ function StudentsToContact({ list: { mentorName, course, cancelledBookings }, on
       <button
         type="button"
         onClick={onClose}
-        className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
+        className={WHITE_BUTTON}
       >
         Close list
       </button>

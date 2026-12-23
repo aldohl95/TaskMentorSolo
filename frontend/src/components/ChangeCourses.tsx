@@ -16,6 +16,7 @@ import FormActions from './FormActions';
 import KeepOrCancel from './KeepOrCancel';
 import Loaded from './Loaded';
 import TopicChoice from './TopicChoice';
+import { BAD_NOTICE, WARNING_NOTICE } from '../utils/styles';
 
 const SCOPES: Record<SessionScope, string> = {
   SESSION: 'This session only',
@@ -88,7 +89,7 @@ function ChangeCourses({ slot, courses, onNotice, onClose }: ChangeCoursesProps)
         </select>
       </Field>
       {scope !== 'SESSION' && (
-        <p className="p-3 rounded bg-yellow-50 text-yellow-900">
+        <p className={WARNING_NOTICE}>
           This replaces any courses you listed for those sessions, including special weeks.
         </p>
       )}
@@ -100,7 +101,7 @@ function ChangeCourses({ slot, courses, onNotice, onClose }: ChangeCoursesProps)
         coursesRequired={slot.dropIn}
       />
       {limiting && refused && (
-        <p role="alert" className="p-3 rounded bg-red-50 text-red-800">{getErrorMessage(uncovered.error)}</p>
+        <p role="alert" className={BAD_NOTICE}>{getErrorMessage(uncovered.error)}</p>
       )}
       {limiting && !refused && (
         <Loaded query={uncovered} what="the affected bookings">

@@ -358,4 +358,14 @@ class BookingApiTest extends IntegrationTest {
         doGet(url, mentor.session()).andExpect(status().isForbidden());
         doGet("/api/mentors/999999/slots", student).andExpect(status().isNotFound());
     }
+
+    @Test
+    void aBooking_namesTheSessionItBelongsTo_forBothSides() throws Exception {
+        createSlot(mentor, NEXT_WEEK, "ONLINE", 1);
+        long booked = createSlot(mentor, NEXT_WEEK.plusDays(1), "ONLINE", 1);
+        createBooking(student, booked);
+
+        doGet("/api/bookings/mentor", mentor.session()).andExpect(jsonPath("$[0].slotId").value(booked));
+        doGet("/api/bookings/student", student).andExpect(jsonPath("$[0].slotId").value(booked));
+    }
 }

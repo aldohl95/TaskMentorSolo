@@ -25,7 +25,7 @@ function LogoutButton({ label, className, onLoggedOut }: LogoutButtonProps) {
   return (
     <>
       {failed && (
-        <p role="alert" className="text-sm text-red-700">
+        <p role="alert" className="text-sm font-semibold text-danger">
           Couldn&apos;t log you out. Check your connection and try again.
         </p>
       )}

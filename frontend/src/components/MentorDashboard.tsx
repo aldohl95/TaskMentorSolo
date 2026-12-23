@@ -1,37 +1,37 @@
 import { useState } from 'react';
-import type { Notice } from '../utils/notice';
-import ApprovedAvailability from './ApprovedAvailability';
-import CoursesTab from './CoursesTab';
-import DashboardTabs from './DashboardTabs';
-import HoursTab from './HoursTab';
-import MentorBookingsTab from './MentorBookingsTab';
-import MentorProfileTab from './MentorProfileTab';
-import MentorTasksTab from './MentorTasksTab';
+import { useNavigate } from 'react-router-dom';
+import MentorHoursPage from './MentorHoursPage';
+import MentorCoursesPage from './MentorCoursesPage';
+import MentorProfilePage from './MentorProfilePage';
+import MentorSchedule from './MentorSchedule';
+import MentorToday from './MentorToday';
+import PageStack, { type Arrival } from './PageStack';
 
-type TabId = 'profile' | 'courses' | 'tasks' | 'availability' | 'bookings' | 'hours';
-
-function MentorDashboard() {
-  const [activeTab, setActiveTab] = useState<TabId>('profile');
-  const [notice, setNotice] = useState<Notice>(null);
-
-  const openTab = (id: TabId) => {
-    setNotice(null);
-    setActiveTab(id);
-  };
-
+function MentorDashboard({ arrival }: { arrival: Arrival }) {
+  const navigate = useNavigate();
+  const [adding, setAdding] = useState(false);
   return (
-    <DashboardTabs
-      side="mentor"
-      active={activeTab}
-      notice={notice}
-      onChange={openTab}
-      tabs={[
-        { id: 'profile', label: 'My Profile', content: <MentorProfileTab onNotice={setNotice} /> },
-        { id: 'courses', label: 'Courses', content: <CoursesTab onNotice={setNotice} /> },
-        { id: 'tasks', label: 'My Tasks', content: <MentorTasksTab onNotice={setNotice} /> },
-        { id: 'availability', label: 'Availability', content: <ApprovedAvailability onNotice={setNotice} /> },
-        { id: 'bookings', label: 'Bookings', content: <MentorBookingsTab /> },
-        { id: 'hours', label: 'Hours', content: <HoursTab onNotice={setNotice} /> }
+    <PageStack
+      arrival={arrival}
+      pages={[
+        {
+          address: '/mentor/today',
+          content: () => (
+            <MentorToday
+              onAddTimes={() => {
+                setAdding(true);
+                navigate('/mentor/schedule');
+              }}
+            />
+          )
+        },
+        {
+          address: '/mentor/schedule',
+          content: (onNotice) => <MentorSchedule adding={adding} onAdding={setAdding} onNotice={onNotice} />
+        },
+        { address: '/mentor/courses', content: (onNotice) => <MentorCoursesPage onNotice={onNotice} /> },
+        { address: '/mentor/hours', content: (onNotice) => <MentorHoursPage onNotice={onNotice} /> },
+        { address: '/mentor/profile', content: (onNotice) => <MentorProfilePage onNotice={onNotice} /> }
       ]}
     />
   );

@@ -15,6 +15,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   // Read storage synchronously so the very first render already knows who is
   // logged in. Reading it in a useEffect caused a redirect to /login on refresh.
   const [user, setUser] = useState(() => authService.getCurrentUser());
+  const [lastUserId, setLastUserId] = useState(user?.userId ?? null);
   const [sessionExpired, setSessionExpired] = useState(false);
   const [loggingOut, setLoggingOut] = useState(false);
 
@@ -27,6 +28,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
       }),
     [queryClient]
   );
+
+  if (user && user.userId !== lastUserId) setLastUserId(user.userId);
 
   const userId = user?.userId;
   useEffect(
@@ -98,8 +101,8 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
   }, [forgetLogin]);
 
   const value = useMemo(
-    () => ({ user, sessionExpired, loggingOut, login, register, logout, forgetLogin, addRole, markEmailVerified }),
-    [user, sessionExpired, loggingOut, login, register, logout, forgetLogin, addRole, markEmailVerified]
+    () => ({ user, lastUserId, sessionExpired, loggingOut, login, register, logout, forgetLogin, addRole, markEmailVerified }),
+    [user, lastUserId, sessionExpired, loggingOut, login, register, logout, forgetLogin, addRole, markEmailVerified]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

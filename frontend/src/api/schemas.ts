@@ -390,6 +390,7 @@ export const AvailabilityRuleResponseSchema = z.object({
 
 export const BookingResponseSchema = z.object({
   bookingId: BookingIdSchema,
+  slotId: SlotIdSchema,
   student: StudentProfileResponseSchema,
   mentor: MentorProfileResponseSchema,
   task: TaskResponseSchema.nullable(),
