@@ -73,7 +73,7 @@ function HoursReport({ what, withTutor, report, range, onRangeChange, csv, onNot
               <p className="text-mauve">No logged sessions in these dates.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-[0.9375rem]">
+                <table className="w-full min-w-3xl text-left text-[0.9375rem]">
                   <thead>
                     <tr>
                       <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Date</th>

@@ -40,7 +40,7 @@ function WithdrawCourse({ course, onNotice, onCancelled }: WithdrawCourseProps) 
   }
 
   return (
-    <div className="pt-2">
+    <div className="space-y-3">
       <p>
         All upcoming bookings for {name} will be cancelled. The mentor will read your exact reason. Students won’t see it,
         only “No longer available”.

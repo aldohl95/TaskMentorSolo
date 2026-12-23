@@ -56,7 +56,7 @@ function Review({ what, approvedText, refusedText, approve, refuse, onNotice, la
   }
 
   return (
-    <div className="flex gap-2 pt-2">
+    <div className="flex flex-wrap items-center gap-2.5">
       <button
         type="button"
         disabled={saving}

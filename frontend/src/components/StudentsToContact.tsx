@@ -27,7 +27,7 @@ function StudentsToContact({ list: { mentorName, course, cancelledBookings }, on
       <button
         type="button"
         onClick={onClose}
-        className={QUIET_BUTTON}
+        className={`${QUIET_BUTTON} bg-white!`}
       >
         Close list
       </button>

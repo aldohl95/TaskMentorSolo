@@ -1,4 +1,6 @@
+import { useQuery } from '@tanstack/react-query';
 import { Activity, useState } from 'react';
+import { adminMentorsQuery } from '../api/queries.ts';
 import type { ApprovalStatus } from '../api/schemas.ts';
 import type { ContactList } from '../utils/contactList';
 import type { Notify } from '../utils/notice';
@@ -20,6 +22,8 @@ interface AdminMentorsPageProps {
 function AdminMentorsPage({ onNotice, onContact }: AdminMentorsPageProps) {
   const [chosen, setChosen] = useState<ApprovalStatus>('WAITING');
 
+  const waiting = useQuery(adminMentorsQuery('WAITING')).data?.length ?? 0;
+
   const choose = (status: ApprovalStatus) => {
     onNotice(null);
     setChosen(status);
@@ -31,7 +35,7 @@ function AdminMentorsPage({ onNotice, onContact }: AdminMentorsPageProps) {
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2.5">
         {FILTERS.map(({ status, label }) => (
           <button key={status} type="button" aria-pressed={chosen === status} onClick={() => choose(status)} className={CHIP}>
-            {label}
+            {status === 'WAITING' && waiting > 0 ? `${label} (${waiting})` : label}
           </button>
         ))}
       </div>

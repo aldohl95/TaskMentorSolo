@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { z } from 'zod';
-import { openApp, pressFilter } from '../test/app.tsx';
+import { openApp, openTab, pressFilter } from '../test/app.tsx';
 import { loginAs, waitingMentor } from '../test/data.ts';
 import { fails, ok, server, type Reply } from '../test/fakeServer.ts';
 
@@ -151,6 +151,9 @@ test('removing a mentor warns first, sends the reason, and lists who to contact 
   expect(screen.getByRole('link', { name: 'ada@test.example' }).getAttribute('href')).toBe('mailto:ada@test.example');
   expect(screen.getByText(/Monday, Mar 2, 2099, 10:00 AM to 10:30 AM/)).toBeTruthy();
 
+  await openTab(user, 'Hours');
+  expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+
   await user.click(screen.getByRole('button', { name: 'Close list' }));
   expect(screen.queryByText('Ada Lovelace')).toBeNull();
 });
@@ -176,6 +179,18 @@ test('removing a second mentor keeps the first list of students to contact', asy
 
   expect(await screen.findByText('Katherine Johnson')).toBeTruthy();
   expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+});
+
+test('the filter says how many mentors are waiting, and drops the number when nobody is', async () => {
+  lists({ WAITING: ok([waitingMentor, { ...waitingMentor, mentorId: 8 }]) });
+  server.on('POST /admin/mentors/2/approve', () => {
+    lists({});
+    return ok({ ...waitingMentor, approvalStatus: 'APPROVED' });
+  });
+  const user = openAppAsAdmin();
+  expect(await screen.findByRole('button', { name: 'Waiting (2)' })).toBeTruthy();
+  await user.click(screen.getAllByRole('button', { name: 'Approve' })[0] as HTMLElement);
+  expect(await screen.findByRole('button', { name: 'Waiting' })).toBeTruthy();
 });
 
 test('removing a mentor nobody booked says there is nobody to contact', async () => {

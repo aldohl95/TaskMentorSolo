@@ -7,7 +7,7 @@ import type { Notify } from '../utils/notice';
 import { describeStanding } from '../utils/standing';
 import Loaded from './Loaded';
 import Review from './Review';
-import { CARD, LINK } from '../utils/styles';
+import { CARD, LINK, SECTION_TITLE } from '../utils/styles';
 
 function CourseRequest({ request, onNotice }: { request: AdminCourseResponse; onNotice: Notify }) {
   const { courseId, mentor, email, approvedTutors } = request;
@@ -15,7 +15,7 @@ function CourseRequest({ request, onNotice }: { request: AdminCourseResponse; on
   const mentorName = `${mentor.firstName} ${mentor.lastName}`;
   return (
     <li className={`${CARD} space-y-2 break-words`}>
-      <h2 className="text-lg font-bold break-words">{name}</h2>
+      <h3 className="text-xl font-bold">{name}</h3>
       <p className="font-semibold">{mentorName}</p>
       <p>{describeStanding(mentor)}</p>
       <p>
@@ -41,19 +41,22 @@ function CourseRequest({ request, onNotice }: { request: AdminCourseResponse; on
 function CourseRequestsTab({ onNotice }: { onNotice: Notify }) {
   const requests = useQuery(courseRequestsQuery);
   return (
-    <Loaded query={requests} what="course requests">
-      {(loaded) =>
-        loaded.length === 0 ? (
-          <p className="text-mauve">No courses are waiting for approval.</p>
-        ) : (
-          <ul className="space-y-4">
-            {loaded.map((request) => (
-              <CourseRequest key={request.courseId} request={request} onNotice={onNotice} />
-            ))}
-          </ul>
-        )
-      }
-    </Loaded>
+    <section className="space-y-3.5 min-w-0">
+      <h2 className={SECTION_TITLE}>Waiting for approval</h2>
+      <Loaded query={requests} what="course requests">
+        {(loaded) =>
+          loaded.length === 0 ? (
+            <p className="text-mauve">No courses are waiting for approval.</p>
+          ) : (
+            <ul className="space-y-4">
+              {loaded.map((request) => (
+                <CourseRequest key={request.courseId} request={request} onNotice={onNotice} />
+              ))}
+            </ul>
+          )
+        }
+      </Loaded>
+    </section>
   );
 }
 

@@ -42,7 +42,7 @@ function RemoveMentor({ mentor, onNotice, onCancelled }: RemoveMentorProps) {
   }
 
   return (
-    <div className="pt-2">
+    <div className="space-y-3">
       <p>
         All of this mentor’s upcoming sessions will be cancelled. The mentor will read your exact reason. Students won’t
         see it, only “No longer available”.

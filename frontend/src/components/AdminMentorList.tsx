@@ -7,6 +7,7 @@ import { courseName } from '../utils/courseName';
 import type { Notify } from '../utils/notice';
 import { describeStanding } from '../utils/standing';
 import ChangeStanding from './ChangeStanding';
+import Avatar from './Avatar';
 import Loaded from './Loaded';
 import RemoveMentor from './RemoveMentor';
 import RestoreMentor from './RestoreMentor';
@@ -45,44 +46,47 @@ function MentorCard({ mentor, onNotice, onContact }: MentorCardProps) {
   const contactAbout = (course: string | null) => (cancelledBookings: CancelledBookings) =>
     onContact({ mentorName: name, course, cancelledBookings });
   return (
-    <li className={`${CARD} space-y-2 break-words`}>
-      <h2 className="text-lg font-bold break-words">{name}</h2>
-      <p className="font-semibold">{describeStanding(mentor)}</p>
-      {mentor.alsoStudent && <p>Also a student</p>}
-      <p>
-        <a href={`mailto:${mentor.email}`} className={LINK}>{mentor.email}</a>
-      </p>
-      <p>Sent for approval {dateSent(mentor.submittedAt)}</p>
-      {ABOUT.map(([field, label]) =>
-        mentor[field] ? (
-          <p key={field}><span className="font-semibold">{label}:</span> {mentor[field]}</p>
-        ) : null
-      )}
-      {mentor.refusalReason && (
-        <p>
-          <span className="font-semibold">
-            {mentor.approvalStatus === 'REMOVED' ? 'Reason for removal:' : 'Reason for refusal:'}
-          </span>{' '}
-          <span>{mentor.refusalReason}</span>
-        </p>
-      )}
-      {mentor.approvalStatus === 'WAITING' && (
-        <>
-          {mentor.courses.length > 0 && (
+    <li className={`${CARD} space-y-4 break-words`}>
+      <div className="flex gap-4">
+        <Avatar person={mentor} large />
+        <div className="min-w-0 space-y-1">
+          <h2 className="text-xl font-bold">{name}</h2>
+          <p className="font-semibold">{describeStanding(mentor)}</p>
+          {mentor.alsoStudent && <p>Also a student</p>}
+          <p>
+            <a href={`mailto:${mentor.email}`} className={LINK}>{mentor.email}</a>
+          </p>
+          <p className="text-mauve">Sent for approval {dateSent(mentor.submittedAt)}</p>
+          {ABOUT.map(([field, label]) =>
+            mentor[field] ? (
+              <p key={field}><span className="font-semibold">{label}:</span> {mentor[field]}</p>
+            ) : null
+          )}
+          {mentor.approvalStatus === 'WAITING' && mentor.courses.length > 0 && (
             <p>
               <span className="font-semibold">Wants to tutor:</span>{' '}
               <span>{mentor.courses.map(courseName).join(', ')}</span>
             </p>
           )}
-          <Review
-            what="mentor"
-            approvedText={`${name} is approved.`}
-            refusedText={`${name} was refused, and will see your reason.`}
-            approve={() => adminMentorService.approve(mentor.mentorId, mentor.standing)}
-            refuse={(reason) => adminMentorService.refuse(mentor.mentorId, reason)}
-            onNotice={onNotice}
-          />
-        </>
+          {mentor.refusalReason && (
+            <p>
+              <span className="font-semibold">
+                {mentor.approvalStatus === 'REMOVED' ? 'Reason for removal:' : 'Reason for refusal:'}
+              </span>{' '}
+              <span>{mentor.refusalReason}</span>
+            </p>
+          )}
+        </div>
+      </div>
+      {mentor.approvalStatus === 'WAITING' && (
+        <Review
+          what="mentor"
+          approvedText={`${name} is approved.`}
+          refusedText={`${name} was refused, and will see your reason.`}
+          approve={() => adminMentorService.approve(mentor.mentorId, mentor.standing)}
+          refuse={(reason) => adminMentorService.refuse(mentor.mentorId, reason)}
+          onNotice={onNotice}
+        />
       )}
       {mentor.approvalStatus === 'APPROVED' && (
         <>

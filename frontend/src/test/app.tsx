@@ -33,7 +33,7 @@ export const openTab = (user: ReturnType<typeof userEvent.setup>, name: string) 
   user.click(within(screen.getByRole('banner')).getByRole('link', { name }));
 
 export const pressFilter = (user: ReturnType<typeof userEvent.setup>, name: string) =>
-  user.click(screen.getByRole('button', { name }));
+  user.click(screen.getByRole('button', { name: new RegExp(`^${name}( \\(\\d+\\))?$`) }));
 
 export const answerDialog = async (user: ReturnType<typeof userEvent.setup>, button: string, typed = '') => {
   const dialog = within(await screen.findByRole('dialog'));

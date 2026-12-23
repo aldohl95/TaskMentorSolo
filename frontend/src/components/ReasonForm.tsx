@@ -28,7 +28,7 @@ function ReasonForm({
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 pt-2">
+    <form onSubmit={handleSubmit} className="space-y-3">
       <Field label={label}>
         <textarea
           rows={3}
@@ -39,7 +39,7 @@ function ReasonForm({
           className={INPUT_CLASS}
         />
       </Field>
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2.5">
         <button
           type="button"
           onClick={onBack}

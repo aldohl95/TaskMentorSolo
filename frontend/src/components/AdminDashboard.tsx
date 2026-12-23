@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { ContactList } from '../utils/contactList';
+import { PAGE_TITLE } from '../utils/styles';
 import AdminMentorsPage from './AdminMentorsPage';
 import AdminReportsTab from './AdminReportsTab';
 import AdminStudentsTab from './AdminStudentsTab';
@@ -35,8 +36,11 @@ function AdminDashboard() {
             address: '/admin/courses',
             content: (onNotice) => (
               <div className="space-y-6">
-                <CourseRequestsTab onNotice={onNotice} />
-                <SubjectsTab onNotice={onNotice} />
+                <h1 className={PAGE_TITLE}>Courses</h1>
+                <div className="grid lg:grid-cols-[3fr_2fr] gap-x-8 gap-y-10 items-start">
+                  <CourseRequestsTab onNotice={onNotice} />
+                  <SubjectsTab onNotice={onNotice} />
+                </div>
               </div>
             )
           },

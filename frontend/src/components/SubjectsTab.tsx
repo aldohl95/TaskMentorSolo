@@ -9,7 +9,7 @@ import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
 import Loaded from './Loaded';
-import { CARD, MAIN_BUTTON, QUIET_BUTTON } from '../utils/styles';
+import { CARD, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
 
 const AFFECTED = [KEYS.subjects, KEYS.adminCourses, KEYS.adminMentors];
 
@@ -35,9 +35,10 @@ function SubjectCard({ subject, onNotice }: { subject: SubjectResponse; onNotice
     });
 
   return (
-    <li className={`${CARD} space-y-2 break-words`}>
-      <h2 className="text-lg font-bold break-words">{subject.name}</h2>
-      {subject.retired && <p>Retired: no new requests. Mentors already approved carry on.</p>}
+    <li className="py-4 border-t border-line first:border-t-0 flex flex-wrap items-center justify-between gap-3 break-words">
+      <div className="flex-1 basis-32 min-w-0">
+        <h3 className="text-lg font-bold">{subject.name}</h3>
+      </div>
       {newName === null ? (
         <div className="flex gap-2">
           <button type="button" onClick={() => setNewName(subject.name)} className={QUIET_BUTTON}>
@@ -48,7 +49,7 @@ function SubjectCard({ subject, onNotice }: { subject: SubjectResponse; onNotice
           </button>
         </div>
       ) : (
-        <form onSubmit={handleRename} className="space-y-2">
+        <form onSubmit={handleRename} className="w-full space-y-3">
           <Field label="Name *">
             <input
               required
@@ -67,6 +68,9 @@ function SubjectCard({ subject, onNotice }: { subject: SubjectResponse; onNotice
             </button>
           </div>
         </form>
+      )}
+      {subject.retired && (
+        <p className="w-full text-mauve">Retired: no new requests. Mentors already approved carry on.</p>
       )}
     </li>
   );
@@ -87,36 +91,37 @@ function SubjectsTab({ onNotice }: { onNotice: Notify }) {
   };
 
   return (
-    <Loaded query={subjects} what="subjects">
-      {(loaded) => (
-        <div className="space-y-4">
-          <form onSubmit={handleAdd} className={`${CARD} flex items-end gap-2`}>
-            <Field label="New subject *">
-              <input
-                required
-                maxLength={100}
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="e.g., Math"
-                className={INPUT_CLASS}
-              />
-            </Field>
-            <button type="submit" disabled={create.isPending} className={MAIN_BUTTON}>
-              Add subject
-            </button>
-          </form>
-          {loaded.length === 0 ? (
-            <p className="text-mauve">No subjects yet. Mentors can ask for courses once you add one.</p>
-          ) : (
-            <ul className="space-y-4">
-              {loaded.map((subject) => (
-                <SubjectCard key={subject.subjectId} subject={subject} onNotice={onNotice} />
-              ))}
-            </ul>
-          )}
-        </div>
-      )}
-    </Loaded>
+    <section className="space-y-3.5 min-w-0">
+      <h2 className={SECTION_TITLE}>Subjects</h2>
+      <Loaded query={subjects} what="subjects">
+        {(loaded) => (
+          <div className="space-y-5">
+            {loaded.length === 0 ? (
+              <p>No subjects yet. Mentors can ask for courses once you add one.</p>
+            ) : (
+              <ul className={`${CARD} py-1!`}>
+                {loaded.map((subject) => (
+                  <SubjectCard key={subject.subjectId} subject={subject} onNotice={onNotice} />
+                ))}
+              </ul>
+            )}
+            <form onSubmit={handleAdd} className={`${CARD} space-y-4`}>
+              <Field label="New subject *">
+                <input
+                  required
+                  maxLength={100}
+                  value={name}
+                  onChange={(e) => setName(e.target.value)}
+                  placeholder="e.g., Math"
+                  className={INPUT_CLASS}
+                />
+              </Field>
+              <button type="submit" disabled={create.isPending} className={MAIN_BUTTON}>Add subject</button>
+            </form>
+          </div>
+        )}
+      </Loaded>
+    </section>
   );
 }
 

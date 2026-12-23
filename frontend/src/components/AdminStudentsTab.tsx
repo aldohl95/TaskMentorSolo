@@ -8,7 +8,7 @@ import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
-import { CARD, MAIN_BUTTON } from '../utils/styles';
+import { CARD, MAIN_BUTTON, PAGE_TITLE, SECTION_TITLE } from '../utils/styles';
 
 const displayName = ({ firstName, lastName, email }: AdminStudentResponse) =>
   [firstName, lastName].filter((part) => part && part.trim()).join(' ') || email;
@@ -37,7 +37,7 @@ function ChangeCollegeId({ student, onNotice, onChanged }: {
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-2 pt-2">
+    <form onSubmit={handleSubmit} className="space-y-4">
       <Field label="New college ID *">
         <input
           required
@@ -87,9 +87,10 @@ function AdminStudentsTab({ onNotice }: { onNotice: Notify }) {
   };
 
   return (
-    <div className={`${CARD} space-y-4`}>
-      <form onSubmit={handleFind} className="flex flex-wrap items-end gap-2">
-        <div className="flex-1 min-w-48">
+    <div className="space-y-6">
+      <h1 className={PAGE_TITLE}>Find a student</h1>
+      <form onSubmit={handleFind} className="flex flex-wrap items-end gap-3">
+        <div className="flex-1 basis-56">
           <Field label="Student email">
             <input
               type="email"
@@ -101,27 +102,31 @@ function AdminStudentsTab({ onNotice }: { onNotice: Notify }) {
             />
           </Field>
         </div>
-        <button
-          type="submit"
-          disabled={find.isPending}
-          className={MAIN_BUTTON}
-        >
-          Find
-        </button>
+        <button type="submit" disabled={find.isPending} className={MAIN_BUTTON}>Find</button>
       </form>
       {found && (
-        <div className="space-y-1">
-          <h2 className="text-lg font-bold break-words">{displayName(found)}</h2>
-          <p>{found.email}</p>
-          <p>College ID: {found.collegeId ?? 'none'}</p>
-          {found.changes.length > 0 && (
-            <ul className="list-disc pl-5">
-              {found.changes.map((change, index) => (
-                <li key={index}>{change.oldId ?? 'none'} → {change.newId}: {change.reason}</li>
-              ))}
-            </ul>
-          )}
-          <ChangeCollegeId key={found.studentId} student={found} onNotice={onNotice} onChanged={setFound} />
+        <div className="grid lg:grid-cols-2 gap-6 items-start">
+          <section className={`${CARD} space-y-3 break-words`}>
+            <div>
+              <h2 className="text-xl font-bold">{displayName(found)}</h2>
+              <p>{found.email}</p>
+            </div>
+            <p className="text-lg font-semibold">College ID: {found.collegeId ?? 'none'}</p>
+            {found.changes.length > 0 && (
+              <div>
+                <h3 className="font-semibold">Changes</h3>
+                <ul className="list-disc pl-5">
+                  {found.changes.map((change, index) => (
+                    <li key={index}>{change.oldId ?? 'none'} → {change.newId}: {change.reason}</li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </section>
+          <section className={CARD}>
+            <h2 className={`${SECTION_TITLE} mb-3`}>Change college ID</h2>
+            <ChangeCollegeId key={found.studentId} student={found} onNotice={onNotice} onChanged={setFound} />
+          </section>
         </div>
       )}
     </div>
