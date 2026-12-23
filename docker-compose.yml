@@ -1,4 +1,4 @@
-# Local development database. The backend creates its tables itself (Flyway migrations on startup).
+# Local development database and mail catcher. The backend creates its tables itself (Flyway migrations on startup).
 #
 #   docker compose --env-file backend/taskmentor/.env up -d --wait
 #
@@ -21,6 +21,12 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  mailpit:
+    # Catches every email the backend sends. Inbox: http://localhost:8025
+    image: axllent/mailpit:v1.27
+    ports:
+      - "1025:1025"
+      - "8025:8025"
 
 volumes:
   taskmentor-db:

@@ -62,6 +62,10 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   warned when a booking is already past that point.
 - **Private contact details:** the mentor's email and meeting link are shown only to students with an active booking,
   and are hidden once the session ends.
+- **Email to students:** when a mentor cancels, shortens, moves or changes a session, drops a course, or an admin removes
+  the mentor or withdraws a course, each affected student gets one plain-text email listing their sessions. A mentor's
+  reason is included; an admin's never is. Move emails carry the meeting link and the mentor's email. Emails are saved
+  with the change and sent every 5 minutes, with retries for about a day.
 - **Clear API errors:** consistent status codes and error format (see API conventions below).
 
 ## 🧰 Tech stack
@@ -98,7 +102,8 @@ Next:
 - [x] Moving published slots
 - [x] Tutored hours: the tutor logs them, each student confirms, and an admin settles disputes
 - [x] Tutored-hours reports that tutors and admins can export
-- [ ] Email and calendar-invite notifications and reminders
+- [x] Email to students when someone else cancels or moves their booking
+- [ ] More email: mentor account updates, booking confirmations, calendar invites and reminders
 - [ ] College-email sign-up, password reset, and rate limiting
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 
@@ -133,6 +138,8 @@ createdb TaskMentorSolo
 docker compose --env-file backend/taskmentor/.env up -d --wait
 ```
 
+The same command starts Mailpit, which catches every email the backend sends: open http://localhost:8025 to read them.
+
 Edit `.env` and set:
 
 | Variable | Required | Description |
@@ -149,6 +156,12 @@ Edit `.env` and set:
 | `BOOKING_CANCEL_NOTICE_ONLINE` | no | Notice needed to cancel an online booking (default `1h`) |
 | `BOOKING_MENTOR_CANCEL_NOTICE` | no | Notice a mentor needs to cancel a session (default `1h`) |
 | `ALLOWED_ORIGINS` | no | Comma-separated sites a browser may call the API from (default `http://localhost:5173,http://localhost:3000`). Not needed when the site and API share an address |
+| `MAIL_HOST`, `MAIL_PORT` | no | SMTP server for email (default `localhost:1025`, the Mailpit inbox from Docker Compose) |
+| `MAIL_USERNAME`, `MAIL_PASSWORD` | no | SMTP login, if the server needs one (empty by default) |
+| `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | no | Turn on SMTP login and STARTTLS (default `false`); production SMTP such as SES needs both |
+| `MAIL_FROM` | no | No-reply address emails are sent from (default `no-reply@taskmentor.local`) |
+| `APP_URL` | no | Address of the site, used for links in emails (default `http://localhost:5173`) |
+| `EMAIL_JOB_ENABLED` | no | Send queued emails every 5 minutes (default `true`) |
 
 The backend refuses to start if `JWT_SECRET` is missing or too short.
 
