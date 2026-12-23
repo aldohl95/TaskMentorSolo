@@ -1,12 +1,13 @@
 interface AvatarProps {
-  person: { firstName: string; lastName: string; photoUrl?: string | null };
+  person: { firstName: string; lastName: string };
+  photoUrl?: string | null;
   large?: boolean;
 }
 
-function Avatar({ person, large = false }: AvatarProps) {
+function Avatar({ person, photoUrl, large = false }: AvatarProps) {
   const size = large ? 'size-14 text-lg' : 'size-11';
-  return person.photoUrl ? (
-    <img src={person.photoUrl} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
+  return photoUrl ? (
+    <img src={photoUrl} alt="" className={`${size} shrink-0 rounded-full object-cover`} />
   ) : (
     <span
       aria-hidden="true"

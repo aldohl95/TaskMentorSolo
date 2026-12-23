@@ -57,7 +57,7 @@ function ConfirmDialog({ title, text, confirm, keep, failure, reason, onConfirm,
   };
 
   return (
-    <Dialog title={title} onClose={close}>
+    <Dialog title={title} busy={saving} onClose={close}>
       <form onSubmit={handleSubmit} className="space-y-5">
         {error && <div role="alert" className={BAD_NOTICE}>{error}</div>}
         <p>{text}</p>
@@ -74,7 +74,7 @@ function ConfirmDialog({ title, text, confirm, keep, failure, reason, onConfirm,
           </Field>
         )}
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={close} className={QUIET_BUTTON}>{keep}</button>
+          <button type="button" onClick={close} disabled={saving} className={QUIET_BUTTON}>{keep}</button>
           <button type="submit" disabled={saving} className={DANGER_BUTTON}>{confirm}</button>
         </div>
       </form>

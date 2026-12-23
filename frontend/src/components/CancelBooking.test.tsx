@@ -1,8 +1,8 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { openAppAsStudent } from '../test/app.tsx';
 import { booking, cancelledBooking, ownStudent } from '../test/data.ts';
-import { fails, ok, server } from '../test/fakeServer.ts';
+import { fails, ok, server, type Reply } from '../test/fakeServer.ts';
 
 beforeEach(() => {
   server.on('GET /students/profile', ok(ownStudent));
@@ -49,4 +49,41 @@ test('a refused cancellation says why in the dialog and keeps the reason typed',
 
   expect((await dialog.findByRole('alert')).textContent).toBe('It is too late to cancel this booking');
   expect(dialog.getByDisplayValue('I have an exam')).toBeTruthy();
+});
+
+test('while a cancellation is being saved, the dialog cannot be left, so its answer is always seen', async () => {
+  let answer: (reply: Reply) => void = () => {};
+  server.on('POST /bookings/9/cancel', () => new Promise((resolve) => (answer = resolve)));
+  const { user, dialog } = await openCancel();
+  await user.click(dialog.getByRole('button', { name: 'Cancel booking' }));
+
+  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Keep booking' }).disabled).toBe(true);
+  fireEvent(screen.getByRole('dialog'), new Event('cancel', { cancelable: true }));
+  screen.getByRole<HTMLDialogElement>('dialog').close();
+  fireEvent(screen.getByRole('dialog', { hidden: true }), new Event('close'));
+  expect(screen.getByRole<HTMLDialogElement>('dialog').open).toBe(true);
+
+  await act(async () => answer(fails(409, 'It is too late to cancel this booking')));
+  expect(dialog.getByRole('alert').textContent).toBe('It is too late to cancel this booking');
+  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Keep booking' }).disabled).toBe(false);
+});
+
+test('a dialog the browser closes by itself is really closed', async () => {
+  const { user } = await openCancel();
+  screen.getByRole<HTMLDialogElement>('dialog').close();
+  fireEvent(screen.getByRole('dialog', { hidden: true }), new Event('close'));
+  await user.click(screen.getByRole('button', { name: 'Cancel booking' }));
+  expect(await screen.findByRole('dialog', { name: 'Cancel this booking?' })).toBeTruthy();
+});
+
+test('bookings are split into those coming up and those past, each in its place', async () => {
+  const past = { ...booking, bookingId: 10, startsAt: '2020-03-02T10:00:00-08:00', endsAt: '2020-03-02T10:30:00-08:00',
+    mentor: { ...booking.mentor, firstName: 'Leo', lastName: 'Self' } };
+  server.on('GET /bookings/student', ok([past, booking]));
+  openAppAsStudent('/bookings');
+  const group = async (name: string) =>
+    within((await screen.findByRole('heading', { name })).closest('section') as HTMLElement);
+  expect((await group('Coming up')).getByText('Grace Hopper')).toBeTruthy();
+  expect((await group('Coming up')).queryByText('Leo Self')).toBeNull();
+  expect((await group('Past')).getByText('Leo Self')).toBeTruthy();
 });

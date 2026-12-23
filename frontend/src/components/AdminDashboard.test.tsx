@@ -148,6 +148,8 @@ test('removing a mentor warns first, sends the reason, and lists who to contact 
   await pressFilter(user, 'Removed');
   expect(await screen.findByText('Three complaints')).toBeTruthy();
   expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+  expect(screen.getByText(/They’ve been emailed/)).toBeTruthy();
+  expect(screen.queryByText(/nobody has emailed them/)).toBeNull();
   expect(screen.getByRole('link', { name: 'ada@test.example' }).getAttribute('href')).toBe('mailto:ada@test.example');
   expect(screen.getByText(/Monday, Mar 2, 2099, 10:00 AM to 10:30 AM/)).toBeTruthy();
 
@@ -179,6 +181,13 @@ test('removing a second mentor keeps the first list of students to contact', asy
 
   expect(await screen.findByText('Katherine Johnson')).toBeTruthy();
   expect(screen.getByText('Ada Lovelace')).toBeTruthy();
+});
+
+test('a waiting count that fails to load says so, even while another filter shows', async () => {
+  lists({ WAITING: fails() });
+  const user = openAppAsAdmin();
+  await pressFilter(user, 'Approved');
+  expect(await screen.findByRole('button', { name: 'Waiting (count didn’t load)' })).toBeTruthy();
 });
 
 test('the filter says how many mentors are waiting, and drops the number when nobody is', async () => {

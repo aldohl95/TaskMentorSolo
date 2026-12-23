@@ -57,18 +57,35 @@ test('a cancelled session gives way to an open one at the same time, and shows o
 const hours = { dayOfWeek: 'TUESDAY' as const, startTime: '14:00', endTime: '16:00', startDate: '2027-01-19', endDate: '2027-05-18',
   slotMinutes: '30' };
 
-test('publishing counts the sessions each week and in all', () => {
-  assert.deepEqual(publishPlan(hours, '2027-01-11'), { perDay: 4, days: 18, total: 72 });
+const MORNING = '2027-01-11T08:00';
+
+test('publishing counts the sessions each week and in all, with the first and last day', () => {
+  assert.deepEqual(publishPlan(hours, MORNING), { perDay: 4, days: 18, total: 72, first: '2027-01-19', last: '2027-05-18' });
+  assert.deepEqual(publishPlan({ ...hours, startDate: '2027-01-13', endDate: '2027-01-31' }, MORNING),
+    { perDay: 4, days: 2, total: 8, first: '2027-01-19', last: '2027-01-26' });
 });
 
-test('time left over at the end, and days already gone, make no sessions', () => {
-  assert.deepEqual(publishPlan({ ...hours, endTime: '15:50' }, '2027-01-11'), { perDay: 3, days: 18, total: 54 });
-  assert.deepEqual(publishPlan(hours, '2027-05-12'), { perDay: 4, days: 1, total: 4 });
+test('days and hours already gone make no sessions', () => {
+  assert.deepEqual(publishPlan(hours, '2027-05-12T08:00'), { perDay: 4, days: 1, total: 4, first: '2027-05-18', last: '2027-05-18' });
+  assert.deepEqual(publishPlan({ ...hours, endDate: '2027-01-26' }, '2027-01-19T14:30'),
+    { perDay: 4, days: 2, total: 6, first: '2027-01-19', last: '2027-01-26' });
+  assert.deepEqual(publishPlan({ ...hours, endDate: '2027-01-26' }, '2027-01-19T15:30'),
+    { perDay: 4, days: 1, total: 4, first: '2027-01-26', last: '2027-01-26' });
 });
 
-test('there is nothing to count until the form makes sense', () => {
-  for (const change of [{ startTime: '' }, { endDate: '' }, { endTime: '13:00' }, { slotMinutes: '0' }, { slotMinutes: '' },
-    { endDate: '2027-01-18' }, { endTime: '14:20' }]) {
-    assert.equal(publishPlan({ ...hours, ...change }, '2027-01-11'), null);
+test('what the server would refuse is explained instead of counted', () => {
+  const problem = (change: Partial<typeof hours>, now = MORNING) => publishPlan({ ...hours, ...change }, now);
+  assert.deepEqual(problem({ endTime: '15:50' }), { problem: 'These times don’t divide evenly into 30-minute sessions.' });
+  assert.deepEqual(problem({ endTime: '13:00' }), { problem: 'The end time must be after the start time.' });
+  assert.deepEqual(problem({ endDate: '2027-01-18' }), { problem: 'The last date must not be before the first date.' });
+  assert.deepEqual(problem({ endDate: '2027-07-21' }), { problem: 'You can publish at most 26 weeks at a time.' });
+  assert.equal('problem' in (problem({ endDate: '2027-07-20' }) ?? {}), false);
+  assert.deepEqual(problem({ endDate: '2027-01-19' }, '2027-01-19T16:00'), { problem: 'No upcoming Tuesday falls within these dates.' });
+  assert.deepEqual(problem({ startDate: '2027-01-20', endDate: '2027-01-24' }), { problem: 'No upcoming Tuesday falls within these dates.' });
+});
+
+test('there is nothing to say until the form is filled in', () => {
+  for (const change of [{ startTime: '' }, { endTime: '' }, { startDate: '' }, { endDate: '' }, { slotMinutes: '0' }, { slotMinutes: '' }]) {
+    assert.equal(publishPlan({ ...hours, ...change }, MORNING), null);
   }
 });

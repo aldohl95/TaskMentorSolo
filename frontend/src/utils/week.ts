@@ -1,4 +1,6 @@
 import type { DayOfWeek } from '../api/schemas.ts';
+import { toMinutes } from './clockTime.ts';
+import { dayName } from './dayName.ts';
 
 const DAY_MS = 86_400_000;
 const FIRST_HOUR = 9;
@@ -59,14 +61,34 @@ interface Hours {
   slotMinutes: string;
 }
 
-const clockMinutes = (time: string) => Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
+const MOST_WEEKS = 26;
 
-export const publishPlan = ({ dayOfWeek, startTime, endTime, startDate, endDate, slotMinutes }: Hours, today: string) => {
-  const length = Number(slotMinutes);
+type Plan = { problem: string } | { perDay: number; days: number; total: number; first: string; last: string };
+
+export const publishPlan = (hours: Hours, now: string): Plan | null => {
+  const { dayOfWeek, startTime, endTime, startDate, endDate } = hours;
+  const length = Number(hours.slotMinutes);
   if (!startTime || !endTime || !startDate || !endDate || !(length > 0)) return null;
-  const perDay = Math.floor((clockMinutes(endTime) - clockMinutes(startTime)) / length);
-  const from = startDate > today ? startDate : today;
-  const first = shiftDays(from, (DAY_NUMBER[dayOfWeek] - new Date(from).getUTCDay() + 7) % 7);
-  const days = Math.floor((Date.parse(endDate) - Date.parse(first)) / (7 * DAY_MS)) + 1;
-  return perDay > 0 && days > 0 ? { perDay, days, total: perDay * days } : null;
+  const from = toMinutes(startTime);
+  const window = toMinutes(endTime) - from;
+  if (window <= 0) return { problem: 'The end time must be after the start time.' };
+  if (endDate < startDate) return { problem: 'The last date must not be before the first date.' };
+  if (endDate > shiftDays(startDate, MOST_WEEKS * 7)) return { problem: `You can publish at most ${MOST_WEEKS} weeks at a time.` };
+  if (window % length !== 0) return { problem: `These times don’t divide evenly into ${length}-minute sessions.` };
+
+  const perDay = window / length;
+  const [today = '', clock = ''] = now.split('T');
+  const upcoming = (date: string) => {
+    if (date !== today) return date > today ? perDay : 0;
+    return Array.from({ length: perDay }, (_, index) => from + index * length).filter((start) => start > toMinutes(clock)).length;
+  };
+  const dates: string[] = [];
+  let date = shiftDays(startDate, (DAY_NUMBER[dayOfWeek] - new Date(startDate).getUTCDay() + 7) % 7);
+  for (; date <= endDate; date = shiftDays(date, 7)) {
+    if (upcoming(date) > 0) dates.push(date);
+  }
+  const [first] = dates;
+  const last = dates.at(-1);
+  if (!first || !last) return { problem: `No upcoming ${dayName(dayOfWeek)} falls within these dates.` };
+  return { perDay, days: dates.length, total: dates.reduce((sum, each) => sum + upcoming(each), 0), first, last };
 };

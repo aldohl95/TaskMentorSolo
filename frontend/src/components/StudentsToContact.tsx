@@ -10,10 +10,10 @@ interface StudentsToContactProps {
 function StudentsToContact({ list: { mentorName, course, cancelledBookings }, onClose }: StudentsToContactProps) {
   return (
     <section className={`mb-6 break-words ${WARNING_NOTICE}`}>
-      <h2 className="text-lg font-bold break-words">Tell these students</h2>
+      <h2 className="text-lg font-bold break-words">Students whose sessions were cancelled</h2>
       <p>
-        Their {course ? `${course} sessions` : 'sessions'} with {mentorName} were cancelled, and nobody has emailed them. This list is
-        gone once you close it or leave the page.
+        Their {course ? `${course} sessions` : 'sessions'} with {mentorName} were cancelled. They’ve been emailed, so contact
+        them only if you want to help them further. This list is gone once you close it or leave the site.
       </p>
       <ul className="my-3 space-y-2">
         {cancelledBookings.map((booking) => (

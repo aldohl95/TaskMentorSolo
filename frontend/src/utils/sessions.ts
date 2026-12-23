@@ -9,6 +9,13 @@ export const isPaused = ({ coursesOnly, courses }: Pick<SlotResponse, 'coursesOn
 export const checkInCode = (slot: SlotResponse) =>
   slot.checkInCode && !isPaused(slot) ? spaced(slot.checkInCode) : null;
 
+const CHECK_IN_WINDOW_MS = 15 * 60_000;
+
+export const checkInStillOpen = (slot: SlotResponse, now: number) => {
+  const ended = now - Date.parse(slot.endsAt);
+  return slot.status === 'OPEN' && slot.dropIn && ended >= 0 && ended <= CHECK_IN_WINDOW_MS;
+};
+
 export const isRunning = (slot: SlotResponse, now: number) => slot.status === 'OPEN' && Date.parse(slot.endsAt) > now;
 
 export const someoneComes = (slot: SlotResponse) => slot.dropIn || slot.bookedCount > 0;

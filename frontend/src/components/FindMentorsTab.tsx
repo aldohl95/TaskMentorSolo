@@ -123,7 +123,7 @@ function FindMentorsTab({ subjectId, onSubject, onBooked }: FindMentorsTabProps)
               {found.map((mentor) => (
                 <article key={mentor.mentorId} className={`${CARD} flex flex-col gap-3.5 min-w-0`}>
                   <div className="flex items-center gap-4">
-                    <Avatar person={mentor} large />
+                    <Avatar person={mentor} photoUrl={mentor.photoUrl} large />
                     <div className="min-w-0">
                       <h2 className="text-xl font-bold leading-snug break-words">{mentor.firstName} {mentor.lastName}</h2>
                       <p className="text-mauve break-words">{describeStanding(mentor)}</p>

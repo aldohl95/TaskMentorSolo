@@ -4,7 +4,7 @@ import { DAYS_OF_WEEK, type CourseId, type CourseTag, type DayOfWeek, type Meeti
 import useSave from '../api/useSave.ts';
 import availabilityService from '../services/availabilityService';
 import { count } from '../utils/bookingOutcome';
-import { browserDay } from '../utils/campusTime';
+import { browserClock, campusShortDate } from '../utils/campusTime';
 import { stillApproved } from '../utils/courseName';
 import { dayName } from '../utils/dayName';
 import { INPUT_CLASS } from '../utils/inputClass';
@@ -58,7 +58,8 @@ function PublishTimes({ courses, onDone, onNotice }: PublishTimesProps) {
   const listsCourses = courseIds !== null && courseIds.length > 0;
   const dropIn = wantsDropIn && listsCourses;
   const publish = useSave(availabilityService.publish, [KEYS.slots, KEYS.mentorProfile]);
-  const plan = publishPlan(form, browserDay(Date.now()));
+  const plan = publishPlan(form, browserClock(Date.now()));
+  const counted = plan && 'total' in plan ? plan : null;
 
   const update = (e: ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -153,22 +154,25 @@ function PublishTimes({ courses, onDone, onNotice }: PublishTimesProps) {
           )}
           <div className="flex flex-wrap gap-3">
             <button type="submit" disabled={publish.isPending || courseIds?.length === 0} className={MAIN_BUTTON}>
-              {publish.isPending ? 'Publishing...' : plan ? `Publish ${count(plan.total, 'session')}` : 'Publish'}
+              {publish.isPending ? 'Publishing...' : counted ? `Publish ${count(counted.total, 'session')}` : 'Publish'}
             </button>
             <button type="button" onClick={onDone} className={`${QUIET_BUTTON} min-h-12`}>Back to schedule</button>
           </div>
         </form>
         <aside aria-live="polite" className={`${CARD} bg-peach-soft! space-y-2.5`}>
           <h2 className={SECTION_TITLE}>What you will publish</h2>
-          {plan ? (
+          {counted ? (
             <>
               <p className="text-3xl font-extrabold tracking-tight leading-tight">
-                {count(plan.perDay, 'session')} every {dayName(form.dayOfWeek)}
+                {count(counted.perDay, 'session')} every {dayName(form.dayOfWeek)}
               </p>
-              <p>{count(plan.days, 'week')}, {count(plan.total, 'session')} in all.</p>
+              <p>{count(counted.days, 'week')}, {count(counted.total, 'session')} in all.</p>
+              <p>
+                First on {campusShortDate(`${counted.first}T00:00`)}. Last on {campusShortDate(`${counted.last}T00:00`)}.
+              </p>
             </>
           ) : (
-            <p>Fill in the day, times and dates to see what you will publish.</p>
+            <p>{plan && 'problem' in plan ? plan.problem : 'Fill in the day, times and dates to see what you will publish.'}</p>
           )}
         </aside>
       </div>

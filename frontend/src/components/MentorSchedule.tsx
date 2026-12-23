@@ -19,6 +19,16 @@ function MentorSchedule({ adding, onAdding, onNotice }: MentorScheduleProps) {
   const profile = useQuery(mentorProfileQuery);
   const slots = useQuery(mySlotsQuery);
   const bookings = useQuery(mentorBookingsQuery);
+  const calendarMissing = slots.isError && !slots.data;
+  if (profile.isError && profile.data === undefined) {
+    return (
+      <div className="space-y-7">
+        <h1 className={PAGE_TITLE}>Schedule</h1>
+        <Loaded query={profile} what="your profile">{() => null}</Loaded>
+        <MentorBookings all bookings={bookings} />
+      </div>
+    );
+  }
   return (
     <Loaded query={profile} what="your profile">
       {(data) => {
@@ -53,7 +63,7 @@ function MentorSchedule({ adding, onAdding, onNotice }: MentorScheduleProps) {
                     />
                   )}
                 </Loaded>
-                <MentorBookings all={false} bookings={bookings} />
+                <MentorBookings all={calendarMissing} bookings={bookings} />
               </div>
             </Activity>
           </>

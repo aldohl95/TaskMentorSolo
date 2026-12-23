@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { cleanup, screen, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { answerDialog, openAppAsMentor } from '../test/app.tsx';
 import { approvedMentor, booking, cancelledBooking, slot, student } from '../test/data.ts';
@@ -137,10 +137,64 @@ test('adding times says what will be published before anything is sent, and keep
 
   expect(screen.getByText('4 sessions every Tuesday')).toBeTruthy();
   expect(screen.getByText('3 weeks, 12 sessions in all.')).toBeTruthy();
+  expect(screen.getByText('First on Tuesday, Mar 10. Last on Tuesday, Mar 24.')).toBeTruthy();
   expect(screen.getByRole('button', { name: 'Publish 12 sessions' })).toBeTruthy();
   expect(server.requests('POST /availability')).toEqual([]);
+
+  await user.clear(screen.getByLabelText('To *'));
+  await user.type(screen.getByLabelText('To *'), '15:50');
+  expect(screen.getByText('These times don’t divide evenly into 30-minute sessions.')).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Publish' })).toBeTruthy();
 
   await user.click(screen.getByRole('button', { name: 'Back to schedule' }));
   await user.click(screen.getByRole('button', { name: 'Add open times' }));
   expect(screen.getByLabelText<HTMLInputElement>('From *').value).toBe('14:00');
+});
+
+const online = { mode: 'ONLINE', building: null, room: null, meetingLink: 'https://meet.example/grace' };
+
+test('every open online session has its meeting link in the details, booked or not', async () => {
+  server.on('GET /availability/slots', ok([
+    { ...booked, ...online }, { ...open, ...online, meetingLink: 'https://meet.example/later' },
+    at(3, '2099-03-05', '13:00', '13:30', { ...online, status: 'CANCELLED' })
+  ]));
+  const user = await openSchedule();
+  expect(details().getByRole('link', { name: 'Join meeting' }).getAttribute('href')).toBe('https://meet.example/grace');
+  await user.click(screen.getByRole('button', { name: /Mar 4/ }));
+  expect(details().getByRole('link', { name: 'Join meeting' }).getAttribute('href')).toBe('https://meet.example/later');
+  await user.click(screen.getByRole('button', { name: /Mar 5/ }));
+  expect(details().queryByRole('link', { name: 'Join meeting' })).toBeNull();
+});
+
+test('a session that has started can only be cancelled', async () => {
+  vi.setSystemTime(new Date('2099-03-02T10:05:00-08:00'));
+  await openSchedule();
+  expect(details().getByRole('button', { name: 'Cancel session' })).toBeTruthy();
+  for (const name of ['Shorten hours', 'Move', 'End these hours from here']) {
+    expect(details().queryByRole('button', { name })).toBeNull();
+  }
+});
+
+test('on a phone the week is a list by day, and on a wide screen a grid of days', async () => {
+  const phone = openAppAsMentor('/mentor/schedule');
+  expect(await screen.findByRole('heading', { name: 'Monday, Mar 2' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Mon 2' })).toBeNull();
+  expect(phone).toBeTruthy();
+  cleanup();
+
+  onWideScreen();
+  openAppAsMentor('/mentor/schedule');
+  expect(await screen.findByRole('heading', { name: 'Mon 2' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Monday, Mar 2' })).toBeNull();
+});
+
+test.each([
+  ['sessions', 'GET /availability/slots'],
+  ['profile', 'GET /mentors/profile']
+])('when the %s fail to load, everyone who booked is still listed', async (_, route) => {
+  server.on(route, fails());
+  openAppAsMentor('/mentor/schedule');
+  expect(await screen.findByRole('alert')).toBeTruthy();
+  const list = within(await screen.findByRole('region', { name: 'Bookings' }));
+  expect(await list.findByText('Ada Lovelace')).toBeTruthy();
 });

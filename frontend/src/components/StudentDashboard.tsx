@@ -11,6 +11,7 @@ import StudentProfilePage from './StudentProfilePage';
 function StudentDashboard({ arrival }: { arrival: Arrival }) {
   const navigate = useNavigate();
   const [subjectId, setSubjectId] = useState<SubjectId | null>(null);
+  const [freshSearch, setFreshSearch] = useState(0);
   return (
     <PageStack
       arrival={arrival}
@@ -22,6 +23,7 @@ function StudentDashboard({ arrival }: { arrival: Arrival }) {
               onNotice={onNotice}
               onSubject={(chosen) => {
                 setSubjectId(chosen);
+                setFreshSearch(freshSearch + 1);
                 navigate('/find');
               }}
             />
@@ -31,6 +33,7 @@ function StudentDashboard({ arrival }: { arrival: Arrival }) {
           address: '/find',
           content: (onNotice) => (
             <FindMentorsTab
+              key={freshSearch}
               subjectId={subjectId}
               onSubject={setSubjectId}
               onBooked={() => {

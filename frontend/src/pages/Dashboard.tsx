@@ -35,9 +35,11 @@ function Dashboard() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const { emailVerified } = useArrivalState<{ emailVerified: VerifyEmailResult }>();
-  const [arrival] = useState(() =>
+  const [arrival, setArrival] = useState(() =>
     emailVerified ? { address: pathname, notice: { kind: 'success' as const, text: VERIFIED[emailVerified] } } : null
   );
+  if (arrival && arrival.address !== pathname) setArrival(null);
+
   const userId = user?.userId;
   const role = roleOf(pathname);
   const side = role && user?.roles.includes(role) ? role : null;

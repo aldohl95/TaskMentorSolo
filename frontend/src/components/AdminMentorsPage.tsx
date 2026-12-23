@@ -22,7 +22,9 @@ interface AdminMentorsPageProps {
 function AdminMentorsPage({ onNotice, onContact }: AdminMentorsPageProps) {
   const [chosen, setChosen] = useState<ApprovalStatus>('WAITING');
 
-  const waiting = useQuery(adminMentorsQuery('WAITING')).data?.length ?? 0;
+  const waiting = useQuery(adminMentorsQuery('WAITING'));
+  const count = waiting.data?.length ?? 0;
+  const waitingNote = waiting.isError ? ' (count didn’t load)' : count > 0 ? ` (${count})` : '';
 
   const choose = (status: ApprovalStatus) => {
     onNotice(null);
@@ -35,7 +37,7 @@ function AdminMentorsPage({ onNotice, onContact }: AdminMentorsPageProps) {
       <div role="group" aria-label="Show" className="flex flex-wrap gap-2.5">
         {FILTERS.map(({ status, label }) => (
           <button key={status} type="button" aria-pressed={chosen === status} onClick={() => choose(status)} className={CHIP}>
-            {status === 'WAITING' && waiting > 0 ? `${label} (${waiting})` : label}
+            {label}{status === 'WAITING' && waitingNote}
           </button>
         ))}
       </div>

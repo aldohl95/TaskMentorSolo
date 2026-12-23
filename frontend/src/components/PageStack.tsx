@@ -19,12 +19,14 @@ interface PageStackProps {
 function PageStack({ pages, arrival = null }: PageStackProps) {
   const { pathname } = useLocation();
   const cameFrom = useNavigationType();
-  const [notice, setNotice] = useState<Arrival>(arrival);
+  const [notices, setNotices] = useState<Record<string, Notice>>(arrival ? { [arrival.address]: arrival.notice } : {});
   const [shown, setShown] = useState(pathname);
+
+  const say = (address: string, notice: Notice) => setNotices((current) => ({ ...current, [address]: notice }));
 
   if (shown !== pathname) {
     setShown(pathname);
-    if (notice?.address !== pathname) setNotice(null);
+    say(shown, null);
   }
 
   useEffect(() => {
@@ -33,11 +35,11 @@ function PageStack({ pages, arrival = null }: PageStackProps) {
 
   return (
     <>
-      {notice?.address === pathname && <NoticeBanner notice={notice.notice} />}
+      <NoticeBanner notice={notices[pathname] ?? null} />
       {pages.map(({ address, content }) => (
         <Activity key={address} mode={address === pathname ? 'visible' : 'hidden'}>
           <CrashCatcher page={address}>
-            {content((next, onPage = address) => setNotice({ address: onPage, notice: next }))}
+            {content((notice, onPage = address) => say(onPage, notice))}
           </CrashCatcher>
         </Activity>
       ))}

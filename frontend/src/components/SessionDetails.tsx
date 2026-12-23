@@ -10,7 +10,7 @@ import { courseNames } from '../utils/courseName';
 import type { Notify } from '../utils/notice';
 import { checkInCode, isPaused, studentAndTopic, studentsIn } from '../utils/sessions';
 import { sessionTime } from '../utils/sessionTime';
-import { CARD, DANGER_BUTTON, LINK, QUIET_BUTTON, WARNING_NOTICE } from '../utils/styles';
+import { CARD, DANGER_BUTTON, LINK, MAIN_BUTTON, QUIET_BUTTON, WARNING_NOTICE } from '../utils/styles';
 import ChangeCourses from './ChangeCourses';
 import ConfirmDialog from './ConfirmDialog';
 import EndHours from './EndHours';
@@ -46,6 +46,11 @@ function SessionDetails({ slot, courses, bookings, onNotice }: SessionDetailsPro
         <p className="text-lg font-semibold">{campusTimeRange(slot)}</p>
         <p>{placeOf(slot)}</p>
       </div>
+      {open && slot.meetingLink && (
+        <a href={slot.meetingLink} target="_blank" rel="noopener noreferrer" className={`${MAIN_BUTTON} w-full`}>
+          Join meeting
+        </a>
+      )}
       {!open && <p className="font-semibold text-danger">Cancelled</p>}
       {open && !slot.dropIn && <p className="font-semibold">{slot.bookedCount} of {slot.capacity} booked</p>}
       {open && code && slot.checkInCode && (

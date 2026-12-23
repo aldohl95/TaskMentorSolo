@@ -35,7 +35,10 @@ const offsetMinutes = (isoWithOffset: string) => {
 export const campusDayOf = (now: number, near: string) =>
   new Date(now + offsetMinutes(near) * 60_000).toISOString().slice(0, 10);
 
-export const browserDay = (now: number) => new Date(now - new Date(now).getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+export const browserClock = (now: number) =>
+  new Date(now - new Date(now).getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+
+export const browserDay = (now: number) => browserClock(now).slice(0, 10);
 
 const nextDay = (day: string) => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
 

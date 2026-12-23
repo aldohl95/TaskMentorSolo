@@ -65,7 +65,7 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
   };
 
   return (
-    <Dialog title={`Book Session with ${mentor.firstName}`} onClose={onClose}>
+    <Dialog title={`Book Session with ${mentor.firstName}`} busy={book.isPending} onClose={onClose}>
       <p className="text-mauve mb-5">All times are campus time.</p>
       {error && <div role="alert" className={`mb-5 ${BAD_NOTICE}`}>{error}</div>}
 
@@ -157,7 +157,7 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
         )}
 
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={onClose} className={`${QUIET_BUTTON} min-h-12`}>Close</button>
+          <button type="button" onClick={onClose} disabled={book.isPending} className={`${QUIET_BUTTON} min-h-12`}>Close</button>
           <button type="submit" disabled={book.isPending || !selected || taskGone} className={MAIN_BUTTON}>
             {book.isPending ? 'Booking...' : 'Book'}
           </button>

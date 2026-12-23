@@ -111,3 +111,24 @@ test('a subject on Home opens Find a tutor with that subject chosen', async () =
   expect((await screen.findByRole('button', { name: 'Math' })).getAttribute('aria-pressed')).toBe('true');
   await waitFor(() => expect(server.requests('GET /mentors/search').at(-1)?.params).toEqual({ subjectId: 40 }));
 });
+
+test('subjects that fail to load say so, instead of looking like nobody tutors', async () => {
+  server.on('GET /subjects/tutored', fails());
+  openAppAsStudent();
+  expect(await screen.findByText("We couldn't load subjects.")).toBeTruthy();
+});
+
+test('a subject chosen on Home starts fresh, without an earlier course or search', async () => {
+  server.on('GET /subjects/tutored', ok([{ subjectId: 40, name: 'Math', courseNumbers: ['141', '151'] }]));
+  const user = openAppAsStudent('/find');
+  await user.click(await screen.findByRole('button', { name: 'Math' }));
+  await user.selectOptions(await screen.findByLabelText('Course'), 'Math 151');
+  await user.type(screen.getByRole('searchbox'), 'jane');
+  await user.click(screen.getByRole('button', { name: 'Search' }));
+  await waitFor(() => expect(server.requests('GET /mentors/search').at(-1)?.params).toMatchObject({ keyword: 'jane' }));
+
+  await openTab(user, 'Home');
+  await user.click(await screen.findByRole('button', { name: 'Math' }));
+  await waitFor(() => expect(server.requests('GET /mentors/search').at(-1)?.params).toEqual({ subjectId: 40 }));
+  expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('');
+});

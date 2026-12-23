@@ -143,3 +143,32 @@ test('a new mentor with no profile is sent to fill it in', async () => {
   await user.click(await screen.findByRole('link', { name: 'Open your profile' }));
   expect(window.location.pathname).toBe('/mentor/profile');
 });
+
+test('later online sessions have their meeting link too', async () => {
+  const online = { mode: 'ONLINE', building: null, room: null, bookedCount: 1 };
+  server.on('GET /availability/slots', ok([
+    today(7, '10:00', '10:30', { ...online, meetingLink: 'https://meet.example/first' }),
+    today(8, '14:00', '14:30', { ...online, meetingLink: 'https://meet.example/second' })
+  ]));
+  openAppAsMentor();
+  const rest = within(await screen.findByRole('region', { name: 'Also today' }));
+  expect(rest.getByRole('link', { name: 'Join meeting' }).getAttribute('href')).toBe('https://meet.example/second');
+});
+
+test('a drop-in keeps its code for the 15 minutes check-in stays open after it ends', async () => {
+  at('2099-03-02T17:14:00-08:00');
+  server.on('GET /availability/slots', ok([today(8, '16:00', '17:00', dropIn)]));
+  openAppAsMentor();
+  expect(await screen.findByRole('heading', { name: 'No sessions coming up' })).toBeTruthy();
+  const rest = within(screen.getByRole('region', { name: 'Also today' }));
+  expect(rest.getByText('K7MQ 2XPA')).toBeTruthy();
+  expect(rest.getByText('4:00 PM to 5:00 PM, drop-in, check-in still open')).toBeTruthy();
+  await vi.advanceTimersByTimeAsync(91_000);
+  expect(screen.queryByText('K7MQ 2XPA')).toBeNull();
+});
+
+test('sessions to log that fail to load say so, instead of looking like none', async () => {
+  server.on('GET /availability/hours', fails());
+  openAppAsMentor();
+  expect(await screen.findByText("We couldn't load your sessions to log.")).toBeTruthy();
+});

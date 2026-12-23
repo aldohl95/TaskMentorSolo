@@ -2,7 +2,7 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import type { AuthResponse } from '../api/schemas.ts';
 import { openAppAt, openTab } from '../test/app.tsx';
-import { approvedMentor, loginAs, mentor, ownStudent } from '../test/data.ts';
+import { approvedMentor, booking, loginAs, mentor, ownStudent, waitingMentor } from '../test/data.ts';
 import { ok, server, type Reply } from '../test/fakeServer.ts';
 
 const maya = loginAs('STUDENT', { userId: 30 });
@@ -15,14 +15,7 @@ beforeEach(() => {
   server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /mentors/profile', ok(approvedMentor));
   server.on('GET /mentors/search', ok([mentor]));
-  server.on('GET /mentors/courses', ok([]));
   server.on('GET /bookings/student', ok([]));
-  server.on('GET /bookings/mentor', ok([]));
-  server.on('GET /availability/slots', ok([]));
-  server.on('GET /subjects', ok([]));
-  server.on('GET /admin/mentors', ok([]));
-  server.on('GET /admin/courses', ok([]));
-  server.on('GET /admin/subjects', ok([]));
 });
 
 const current = async (name: string) => {
@@ -40,21 +33,22 @@ const signIn = async (user: ReturnType<typeof openAppAt>, as: AuthResponse) => {
 };
 
 test.each([
-  ['student', '/home', 'Home'],
-  ['student', '/find', 'Find a tutor'],
-  ['student', '/bookings', 'My bookings'],
-  ['mentor', '/mentor/today', 'Today'],
-  ['mentor', '/mentor/schedule', 'Schedule'],
-  ['mentor', '/mentor/courses', 'Courses and topics'],
-  ['mentor', '/mentor/hours', 'Hours'],
-  ['admin', '/admin/mentors', 'Mentors'],
-  ['admin', '/admin/courses', 'Courses'],
-  ['admin', '/admin/hours', 'Hours'],
-  ['admin', '/admin/reports', 'Reports'],
-  ['admin', '/admin/students', 'Students']
-] as const)('for the %s the address %s opens %s and marks it in the menu', async (who, address, name) => {
+  ['student', '/home', 'Home', 'Nothing booked yet'],
+  ['student', '/find', 'Find a tutor', 'Who can help you?'],
+  ['student', '/bookings', 'My bookings', 'My bookings'],
+  ['mentor', '/mentor/today', 'Today', 'No sessions coming up'],
+  ['mentor', '/mentor/schedule', 'Schedule', / to /],
+  ['mentor', '/mentor/courses', 'Courses and topics', 'Courses and topics'],
+  ['mentor', '/mentor/hours', 'Hours', 'Hours'],
+  ['admin', '/admin/mentors', 'Mentors', 'Mentors'],
+  ['admin', '/admin/courses', 'Courses', 'Courses'],
+  ['admin', '/admin/hours', 'Hours', 'Hours to settle'],
+  ['admin', '/admin/reports', 'Reports', 'Tutoring hours'],
+  ['admin', '/admin/students', 'Students', 'Find a student']
+] as const)('for the %s the address %s opens %s and marks it in the menu', async (who, address, name, heading) => {
   openAppAt(address, people[who]);
   await current(name);
+  expect(await screen.findByRole('heading', { level: 1, name: heading })).toBeTruthy();
   expect(window.location.pathname).toBe(address);
 });
 
@@ -184,4 +178,51 @@ test.each([
   const user = openAppAt(address, people[who]);
   await user.click(await screen.findByRole('button', { name: 'Log out of this device' }));
   await screen.findByRole('heading', { name: 'Welcome back' });
+});
+
+test('messages for two pages wait for their own page, and neither replaces the other', async () => {
+  let refuse: (reply: Reply) => void = () => {};
+  server.on('PUT /students/profile', () => new Promise((resolve) => (refuse = resolve)));
+  server.on('POST /check-ins', { status: 409, body: { status: 409, detail: 'Wrong code' } });
+  const user = openAppAt('/profile', maya);
+  await user.click(await screen.findByRole('button', { name: 'Save Profile' }));
+  await openTab(user, 'My bookings');
+  await user.type(await screen.findByLabelText('Check-in code'), 'K7MQ2XPA');
+  await user.click(screen.getByRole('button', { name: 'Check in' }));
+  await screen.findByText('Wrong code');
+  await act(async () => refuse({ status: 400, body: { status: 400, detail: 'That college ID is taken' } }));
+  expect(screen.getByText('Wrong code')).toBeTruthy();
+
+  await openTab(user, 'Find a tutor');
+  await openTab(user, 'My profile');
+  expect(await screen.findByText('That college ID is taken')).toBeTruthy();
+});
+
+test('"Your email is verified" is said once, not again after switching sides', async () => {
+  window.history.replaceState({ usr: { emailVerified: 'VERIFIED' } }, '', '/home');
+  const user = openAppAt('/home', leo);
+  await screen.findByText('Your email is verified');
+  await user.click(screen.getByRole('button', { name: 'Mentor' }));
+  await user.click(await screen.findByRole('button', { name: 'Student' }));
+  await current('Home');
+  expect(screen.queryByText('Your email is verified')).toBeNull();
+});
+
+test('a mentor’s photo link is only loaded in Find a tutor, never on an admin’s or student’s other pages', async () => {
+  const photoUrl = 'https://elsewhere.example/photo.jpg';
+  const photos = () => document.querySelectorAll('img').length;
+  server.on('GET /admin/mentors', ok([{ ...waitingMentor, photoUrl }]));
+  openAppAt('/admin/mentors', admin);
+  await screen.findByText('Grace Hopper');
+  expect(photos()).toBe(0);
+  cleanup();
+
+  server.on('GET /bookings/student', ok([{ ...booking, mentor: { ...mentor, photoUrl } }]));
+  server.on('GET /mentors/search', ok([{ ...mentor, photoUrl }]));
+  const user = openAppAt('/bookings', maya);
+  await screen.findByText('Grace Hopper');
+  expect(photos()).toBe(0);
+  await openTab(user, 'Find a tutor');
+  await screen.findByRole('button', { name: /^See times/ });
+  expect(photos()).toBe(1);
 });

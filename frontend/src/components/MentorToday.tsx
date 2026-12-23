@@ -2,10 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router-dom';
 import { loggableHoursQuery, mentorBookingsQuery, mentorProfileQuery, mySlotsQuery } from '../api/queries.ts';
 import type { BookingResponse, SlotResponse } from '../api/schemas.ts';
+import { count } from '../utils/bookingOutcome';
 import { placeOf } from '../utils/bookings';
 import { campusDayOf, campusTimeRange, whenInWords } from '../utils/campusTime';
-import { checkInCode, dropInName, isRunning, someoneComes, studentAndTopic, studentsIn } from '../utils/sessions';
-import { CARD, MAIN_BUTTON, PAGE_TITLE, PEACH_BUTTON, SECTION_TITLE } from '../utils/styles';
+import { checkInCode, checkInStillOpen, dropInName, isRunning, someoneComes, studentAndTopic, studentsIn } from '../utils/sessions';
+import { CARD, MAIN_BUTTON, PAGE_TITLE, PEACH_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
 import useNow from '../utils/useNow';
 import ApprovalBanner from './ApprovalBanner';
 import Loaded from './Loaded';
@@ -54,6 +55,46 @@ function NextForMentor({ slot, bookings }: { slot: SlotResponse; bookings: Booki
   );
 }
 
+const stateOf = (slot: SlotResponse, now: number) => {
+  if (checkInStillOpen(slot, now)) return 'drop-in, check-in still open';
+  if (slot.dropIn) return 'drop-in';
+  return slot.bookedCount > 0 ? 'booked' : 'open';
+};
+
+function AlsoToday({ slots, bookings, now }: { slots: SlotResponse[]; bookings: BookingResponse[]; now: number }) {
+  if (slots.length === 0) return null;
+  return (
+    <section aria-labelledby="also-today" className="space-y-3.5">
+      <h2 id="also-today" className={SECTION_TITLE}>Also today</h2>
+      <ul className={`${CARD} py-2!`}>
+        {slots.map((slot) => (
+          <li
+            key={slot.slotId}
+            className="py-4 border-t border-line first:border-t-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
+          >
+            <div className="min-w-0">
+              <p className="font-bold">{campusTimeRange(slot)}, {stateOf(slot, now)}</p>
+              <p className="text-mauve">
+                {[placeOf(slot), ...studentsIn(slot.slotId, bookings).map(studentAndTopic)].join('. ')}
+              </p>
+            </div>
+            {slot.meetingLink && (
+              <a href={slot.meetingLink} target="_blank" rel="noopener noreferrer" className={QUIET_BUTTON}>
+                Join meeting
+              </a>
+            )}
+            {checkInCode(slot) && (
+              <p>
+                Check-in code <span className="block text-2xl font-bold tracking-wide">{checkInCode(slot)}</span>
+              </p>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 interface DayProps {
   slots: SlotResponse[];
   bookings: BookingResponse[];
@@ -66,70 +107,52 @@ function Day({ slots, bookings, onAddTimes }: DayProps) {
   const today = running.filter(({ startsAt }) => startsAt.slice(0, 10) === campusDayOf(now, startsAt));
   const next = running.find(someoneComes);
   const comingToday = today.filter(someoneComes).length;
-  const rest = today.filter((slot) => slot !== next);
+  const rest = [...slots.filter((slot) => checkInStillOpen(slot, now)), ...today.filter((slot) => slot !== next)];
 
-  if (!next) {
-    return (
-      <>
-        <h1 className={PAGE_TITLE}>No sessions coming up</h1>
-        <p className="text-lg">
-          {running.length > 0 ? 'You have open times, but nobody has booked them yet.' : 'Add the times you’re free, so students can book you.'}
-        </p>
-        <button type="button" onClick={onAddTimes} className={MAIN_BUTTON}>Add open times</button>
-      </>
-    );
-  }
   return (
     <>
-      <h1 className={PAGE_TITLE}>
-        {comingToday > 0
-          ? `${comingToday} ${comingToday === 1 ? 'session' : 'sessions'} today`
-          : `Your next session is ${whenInWords(next.startsAt, now)}`}
-      </h1>
-      <NextForMentor slot={next} bookings={bookings} />
-      {rest.length > 0 && (
-        <section aria-labelledby="also-today" className="space-y-3.5">
-          <h2 id="also-today" className={SECTION_TITLE}>Also today</h2>
-          <ul className={`${CARD} py-2!`}>
-            {rest.map((slot) => (
-              <li
-                key={slot.slotId}
-                className="py-4 border-t border-line first:border-t-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
-              >
-                <div className="min-w-0">
-                  <p className="font-bold">
-                    {campusTimeRange(slot)}, {slot.dropIn ? 'drop-in' : slot.bookedCount > 0 ? 'booked' : 'open'}
-                  </p>
-                  <p className="text-mauve">
-                    {[placeOf(slot), ...studentsIn(slot.slotId, bookings).map(studentAndTopic)].join('. ')}
-                  </p>
-                </div>
-                {checkInCode(slot) && (
-                  <p>
-                    Check-in code <span className="block text-2xl font-bold tracking-wide">{checkInCode(slot)}</span>
-                  </p>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
+      {next ? (
+        <>
+          <h1 className={PAGE_TITLE}>
+            {comingToday > 0
+              ? `${count(comingToday, 'session')} today`
+              : `Your next session is ${whenInWords(next.startsAt, now)}`}
+          </h1>
+          <NextForMentor slot={next} bookings={bookings} />
+        </>
+      ) : (
+        <>
+          <h1 className={PAGE_TITLE}>No sessions coming up</h1>
+          <p className="text-lg">
+            {running.length > 0
+              ? 'You have open times, but nobody has booked them yet.'
+              : 'Add the times you’re free, so students can book you.'}
+          </p>
+          <button type="button" onClick={onAddTimes} className={MAIN_BUTTON}>Add open times</button>
+        </>
       )}
+      <AlsoToday slots={rest} bookings={bookings} now={now} />
     </>
   );
 }
 
 function ToLog() {
-  const { data = [] } = useQuery(loggableHoursQuery);
-  const waiting = data.filter(({ open, log }) => open && log === null).length;
-  if (waiting === 0) return null;
+  const sessions = useQuery(loggableHoursQuery);
   return (
-    <section className={`${CARD} bg-peach-soft! flex flex-wrap items-center justify-between gap-4`}>
-      <div>
-        <h2 className="text-lg font-bold">{waiting} {waiting === 1 ? 'session' : 'sessions'} to log</h2>
-        <p>Log each tutoring session within 7 days of its end.</p>
-      </div>
-      <Link to="/mentor/hours" className={MAIN_BUTTON}>Log hours</Link>
-    </section>
+    <Loaded query={sessions} what="your sessions to log">
+      {(loaded) => {
+        const waiting = loaded.filter(({ open, log }) => open && log === null).length;
+        return waiting > 0 && (
+          <section className={`${CARD} bg-peach-soft! flex flex-wrap items-center justify-between gap-4`}>
+            <div>
+              <h2 className="text-lg font-bold">{count(waiting, 'session')} to log</h2>
+              <p>Log each tutoring session within 7 days of its end.</p>
+            </div>
+            <Link to="/mentor/hours" className={MAIN_BUTTON}>Log hours</Link>
+          </section>
+        );
+      }}
+    </Loaded>
   );
 }
 

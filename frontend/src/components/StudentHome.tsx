@@ -56,18 +56,20 @@ function StudentHome({ onSubject, onNotice }: { onSubject: (id: SubjectId) => vo
         {(loaded) => <Upcoming bookings={loaded} />}
       </Loaded>
       <div className="grid lg:grid-cols-2 gap-x-10 gap-y-8 items-start">
-        {subjects.data && subjects.data.length > 0 && (
-          <section className="space-y-3.5">
-            <h2 className={SECTION_TITLE}>Get help with</h2>
-            <div className="flex flex-wrap gap-2.5">
-              {subjects.data.map(({ subjectId, name }) => (
-                <button key={subjectId} type="button" onClick={() => onSubject(subjectId)} className={CHIP}>
-                  {name}
-                </button>
-              ))}
-            </div>
-          </section>
-        )}
+        <Loaded query={subjects} what="subjects">
+          {(loaded) => loaded.length > 0 && (
+            <section className="space-y-3.5">
+              <h2 className={SECTION_TITLE}>Get help with</h2>
+              <div className="flex flex-wrap gap-2.5">
+                {loaded.map(({ subjectId, name }) => (
+                  <button key={subjectId} type="button" onClick={() => onSubject(subjectId)} className={CHIP}>
+                    {name}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
+        </Loaded>
         <HoursToConfirm answered={false} onNotice={onNotice} />
       </div>
     </div>

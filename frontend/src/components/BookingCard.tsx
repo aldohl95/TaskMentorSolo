@@ -13,7 +13,7 @@ const STATE_COLORS: Record<BookingState, string> = {
 
 interface BookingCardProps {
   booking: BookingResponse;
-  person: { firstName: string; lastName: string; photoUrl?: string | null };
+  person: { firstName: string; lastName: string };
   viewer: Viewer;
   children?: ReactNode;
 }
