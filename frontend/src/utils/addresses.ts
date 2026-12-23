@@ -30,6 +30,11 @@ export const MENU: Record<Role, MenuItem[]> = {
   ]
 };
 
+export const SIDES = [
+  { role: 'STUDENT', label: 'Student' },
+  { role: 'MENTOR', label: 'Mentor' }
+] as const;
+
 export const START: Record<Role, string> = { STUDENT: '/home', MENTOR: '/mentor/today', ADMIN: '/admin/mentors' };
 
 export const PROFILE: Partial<Record<Role, string>> = { STUDENT: '/profile', MENTOR: '/mentor/profile' };

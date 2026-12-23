@@ -9,7 +9,7 @@ import { campusClockTime, campusDate, cancelMoment } from '../utils/campusTime';
 import { SESSION_BOOKED, type Notify } from '../utils/notice';
 import { sessionTime } from '../utils/sessionTime';
 import { describeStanding } from '../utils/standing';
-import { CARD, DANGER_BUTTON, LINK, PAGE_TITLE, SECTION_TITLE, WARNING_NOTICE } from '../utils/styles';
+import { DANGER_BUTTON, LINK, LIST_CARD, PAGE_TITLE, SECTION_TITLE, WARNING_NOTICE } from '../utils/styles';
 import BookSessionDialog from './BookSessionDialog';
 import BookingCard from './BookingCard';
 import CheckInForm from './CheckInForm';
@@ -17,7 +17,7 @@ import ConfirmDialog from './ConfirmDialog';
 import HoursToConfirm from './HoursToConfirm';
 import Loaded from './Loaded';
 
-function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
+function StudentBookingsPage({ onNotice }: { onNotice: Notify }) {
   const bookings = useQuery(studentBookingsQuery);
   const [rebooking, setRebooking] = useState<BookingResponse | null>(null);
   const [cancelling, setCancelling] = useState<BookingResponse | null>(null);
@@ -103,7 +103,7 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
             groups.map(({ title, items }) => (
               <section key={title} className="space-y-3.5">
                 <h2 className={SECTION_TITLE}>{title}</h2>
-                <ul className={`${CARD} py-1! sm:py-2!`}>{items.map((booking) => card(booking, loaded))}</ul>
+                <ul className={LIST_CARD}>{items.map((booking) => card(booking, loaded))}</ul>
               </section>
             ))
           );
@@ -142,4 +142,4 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default StudentBookingsTab;
+export default StudentBookingsPage;

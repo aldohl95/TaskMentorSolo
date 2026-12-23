@@ -2,9 +2,9 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { SubjectId } from '../api/schemas.ts';
 import { SESSION_BOOKED } from '../utils/notice';
-import FindMentorsTab from './FindMentorsTab';
+import FindTutorPage from './FindTutorPage';
 import PageStack, { type Arrival } from './PageStack';
-import StudentBookingsTab from './StudentBookingsTab';
+import StudentBookingsPage from './StudentBookingsPage';
 import StudentHome from './StudentHome';
 import StudentProfilePage from './StudentProfilePage';
 
@@ -32,7 +32,7 @@ function StudentDashboard({ arrival }: { arrival: Arrival }) {
         {
           address: '/find',
           content: (onNotice) => (
-            <FindMentorsTab
+            <FindTutorPage
               key={freshSearch}
               subjectId={subjectId}
               onSubject={setSubjectId}
@@ -43,7 +43,7 @@ function StudentDashboard({ arrival }: { arrival: Arrival }) {
             />
           )
         },
-        { address: '/bookings', content: (onNotice) => <StudentBookingsTab onNotice={onNotice} /> },
+        { address: '/bookings', content: (onNotice) => <StudentBookingsPage onNotice={onNotice} /> },
         { address: '/profile', content: (onNotice) => <StudentProfilePage onNotice={onNotice} /> }
       ]}
     />

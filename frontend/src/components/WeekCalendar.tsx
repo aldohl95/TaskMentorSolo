@@ -1,6 +1,6 @@
 import type { BookingResponse, SlotId, SlotResponse } from '../api/schemas.ts';
-import { campusClockTime, campusDayLabel, campusShortDate, campusTimeRange } from '../utils/campusTime';
-import { sessionColors, sessionLabel } from '../utils/sessions';
+import { campusClockTime, campusDayLabel } from '../utils/campusTime';
+import { sessionColors, sessionLabel, sessionName } from '../utils/sessions';
 import type { layWeek } from '../utils/week';
 
 const HOUR_PX = 72;
@@ -49,7 +49,7 @@ function WeekCalendar({ week, today, bookings, selected, onSelect }: WeekViewPro
                   key={session.slotId}
                   type="button"
                   aria-pressed={session.slotId === selected}
-                  aria-label={`${campusShortDate(session.startsAt)}, ${campusTimeRange(session)}. ${sessionLabel(session, bookings)}`}
+                  aria-label={sessionName(session, bookings)}
                   onClick={() => onSelect(session.slotId)}
                   style={{
                     top: (start / 60 - week.fromHour) * HOUR_PX + 1,

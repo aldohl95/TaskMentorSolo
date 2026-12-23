@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { BookingResponse } from '../api/schemas.ts';
 import { bookingState, upcomingFirst } from '../utils/bookings';
-import { CARD, LINK, SECTION_TITLE } from '../utils/styles';
+import { LINK, LIST_CARD, SECTION_TITLE } from '../utils/styles';
 import BookingCard from './BookingCard';
 import Loaded from './Loaded';
 
@@ -15,7 +15,7 @@ function MentorBookings({ bookings, all }: { bookings: UseQueryResult<BookingRes
           return shown.length === 0 ? (
             <p>{all ? 'No bookings yet.' : 'None yet.'}</p>
           ) : (
-            <ul className={`${CARD} py-1! sm:py-2!`}>
+            <ul className={LIST_CARD}>
               {shown.map((booking) => (
                 <BookingCard key={booking.bookingId} booking={booking} person={booking.student} viewer="MENTOR">
                   {booking.student.major && (

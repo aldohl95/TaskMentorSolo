@@ -6,7 +6,7 @@ import { count } from '../utils/bookingOutcome';
 import { placeOf } from '../utils/bookings';
 import { campusDayOf, campusTimeRange, whenInWords } from '../utils/campusTime';
 import { checkInCode, checkInStillOpen, dropInName, isRunning, someoneComes, studentAndTopic, studentsIn } from '../utils/sessions';
-import { CARD, MAIN_BUTTON, PAGE_TITLE, PEACH_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
+import { LIST_CARD, LIST_ROW, MAIN_BUTTON, PAGE_TITLE, PEACH_BUTTON, PEACH_CARD, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
 import useNow from '../utils/useNow';
 import ApprovalBanner from './ApprovalBanner';
 import Loaded from './Loaded';
@@ -66,11 +66,11 @@ function AlsoToday({ slots, bookings, now }: { slots: SlotResponse[]; bookings: 
   return (
     <section aria-labelledby="also-today" className="space-y-3.5">
       <h2 id="also-today" className={SECTION_TITLE}>Also today</h2>
-      <ul className={`${CARD} py-2!`}>
+      <ul className={LIST_CARD}>
         {slots.map((slot) => (
           <li
             key={slot.slotId}
-            className="py-4 border-t border-line first:border-t-0 flex flex-wrap items-center justify-between gap-x-6 gap-y-2"
+            className={`${LIST_ROW} flex flex-wrap items-center justify-between gap-x-6 gap-y-2`}
           >
             <div className="min-w-0">
               <p className="font-bold">{campusTimeRange(slot)}, {stateOf(slot, now)}</p>
@@ -143,7 +143,7 @@ function ToLog() {
       {(loaded) => {
         const waiting = loaded.filter(({ open, log }) => open && log === null).length;
         return waiting > 0 && (
-          <section className={`${CARD} bg-peach-soft! flex flex-wrap items-center justify-between gap-4`}>
+          <section className={`${PEACH_CARD} flex flex-wrap items-center justify-between gap-4`}>
             <div>
               <h2 className="text-lg font-bold">{count(waiting, 'session')} to log</h2>
               <p>Log each tutoring session within 7 days of its end.</p>

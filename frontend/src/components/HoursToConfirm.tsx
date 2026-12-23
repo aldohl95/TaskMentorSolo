@@ -7,7 +7,7 @@ import type { Notify } from '../utils/notice';
 import { sessionTime } from '../utils/sessionTime';
 import unreachable from '../utils/unreachable';
 import withNotice from '../utils/withNotice';
-import { CARD, LINE_BUTTON, MAIN_BUTTON, SECTION_TITLE } from '../utils/styles';
+import { CARD, PEACH_CARD, LINE_BUTTON, MAIN_BUTTON, SECTION_TITLE } from '../utils/styles';
 import Loaded from './Loaded';
 
 const answerState = ({ source, status, reason }: MyAttendanceResponse) => {
@@ -58,7 +58,7 @@ function HoursToConfirm({ onNotice, answered }: { onNotice: Notify; answered: bo
               {shown.map((row) => (
                 <li
                   key={row.attendanceId}
-                  className={`${CARD} space-y-1.5 ${row.status === 'WAITING' ? 'bg-peach-soft!' : ''}`}
+                  className={`${row.status === 'WAITING' ? PEACH_CARD : CARD} space-y-1.5`}
                 >
                   <p className="font-bold">{sessionTime(row)}</p>
                   <p>

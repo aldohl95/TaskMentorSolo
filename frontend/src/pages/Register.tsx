@@ -3,16 +3,12 @@ import { Link } from 'react-router-dom';
 import useAuth from '../auth/useAuth';
 import Field from '../components/Field';
 import SignInFrame from '../components/SignInFrame';
+import { SIDES } from '../utils/addresses';
 import getErrorMessage from '../utils/errorMessage';
 import { INPUT_CLASS } from '../utils/inputClass';
 import newPasswordProblem from '../utils/newPassword';
 import { BAD_NOTICE, LINK, MAIN_BUTTON } from '../utils/styles';
 import type { Role } from '../api/schemas.ts';
-
-const ACCOUNT_TYPES: { role: Role; label: string }[] = [
-  { role: 'STUDENT', label: 'Student' },
-  { role: 'MENTOR', label: 'Mentor' }
-];
 
 function Register() {
   const { register } = useAuth();
@@ -60,7 +56,7 @@ function Register() {
         <fieldset>
           <legend className="font-semibold mb-1.5">I am a</legend>
           <div className="flex gap-3">
-            {ACCOUNT_TYPES.map(({ role, label }) => (
+            {SIDES.map(({ role, label }) => (
               <label
                 key={role}
                 className="flex-1 flex items-center gap-2.5 min-h-13 px-4 rounded-2xl border-[1.5px] border-edge font-semibold cursor-pointer has-checked:border-plum has-checked:bg-lilac"

@@ -7,6 +7,9 @@ server.install();
 const HIDDEN_PAGE = '[style*="display: none"]';
 configure({ defaultIgnore: `script, style, ${HIDDEN_PAGE}, ${HIDDEN_PAGE} *` });
 
+window.matchMedia = (media) =>
+  Object.assign(new EventTarget(), { media, matches: false, onchange: null, addListener: () => {}, removeListener: () => {} });
+
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
 };

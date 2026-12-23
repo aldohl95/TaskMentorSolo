@@ -1,6 +1,6 @@
 import { campusDate, campusTimeRange } from '../utils/campusTime';
 import type { ContactList } from '../utils/contactList';
-import { LINK, QUIET_BUTTON, WARNING_NOTICE } from '../utils/styles';
+import { LINK, WARNING_NOTICE, WHITE_BUTTON } from '../utils/styles';
 
 interface StudentsToContactProps {
   list: ContactList;
@@ -27,7 +27,7 @@ function StudentsToContact({ list: { mentorName, course, cancelledBookings }, on
       <button
         type="button"
         onClick={onClose}
-        className={`${QUIET_BUTTON} bg-white!`}
+        className={WHITE_BUTTON}
       >
         Close list
       </button>

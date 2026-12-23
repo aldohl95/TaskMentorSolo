@@ -99,7 +99,7 @@ function ProfileForm({ profile, onNotice }: ProfileFormProps) {
   );
 }
 
-function StudentProfileTab({ onNotice }: { onNotice: Notify }) {
+function StudentProfileForm({ onNotice }: { onNotice: Notify }) {
   const profile = useQuery(studentProfileQuery);
   return (
     <Loaded query={profile} what="your profile">
@@ -108,4 +108,4 @@ function StudentProfileTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default StudentProfileTab;
+export default StudentProfileForm;

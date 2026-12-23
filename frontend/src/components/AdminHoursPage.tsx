@@ -16,7 +16,7 @@ const decisionLabels = (reader: string) => ({
   reason: `Reason (${reader} will read this) *`
 });
 
-function SettleHoursTab({ onNotice }: { onNotice: Notify }) {
+function AdminHoursPage({ onNotice }: { onNotice: Notify }) {
   const toSettle = useQuery(toSettleQuery);
   return (
     <div className="space-y-6">
@@ -79,4 +79,4 @@ function SettleHoursTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default SettleHoursTab;
+export default AdminHoursPage;

@@ -2,13 +2,13 @@ import { useState } from 'react';
 import type { ContactList } from '../utils/contactList';
 import { PAGE_TITLE } from '../utils/styles';
 import AdminMentorsPage from './AdminMentorsPage';
-import AdminReportsTab from './AdminReportsTab';
-import AdminStudentsTab from './AdminStudentsTab';
-import CourseRequestsTab from './CourseRequestsTab';
+import AdminReportsPage from './AdminReportsPage';
+import AdminStudentsPage from './AdminStudentsPage';
+import CourseRequests from './CourseRequests';
 import PageStack from './PageStack';
-import SettleHoursTab from './SettleHoursTab';
+import AdminHoursPage from './AdminHoursPage';
 import StudentsToContact from './StudentsToContact';
-import SubjectsTab from './SubjectsTab';
+import Subjects from './Subjects';
 
 function AdminDashboard() {
   const [toContact, setToContact] = useState<ContactList[]>([]);
@@ -38,15 +38,15 @@ function AdminDashboard() {
               <div className="space-y-6">
                 <h1 className={PAGE_TITLE}>Courses</h1>
                 <div className="grid lg:grid-cols-[3fr_2fr] gap-x-8 gap-y-10 items-start">
-                  <CourseRequestsTab onNotice={onNotice} />
-                  <SubjectsTab onNotice={onNotice} />
+                  <CourseRequests onNotice={onNotice} />
+                  <Subjects onNotice={onNotice} />
                 </div>
               </div>
             )
           },
-          { address: '/admin/hours', content: (onNotice) => <SettleHoursTab onNotice={onNotice} /> },
-          { address: '/admin/reports', content: (onNotice) => <AdminReportsTab onNotice={onNotice} /> },
-          { address: '/admin/students', content: (onNotice) => <AdminStudentsTab onNotice={onNotice} /> }
+          { address: '/admin/hours', content: (onNotice) => <AdminHoursPage onNotice={onNotice} /> },
+          { address: '/admin/reports', content: (onNotice) => <AdminReportsPage onNotice={onNotice} /> },
+          { address: '/admin/students', content: (onNotice) => <AdminStudentsPage onNotice={onNotice} /> }
         ]}
       />
     </>

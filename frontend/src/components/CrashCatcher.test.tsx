@@ -25,7 +25,7 @@ beforeEach(() => {
 
 const tryAgain = () => screen.getByRole('button', { name: 'Try again' });
 
-test('a tab that breaks says so, and the header and other tabs still work', async () => {
+test('a page that breaks says so, and the menu and other pages still work', async () => {
   const user = openAppAsStudent('/profile');
   expect(await screen.findByDisplayValue('Ada')).toBeTruthy();
 
@@ -38,7 +38,7 @@ test('a tab that breaks says so, and the header and other tabs still work', asyn
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('trying again loads fresh data, and keeps what was typed in another tab', async () => {
+test('trying again loads fresh data, and keeps what was typed on another page', async () => {
   const user = openAppAsStudent('/profile');
   await user.type(await screen.findByDisplayValue('Maths'), ' and poetry');
   await openTab(user, 'My bookings');
@@ -96,7 +96,7 @@ test('trying again waits only five seconds for data that never comes', async () 
   expect(screen.queryByRole('alert')).toBeNull();
 });
 
-test('a page that breaks outside the tabs offers a reload instead of going blank', async () => {
+test('a page that breaks before sign-in offers a reload instead of going blank', async () => {
   openAppAt('/forgot-password');
 
   expect((await screen.findByRole('alert')).textContent).toContain(MESSAGE);
@@ -119,7 +119,7 @@ test('a crash on the mentor side says so', async () => {
   );
 });
 
-test('each crash is reported with its page and tab', async () => {
+test('each crash is reported with its page', async () => {
   onTestFinished(startErrorReports(api.postWithoutCookies));
   openAppAsStudent('/bookings');
   await screen.findByRole('alert');

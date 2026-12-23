@@ -8,7 +8,7 @@ import saveFile from '../utils/saveFile';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
 import Loaded from './Loaded';
-import { CARD, QUIET_BUTTON } from '../utils/styles';
+import { CARD, TALL_QUIET_BUTTON } from '../utils/styles';
 
 const STATUS: Record<HoursReportRow['status'], string> = {
   WAITING: 'Waiting',
@@ -58,7 +58,7 @@ function HoursReport({ what, withTutor, report, range, onRangeChange, csv, onNot
         <button
           type="button"
           onClick={handleDownload}
-          className={`${QUIET_BUTTON} min-h-12`}
+          className={TALL_QUIET_BUTTON}
         >
           Download CSV
         </button>

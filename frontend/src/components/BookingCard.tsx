@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import type { BookingResponse } from '../api/schemas.ts';
 import { bookingState, cancelledByText, placeOf, type BookingState, type Viewer } from '../utils/bookings';
 import { campusDate, campusTimeRange } from '../utils/campusTime';
-import { QUIET_BUTTON } from '../utils/styles';
+import { LIST_ROW, QUIET_BUTTON } from '../utils/styles';
 import Avatar from './Avatar';
 
 const STATE_COLORS: Record<BookingState, string> = {
@@ -22,7 +22,7 @@ function BookingCard({ booking, person, viewer, children }: BookingCardProps) {
   const state = bookingState(booking);
   const cancelledBy = cancelledByText(booking, viewer);
   return (
-    <li className="py-5 border-t border-line first:border-t-0 space-y-3">
+    <li className={`${LIST_ROW} space-y-3`}>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="w-full sm:w-52">
           <p className="text-lg font-bold leading-snug">{campusDate(booking.startsAt)}</p>

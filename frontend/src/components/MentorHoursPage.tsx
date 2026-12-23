@@ -10,7 +10,7 @@ import reportService from '../services/reportService';
 import HoursReport from './HoursReport';
 import Loaded from './Loaded';
 import LogHoursForm from './LogHoursForm';
-import { CARD, PAGE_TITLE, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
+import { CARD, PEACH_CARD, PAGE_TITLE, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
 
 type Attendee = HourLogResponse['attendees'][number];
 type Change = HourLogResponse['changes'][number];
@@ -89,7 +89,7 @@ function SessionToLog({ session, onNotice }: { session: LoggableSessionResponse;
   const [changing, setChanging] = useState(false);
   const { log } = session;
   return (
-    <li className={`${CARD} space-y-2 break-words ${log === null && session.open ? 'bg-peach-soft!' : ''}`}>
+    <li className={`${log === null && session.open ? PEACH_CARD : CARD} space-y-2 break-words`}>
       <h3 className="text-lg font-bold">{sessionTime(session)}</h3>
       <p>{session.dropIn ? 'Drop-in' : `Booked by ${session.students.map((student) => student.studentName).join(', ')}`}</p>
       <p className="text-mauve">
@@ -123,7 +123,7 @@ function SessionToLog({ session, onNotice }: { session: LoggableSessionResponse;
   );
 }
 
-function HoursTab({ onNotice }: { onNotice: Notify }) {
+function MentorHoursPage({ onNotice }: { onNotice: Notify }) {
   const sessions = useQuery(loggableHoursQuery);
   const [range, setRange] = useState<ReportRange | null>(null);
   const report = useQuery(myHoursReportQuery(range));
@@ -165,4 +165,4 @@ function HoursTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default HoursTab;
+export default MentorHoursPage;

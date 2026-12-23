@@ -70,7 +70,7 @@ function ChangeCollegeId({ student, onNotice, onChanged }: {
   );
 }
 
-function AdminStudentsTab({ onNotice }: { onNotice: Notify }) {
+function AdminStudentsPage({ onNotice }: { onNotice: Notify }) {
   const [email, setEmail] = useState('');
   const [found, setFound] = useState<AdminStudentResponse | null>(null);
   const find = useSave(adminStudentService.find, []);
@@ -133,4 +133,4 @@ function AdminStudentsTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default AdminStudentsTab;
+export default AdminStudentsPage;

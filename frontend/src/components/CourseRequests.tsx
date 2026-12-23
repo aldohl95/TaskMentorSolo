@@ -38,7 +38,7 @@ function CourseRequest({ request, onNotice }: { request: AdminCourseResponse; on
   );
 }
 
-function CourseRequestsTab({ onNotice }: { onNotice: Notify }) {
+function CourseRequests({ onNotice }: { onNotice: Notify }) {
   const requests = useQuery(courseRequestsQuery);
   return (
     <section className="space-y-3.5 min-w-0">
@@ -60,4 +60,4 @@ function CourseRequestsTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default CourseRequestsTab;
+export default CourseRequests;

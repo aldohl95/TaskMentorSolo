@@ -2,7 +2,8 @@ import { useState } from 'react';
 import type { BookingResponse, CourseTag, SlotId, SlotResponse } from '../api/schemas.ts';
 import { browserDay, campusDayOf, weekLabel } from '../utils/campusTime';
 import type { Notify } from '../utils/notice';
-import { MAIN_BUTTON, PAGE_TITLE, QUIET_BUTTON } from '../utils/styles';
+import { SESSION_COLORS } from '../utils/sessions';
+import { MAIN_BUTTON, PAGE_TITLE, WHITE_BUTTON } from '../utils/styles';
 import useNow from '../utils/useNow';
 import useWide from '../utils/useWide';
 import { layWeek, mondayOf, shiftDays } from '../utils/week';
@@ -11,9 +12,9 @@ import WeekCalendar from './WeekCalendar';
 import WeekList from './WeekList';
 
 const KEY = [
-  { label: 'Booked', colors: 'bg-plum' },
-  { label: 'Open', colors: 'bg-white border-[1.5px] border-dashed border-plum' },
-  { label: 'Drop-in', colors: 'bg-peach' }
+  { label: 'Booked', colors: SESSION_COLORS.booked },
+  { label: 'Open', colors: SESSION_COLORS.open },
+  { label: 'Drop-in', colors: SESSION_COLORS.dropIn }
 ];
 
 interface MentorWeekProps {
@@ -41,7 +42,7 @@ function MentorWeek({ slots, courses, bookings, onAdd, onNotice }: MentorWeekPro
   const details = selected && (
     <SessionDetails key={selected.slotId} slot={selected} courses={courses} bookings={bookings} onNotice={onNotice} />
   );
-  const quiet = `${QUIET_BUTTON} bg-white!`;
+  const quiet = WHITE_BUTTON;
 
   return (
     <div className="space-y-5">

@@ -12,7 +12,7 @@ import DropCourse from './DropCourse';
 import Field from './Field';
 import Loaded from './Loaded';
 import NeedsApproval from './NeedsApproval';
-import { BAD_NOTICE, CARD, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
+import { BAD_NOTICE, CARD, LIST_CARD, LIST_ROW, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
 
 const STATUS: Record<OwnCourseResponse['status'], string> = {
   WAITING: 'Waiting for approval',
@@ -89,7 +89,7 @@ function CourseCard({ course, onNotice }: { course: OwnCourseResponse; onNotice:
     });
 
   return (
-    <li className="py-5 border-t border-line first:border-t-0 space-y-2 break-words">
+    <li className={`${LIST_ROW} space-y-2 break-words`}>
       <h3 className="text-lg font-bold break-words">{courseName(course)}</h3>
       <p>{STATUS[course.status]}</p>
       {course.reason && <p className={`whitespace-pre-wrap ${BAD_NOTICE}`}>{course.reason}</p>}
@@ -120,7 +120,7 @@ function OpenCourses({ onNotice }: { onNotice: Notify }) {
             loaded.length === 0 ? (
               <p>You haven’t asked for any courses yet.</p>
             ) : (
-              <ul className={`${CARD} py-1!`}>
+              <ul className={LIST_CARD}>
                 {loaded.map((course) => (
                   <CourseCard key={course.courseId} course={course} onNotice={onNotice} />
                 ))}
@@ -142,7 +142,7 @@ function OpenCourses({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-function CoursesTab({ onNotice }: { onNotice: Notify }) {
+function MentorCourses({ onNotice }: { onNotice: Notify }) {
   const profile = useQuery(mentorProfileQuery);
   return (
     <Loaded query={profile} what="your profile">
@@ -161,4 +161,4 @@ function CoursesTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default CoursesTab;
+export default MentorCourses;

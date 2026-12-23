@@ -1,21 +1,19 @@
 import { useQuery } from '@tanstack/react-query';
 import { mentorProfileQuery } from '../api/queries.ts';
-import useAuth from '../auth/useAuth';
 import type { Notify } from '../utils/notice';
 import { describeStanding } from '../utils/standing';
-import { CARD, LINK, PAGE_TITLE } from '../utils/styles';
+import { CARD, PAGE_TITLE } from '../utils/styles';
 import Avatar from './Avatar';
-import LogoutButton from './LogoutButton';
-import MentorProfileTab from './MentorProfileTab';
+import SignedInAs from './SignedInAs';
+import MentorProfileSection from './MentorProfileSection';
 
 function MentorProfilePage({ onNotice }: { onNotice: Notify }) {
-  const { user } = useAuth();
   const { data } = useQuery(mentorProfileQuery);
   return (
     <div className="space-y-6">
       <h1 className={PAGE_TITLE}>My Profile</h1>
       <div className="grid lg:grid-cols-[3fr_2fr] gap-6 items-start">
-        <MentorProfileTab onNotice={onNotice} />
+        <MentorProfileSection onNotice={onNotice} />
         {data?.approvalStatus === 'APPROVED' && (
           <section aria-labelledby="as-seen" className={`${CARD} space-y-4`}>
             <h2 id="as-seen" className="text-mauve">Students see you like this</h2>
@@ -31,10 +29,7 @@ function MentorProfilePage({ onNotice }: { onNotice: Notify }) {
           </section>
         )}
       </div>
-      <p className="xl:hidden text-mauve">Signed in as {user?.email}</p>
-      <div className="lg:hidden">
-        <LogoutButton label="Log out of this device" className={LINK} />
-      </div>
+      <SignedInAs />
     </div>
   );
 }

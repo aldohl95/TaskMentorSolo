@@ -7,7 +7,7 @@ import type { Notify } from '../utils/notice';
 import { STANDING_LABEL } from '../utils/standing';
 import withNotice from '../utils/withNotice';
 import StandingSelect from './StandingSelect';
-import { QUIET_BUTTON } from '../utils/styles';
+import { TALL_QUIET_BUTTON } from '../utils/styles';
 
 function ChangeStanding({ mentor, onNotice }: { mentor: AdminMentorResponse; onNotice: Notify }) {
   const [chosen, setChosen] = useState<Standing>(mentor.standing);
@@ -30,7 +30,7 @@ function ChangeStanding({ mentor, onNotice }: { mentor: AdminMentorResponse; onN
       <button
         type="submit"
         disabled={change.isPending || chosen === mentor.standing}
-        className={`${QUIET_BUTTON} min-h-12`}
+        className={TALL_QUIET_BUTTON}
       >
         Change standing
       </button>

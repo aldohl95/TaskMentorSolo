@@ -9,7 +9,7 @@ import { canStillCancel, placeOf } from '../utils/bookings';
 import { courseName, courseNames } from '../utils/courseName';
 import type { MentorProfileResponse, OpenSlotResponse, SlotId, SubjectId, TaskResponse } from '../api/schemas.ts';
 import { INPUT_CLASS } from '../utils/inputClass';
-import { BAD_NOTICE, MAIN_BUTTON, QUIET_BUTTON, WARNING_NOTICE } from '../utils/styles';
+import { BAD_NOTICE, MAIN_BUTTON, TALL_QUIET_BUTTON, WARNING_NOTICE } from '../utils/styles';
 import Dialog from './Dialog';
 import Field from './Field';
 import Loaded from './Loaded';
@@ -157,7 +157,7 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
         )}
 
         <div className="flex flex-wrap justify-end gap-3">
-          <button type="button" onClick={onClose} disabled={book.isPending} className={`${QUIET_BUTTON} min-h-12`}>Close</button>
+          <button type="button" onClick={onClose} disabled={book.isPending} className={TALL_QUIET_BUTTON}>Close</button>
           <button type="submit" disabled={book.isPending || !selected || taskGone} className={MAIN_BUTTON}>
             {book.isPending ? 'Booking...' : 'Book'}
           </button>

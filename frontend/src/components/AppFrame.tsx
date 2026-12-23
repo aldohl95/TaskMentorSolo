@@ -1,15 +1,10 @@
 import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import type { AuthResponse, Role } from '../api/schemas.ts';
-import { MENU, PROFILE } from '../utils/addresses';
+import { MENU, PROFILE, SIDES } from '../utils/addresses';
 import LogoutButton from './LogoutButton';
 import MenuIcon from './MenuIcon';
 import Sunrise from './Sunrise';
-
-const SIDES = [
-  { role: 'STUDENT', label: 'Student' },
-  { role: 'MENTOR', label: 'Mentor' }
-] as const;
 
 interface AppFrameProps {
   user: AuthResponse;

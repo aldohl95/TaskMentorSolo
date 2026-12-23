@@ -1,3 +1,5 @@
+import { shiftDays } from './week.ts';
+
 export type NonEmpty<T> = [T, ...T[]];
 
 const asCampusClock = (isoWithOffset: string) => new Date(`${isoWithOffset.slice(0, 16)}:00Z`);
@@ -40,13 +42,11 @@ export const browserClock = (now: number) =>
 
 export const browserDay = (now: number) => browserClock(now).slice(0, 10);
 
-const nextDay = (day: string) => new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10);
-
 export const whenInWords = (startsAt: string, now: number) => {
   const today = campusDayOf(now, startsAt);
   const day = startsAt.slice(0, 10);
   if (day === today) return 'today';
-  return day === nextDay(today) ? 'tomorrow' : `on ${campusShortDate(startsAt)}`;
+  return day === shiftDays(today, 1) ? 'tomorrow' : `on ${campusShortDate(startsAt)}`;
 };
 
 export const cancelMoment = ({ startsAt, cancelUntil }: { startsAt: string; cancelUntil: string }) =>

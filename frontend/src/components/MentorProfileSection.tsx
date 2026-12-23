@@ -234,7 +234,7 @@ export function MentorProfileForm({ profile, mode, onNotice, onApplied }: Profil
   );
 }
 
-function MentorProfileTab({ onNotice }: { onNotice: Notify }) {
+function MentorProfileSection({ onNotice }: { onNotice: Notify }) {
   const profile = useQuery(mentorProfileQuery);
   return (
     <Loaded query={profile} what="your profile">
@@ -249,4 +249,4 @@ function MentorProfileTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default MentorProfileTab;
+export default MentorProfileSection;

@@ -22,13 +22,13 @@ const tutors = (mentor: MentorProfileResponse) =>
 
 const shortBio = (bio: string) => (bio.length > LONGEST_BIO ? `${bio.slice(0, LONGEST_BIO).trimEnd()}…` : bio);
 
-interface FindMentorsTabProps {
+interface FindTutorPageProps {
   subjectId: SubjectId | null;
   onSubject: (id: SubjectId | null) => void;
   onBooked: () => void;
 }
 
-function FindMentorsTab({ subjectId, onSubject, onBooked }: FindMentorsTabProps) {
+function FindTutorPage({ subjectId, onSubject, onBooked }: FindTutorPageProps) {
   const [keyword, setKeyword] = useState('');
   const [searched, setSearched] = useState('');
   const [courseNumber, setCourseNumber] = useState('');
@@ -166,4 +166,4 @@ function FindMentorsTab({ subjectId, onSubject, onBooked }: FindMentorsTabProps)
   );
 }
 
-export default FindMentorsTab;
+export default FindTutorPage;

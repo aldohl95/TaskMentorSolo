@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import HoursTab from './HoursTab';
+import MentorHoursPage from './MentorHoursPage';
 import MentorCoursesPage from './MentorCoursesPage';
 import MentorProfilePage from './MentorProfilePage';
 import MentorSchedule from './MentorSchedule';
@@ -30,7 +30,7 @@ function MentorDashboard({ arrival }: { arrival: Arrival }) {
           content: (onNotice) => <MentorSchedule adding={adding} onAdding={setAdding} onNotice={onNotice} />
         },
         { address: '/mentor/courses', content: (onNotice) => <MentorCoursesPage onNotice={onNotice} /> },
-        { address: '/mentor/hours', content: (onNotice) => <HoursTab onNotice={onNotice} /> },
+        { address: '/mentor/hours', content: (onNotice) => <MentorHoursPage onNotice={onNotice} /> },
         { address: '/mentor/profile', content: (onNotice) => <MentorProfilePage onNotice={onNotice} /> }
       ]}
     />

@@ -5,6 +5,7 @@ import type { BookingResponse, SubjectId } from '../api/schemas.ts';
 import { canStillCancel, nextBooking } from '../utils/bookings';
 import { cancelMoment, whenInWords } from '../utils/campusTime';
 import type { Notify } from '../utils/notice';
+import { mentorAndTopic } from '../utils/sessions';
 import { CHIP, MAIN_BUTTON, PAGE_TITLE, PEACH_BUTTON, SECTION_TITLE, WARNING_NOTICE } from '../utils/styles';
 import useNow from '../utils/useNow';
 import HoursToConfirm from './HoursToConfirm';
@@ -26,11 +27,10 @@ function Upcoming({ bookings }: { bookings: BookingResponse[] }) {
       </>
     );
   }
-  const { mentor, task } = next;
   return (
     <>
       <h1 className={PAGE_TITLE}>{heading(next, now)}</h1>
-      <NextSession session={next} who={`${mentor.firstName} ${mentor.lastName}${task ? `, ${task.title}` : ''}`}>
+      <NextSession session={next} who={mentorAndTopic(next)}>
         <Link to="/bookings" className={next.meetingLink ? 'font-semibold underline underline-offset-2' : PEACH_BUTTON}>
           See details
         </Link>

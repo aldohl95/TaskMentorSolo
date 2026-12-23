@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { campusShortDate, campusTimeRange } from '../utils/campusTime';
-import { sessionColors, sessionLabel } from '../utils/sessions';
+import { sessionColors, sessionLabel, sessionName } from '../utils/sessions';
 import type { WeekViewProps } from './WeekCalendar';
 
 function WeekList({ week, bookings, selected, onSelect, children }: Omit<WeekViewProps, 'today'> & { children: ReactNode }) {
@@ -18,7 +18,7 @@ function WeekList({ week, bookings, selected, onSelect, children }: Omit<WeekVie
                   <button
                     type="button"
                     aria-pressed={session.slotId === selected}
-                    aria-label={`${campusShortDate(session.startsAt)}, ${campusTimeRange(session)}. ${sessionLabel(session, bookings)}`}
+                    aria-label={sessionName(session, bookings)}
                     onClick={() => onSelect(session.slotId)}
                     className={`w-full min-h-14 rounded-2xl px-4 py-3 flex flex-wrap gap-x-4 text-left aria-pressed:ring-3 aria-pressed:ring-peach ${sessionColors(session)}`}
                   >

@@ -1,4 +1,5 @@
 import type { BookingResponse, SlotId, SlotResponse } from '../api/schemas.ts';
+import { campusShortDate, campusTimeRange } from './campusTime';
 import { courseNames } from './courseName';
 
 const spaced = (code: string) => `${code.slice(0, 4)} ${code.slice(4)}`;
@@ -23,8 +24,12 @@ export const someoneComes = (slot: SlotResponse) => slot.dropIn || slot.bookedCo
 export const studentsIn = (slotId: SlotId, bookings: BookingResponse[]) =>
   bookings.filter((booking) => booking.slotId === slotId && booking.status === 'BOOKED');
 
-export const studentAndTopic = ({ student, task }: BookingResponse) =>
-  `${student.firstName} ${student.lastName}${task ? `, ${task.title}` : ''}`;
+const personAndTopic = (person: { firstName: string; lastName: string }, { task }: BookingResponse) =>
+  `${person.firstName} ${person.lastName}${task ? `, ${task.title}` : ''}`;
+
+export const studentAndTopic = (booking: BookingResponse) => personAndTopic(booking.student, booking);
+
+export const mentorAndTopic = (booking: BookingResponse) => personAndTopic(booking.mentor, booking);
 
 export const dropInName = ({ courses }: SlotResponse) =>
   courses.length > 0 ? `Drop-in, ${courseNames(courses)}` : 'Drop-in';
@@ -39,8 +44,18 @@ export const sessionLabel = (slot: SlotResponse, bookings: BookingResponse[]) =>
     : `${slot.bookedCount} of ${slot.capacity} booked`;
 };
 
+export const sessionName = (slot: SlotResponse, bookings: BookingResponse[]) =>
+  `${campusShortDate(slot.startsAt)}, ${campusTimeRange(slot)}. ${sessionLabel(slot, bookings)}`;
+
+export const SESSION_COLORS = {
+  booked: 'bg-plum text-white',
+  open: 'bg-white text-plum border-[1.5px] border-dashed border-plum',
+  dropIn: 'bg-peach text-ink',
+  cancelled: 'bg-danger-soft text-danger line-through'
+};
+
 export const sessionColors = (slot: SlotResponse) => {
-  if (slot.status === 'CANCELLED') return 'bg-danger-soft text-danger line-through';
-  if (slot.dropIn) return 'bg-peach text-ink';
-  return slot.bookedCount > 0 ? 'bg-plum text-white' : 'bg-white text-plum border-[1.5px] border-dashed border-plum';
+  if (slot.status === 'CANCELLED') return SESSION_COLORS.cancelled;
+  if (slot.dropIn) return SESSION_COLORS.dropIn;
+  return slot.bookedCount > 0 ? SESSION_COLORS.booked : SESSION_COLORS.open;
 };

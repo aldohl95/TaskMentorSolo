@@ -2,14 +2,14 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { KEYS, mentorProfileQuery } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
-import { isCategory, type Category, type TaskRequest, type TaskResponse } from '../api/schemas.ts';
+import { CategorySchema, isCategory, type Category, type TaskRequest, type TaskResponse } from '../api/schemas.ts';
 import taskService from '../services/taskService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Loaded from './Loaded';
 import NeedsApproval from './NeedsApproval';
 import { INPUT_CLASS } from '../utils/inputClass';
-import { CARD, DANGER_BUTTON, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
+import { CARD, DANGER_BUTTON, LIST_CARD, LIST_ROW, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE, TALL_QUIET_BUTTON } from '../utils/styles';
 import ConfirmDialog from './ConfirmDialog';
 import Field from './Field';
 
@@ -25,7 +25,7 @@ const CATEGORY: Record<Category, string> = {
 
 const EMPTY_FORM: TaskForm = { title: '', description: '', duration: '', category: 'RESUME_REVIEW' };
 
-function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
+function MentorTopics({ onNotice }: { onNotice: Notify }) {
   const profile = useQuery(mentorProfileQuery);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editing, setEditing] = useState<TaskResponse | null>(null);
@@ -77,9 +77,9 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
               {tasks.length === 0 ? (
                 !profile.isError && <p>No topics yet. Add one to get started!</p>
               ) : (
-                <ul className={`${CARD} py-1!`}>
+                <ul className={LIST_CARD}>
                   {tasks.map((task) => (
-                    <li key={task.taskId} className="py-5 border-t border-line first:border-t-0 space-y-2">
+                    <li key={task.taskId} className={`${LIST_ROW} space-y-2`}>
                       <div className="flex flex-wrap items-start justify-between gap-3">
                         <div className="flex-1 basis-48 min-w-0 break-words">
                           <h3 className="text-lg font-bold">{task.title}</h3>
@@ -146,17 +146,16 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
                         }}
                         className={INPUT_CLASS}
                       >
-                        <option value="RESUME_REVIEW">Resume Review</option>
-                        <option value="MOCK_INTERVIEW">Mock Interview</option>
-                        <option value="CAREER_ADVICE">Career Advice</option>
-                        <option value="OFFICE_HOURS">Office Hours</option>
+                        {CategorySchema.options.filter((category) => category !== 'TUTORING').map((category) => (
+                          <option key={category} value={category}>{CATEGORY[category]}</option>
+                        ))}
                       </select>
                     </Field>
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
                   {editing && (
-                    <button type="button" onClick={startOver} className={`${QUIET_BUTTON} min-h-12`}>Back</button>
+                    <button type="button" onClick={startOver} className={TALL_QUIET_BUTTON}>Back</button>
                   )}
                   <button type="submit" disabled={save.isPending} className={MAIN_BUTTON}>
                     {save.isPending ? 'Saving...' : editing ? 'Save topic' : 'Add topic'}
@@ -186,4 +185,4 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default MentorTasksTab;
+export default MentorTopics;

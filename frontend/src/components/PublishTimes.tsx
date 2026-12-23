@@ -9,7 +9,7 @@ import { stillApproved } from '../utils/courseName';
 import { dayName } from '../utils/dayName';
 import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
-import { CARD, MAIN_BUTTON, PAGE_TITLE, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
+import { CARD, MAIN_BUTTON, PAGE_TITLE, PEACH_CARD, SECTION_TITLE, TALL_QUIET_BUTTON } from '../utils/styles';
 import { publishPlan } from '../utils/week';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
@@ -156,10 +156,10 @@ function PublishTimes({ courses, onDone, onNotice }: PublishTimesProps) {
             <button type="submit" disabled={publish.isPending || courseIds?.length === 0} className={MAIN_BUTTON}>
               {publish.isPending ? 'Publishing...' : counted ? `Publish ${count(counted.total, 'session')}` : 'Publish'}
             </button>
-            <button type="button" onClick={onDone} className={`${QUIET_BUTTON} min-h-12`}>Back to schedule</button>
+            <button type="button" onClick={onDone} className={TALL_QUIET_BUTTON}>Back to schedule</button>
           </div>
         </form>
-        <aside aria-live="polite" className={`${CARD} bg-peach-soft! space-y-2.5`}>
+        <aside aria-live="polite" className={`${PEACH_CARD} space-y-2.5`}>
           <h2 className={SECTION_TITLE}>What you will publish</h2>
           {counted ? (
             <>

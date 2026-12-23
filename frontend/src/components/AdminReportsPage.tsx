@@ -9,7 +9,7 @@ import { PAGE_TITLE } from '../utils/styles';
 import Field from './Field';
 import HoursReport from './HoursReport';
 
-function AdminReportsTab({ onNotice }: { onNotice: Notify }) {
+function AdminReportsPage({ onNotice }: { onNotice: Notify }) {
   const [mentorId, setMentorId] = useState<MentorId | null>(null);
   const [range, setRange] = useState<ReportRange | null>(null);
   const approved = useQuery(adminMentorsQuery('APPROVED'));
@@ -49,4 +49,4 @@ function AdminReportsTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default AdminReportsTab;
+export default AdminReportsPage;

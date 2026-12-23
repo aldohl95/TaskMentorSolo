@@ -9,7 +9,7 @@ import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
 import Loaded from './Loaded';
-import { CARD, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
+import { CARD, LIST_CARD, LIST_ROW, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
 
 const AFFECTED = [KEYS.subjects, KEYS.adminCourses, KEYS.adminMentors];
 
@@ -35,7 +35,7 @@ function SubjectCard({ subject, onNotice }: { subject: SubjectResponse; onNotice
     });
 
   return (
-    <li className="py-4 border-t border-line first:border-t-0 flex flex-wrap items-center justify-between gap-3 break-words">
+    <li className={`${LIST_ROW} flex flex-wrap items-center justify-between gap-3 break-words`}>
       <div className="flex-1 basis-32 min-w-0">
         <h3 className="text-lg font-bold">{subject.name}</h3>
       </div>
@@ -76,7 +76,7 @@ function SubjectCard({ subject, onNotice }: { subject: SubjectResponse; onNotice
   );
 }
 
-function SubjectsTab({ onNotice }: { onNotice: Notify }) {
+function Subjects({ onNotice }: { onNotice: Notify }) {
   const subjects = useQuery(allSubjectsQuery);
   const [name, setName] = useState('');
   const create = useSave(subjectService.create, AFFECTED);
@@ -99,7 +99,7 @@ function SubjectsTab({ onNotice }: { onNotice: Notify }) {
             {loaded.length === 0 ? (
               <p>No subjects yet. Mentors can ask for courses once you add one.</p>
             ) : (
-              <ul className={`${CARD} py-1!`}>
+              <ul className={LIST_CARD}>
                 {loaded.map((subject) => (
                   <SubjectCard key={subject.subjectId} subject={subject} onNotice={onNotice} />
                 ))}
@@ -125,4 +125,4 @@ function SubjectsTab({ onNotice }: { onNotice: Notify }) {
   );
 }
 
-export default SubjectsTab;
+export default Subjects;
