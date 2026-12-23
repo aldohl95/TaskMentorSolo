@@ -8,4 +8,5 @@ npm run dev     # http://localhost:5173, forwarding /api to the API on http://lo
 npm run lint    # type check, then ESLint
 npm test
 npm run build
+npm run trace -- index-AbCd1234.js:78:48668   # source line for a position in an error report
 ```

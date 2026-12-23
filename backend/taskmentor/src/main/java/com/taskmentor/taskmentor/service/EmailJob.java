@@ -13,11 +13,13 @@ class EmailJob {
     private final EmailOutbox outbox;
     private final OneTimeLinks links;
     private final LoginAttempts loginAttempts;
+    private final ErrorReports errorReports;
 
-    EmailJob(EmailOutbox outbox, OneTimeLinks links, LoginAttempts loginAttempts) {
+    EmailJob(EmailOutbox outbox, OneTimeLinks links, LoginAttempts loginAttempts, ErrorReports errorReports) {
         this.outbox = outbox;
         this.links = links;
         this.loginAttempts = loginAttempts;
+        this.errorReports = errorReports;
     }
 
     @Scheduled(fixedDelayString = "${email.send-interval}")
@@ -27,5 +29,6 @@ class EmailJob {
         outbox.deleteOldSent(now);
         links.deleteOld(now);
         loginAttempts.deleteOld(now);
+        errorReports.deleteOld(now);
     }
 }

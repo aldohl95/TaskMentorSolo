@@ -1,5 +1,6 @@
 import axios, { isAxiosError, type Method } from 'axios';
 import type { z } from 'zod';
+import { report } from '../errorReports/errorReports.ts';
 import { clearLogin, readLogin, shouldSignOut } from './session.ts';
 
 const http = axios.create({ baseURL: '/api' });
@@ -39,11 +40,20 @@ const send = async ({ method, url, data, params, signedIn = true }: Request): Pr
       clearLogin();
       sessionExpired();
     }
+    report(error, { kind: 'request', method, url });
     throw error;
   }
 };
 
-const read = async <T>(schema: z.ZodType<T>, request: Request): Promise<T> => schema.parse(await send(request));
+const read = async <T>(schema: z.ZodType<T>, request: Request): Promise<T> => {
+  const reply = await send(request);
+  try {
+    return schema.parse(reply);
+  } catch (error) {
+    report(error, { kind: 'request', method: request.method, url: request.url });
+    throw error;
+  }
+};
 
 export const api = {
   get: <T>(url: string, schema: z.ZodType<T>, options: { params?: object; signedIn?: boolean } = {}) =>

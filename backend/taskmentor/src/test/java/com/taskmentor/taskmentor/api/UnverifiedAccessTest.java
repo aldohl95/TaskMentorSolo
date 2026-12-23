@@ -25,6 +25,7 @@ class UnverifiedAccessTest extends IntegrationTest {
             "POST /api/auth/verify-email",
             "GET /api/auth/email-verification",
             "POST /api/auth/email-verification",
+            "POST /api/error-reports",
             "GET /api/mentors/search",
             "GET /api/mentors/{mentorId}/profile",
             "GET /api/subjects/tutored");

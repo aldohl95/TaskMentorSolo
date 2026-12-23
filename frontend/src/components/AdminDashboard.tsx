@@ -43,6 +43,7 @@ function AdminDashboard() {
         />
       ))}
       <DashboardTabs<TabId>
+        side="admin"
         active={activeTab}
         notice={notice}
         onChange={openTab}

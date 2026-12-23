@@ -21,6 +21,7 @@ function MentorDashboard() {
 
   return (
     <DashboardTabs
+      side="mentor"
       active={activeTab}
       notice={notice}
       onChange={openTab}

@@ -89,6 +89,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/mentors/search", "/api/mentors/*/profile",
                                 "/api/subjects/tutored").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/error-reports").permitAll()
                         .anyRequest().access((authentication, request) -> new AuthorizationDecision(
                                 authentication.get().getPrincipal() instanceof AuthUser user && user.emailVerified()))
                 )

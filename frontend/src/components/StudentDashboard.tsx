@@ -28,6 +28,7 @@ function StudentDashboard({ onApplied }: { onApplied: () => void }) {
 
   return (
     <DashboardTabs
+      side="student"
       active={activeTab}
       notice={notice}
       onChange={openTab}

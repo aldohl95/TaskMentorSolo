@@ -1,5 +1,6 @@
 import { Activity, type ReactNode } from 'react';
 import type { Notice } from '../utils/notice';
+import CrashCatcher from './CrashCatcher';
 import NoticeBanner from './NoticeBanner';
 
 interface Tab<Id extends string> {
@@ -9,13 +10,14 @@ interface Tab<Id extends string> {
 }
 
 interface DashboardTabsProps<Id extends string> {
+  side: 'student' | 'mentor' | 'admin';
   tabs: Tab<Id>[];
   active: Id;
   notice: Notice;
   onChange: (id: Id) => void;
 }
 
-function DashboardTabs<Id extends string>({ tabs, active, notice, onChange }: DashboardTabsProps<Id>) {
+function DashboardTabs<Id extends string>({ side, tabs, active, notice, onChange }: DashboardTabsProps<Id>) {
   return (
     <div>
       <div className="border-b border-gray-200 mb-6">
@@ -40,7 +42,7 @@ function DashboardTabs<Id extends string>({ tabs, active, notice, onChange }: Da
 
       {tabs.map(({ id, content }) => (
         <Activity key={id} mode={active === id ? 'visible' : 'hidden'}>
-          {content}
+          <CrashCatcher tab={`${side}/${id}`}>{content}</CrashCatcher>
         </Activity>
       ))}
     </div>

@@ -8,6 +8,7 @@
     "build": "vite build",
     "lint": "tsc && eslint .",
     "preview": "vite preview",
+    "trace": "node scripts/trace.ts",
     "test": "npm run test:units && npm run test:screens",
     "test:units": "node --test \"src/**/*.test.ts\"",
     "test:screens": "vitest run"
