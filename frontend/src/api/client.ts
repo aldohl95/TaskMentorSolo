@@ -50,6 +50,9 @@ export const api = {
     read(schema, { method: 'GET', url, ...options }),
   post: <T>(url: string, data: unknown, schema: z.ZodType<T>, options: { signedIn?: boolean } = {}) =>
     read(schema, { method: 'POST', url, data, ...options }),
+  postWithoutReply: async (url: string, data: unknown, options: { signedIn?: boolean } = {}): Promise<void> => {
+    await send({ method: 'POST', url, data, ...options });
+  },
   put: <T>(url: string, data: unknown, schema: z.ZodType<T>) => read(schema, { method: 'PUT', url, data }),
   delete: async (url: string): Promise<void> => {
     await send({ method: 'DELETE', url });

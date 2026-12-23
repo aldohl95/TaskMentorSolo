@@ -8,14 +8,21 @@ import { saveLogin } from '../api/session.ts';
 import type { AuthResponse } from '../api/schemas.ts';
 import { loginAs } from './data.ts';
 
-export const openApp = (login: AuthResponse) => {
-  saveLogin(login);
+export const openAppAt = (path: string, login: AuthResponse | null = null) => {
+  const { pathname, search, hash } = window.location;
+  if (path !== pathname + search + hash) window.history.replaceState(null, '', path);
+  if (login) saveLogin(login);
   render(
     <QueryClientProvider client={createQueryClient()}>
       <App />
     </QueryClientProvider>
   );
   return userEvent.setup();
+};
+
+export const openApp = (login: AuthResponse) => {
+  const { pathname, search, hash } = window.location;
+  return openAppAt(pathname + search + hash, login);
 };
 
 export const openAppAsStudent = () => openApp(loginAs('STUDENT'));
