@@ -1,5 +1,6 @@
 package com.taskmentor.taskmentor.config;
 
+import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.CustomUserDetailsService;
 import com.taskmentor.taskmentor.util.JwtUtil;
 import io.jsonwebtoken.JwtException;
@@ -9,7 +10,6 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
-import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
@@ -52,9 +52,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private void authenticate(String jwt, HttpServletRequest request) {
         try {
             String email = jwtUtil.extractEmail(jwt);
-            UserDetails userDetails = userDetailsService.loadUserByUsername(email);
+            AuthUser userDetails = userDetailsService.loadUserByUsername(email);
 
-            if (jwtUtil.validateToken(jwt, userDetails.getUsername())) {
+            if (jwtUtil.validateToken(jwt, userDetails)) {
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(userDetails, null, userDetails.getAuthorities());
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));

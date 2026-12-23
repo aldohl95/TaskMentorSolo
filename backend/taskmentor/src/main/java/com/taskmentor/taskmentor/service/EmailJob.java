@@ -11,9 +11,11 @@ import java.time.Instant;
 class EmailJob {
 
     private final EmailOutbox outbox;
+    private final OneTimeLinks links;
 
-    EmailJob(EmailOutbox outbox) {
+    EmailJob(EmailOutbox outbox, OneTimeLinks links) {
         this.outbox = outbox;
+        this.links = links;
     }
 
     @Scheduled(fixedDelayString = "${email.send-interval}")
@@ -21,5 +23,6 @@ class EmailJob {
         Instant now = Instant.now();
         outbox.sendDue(now);
         outbox.deleteOldSent(now);
+        links.deleteOld(now);
     }
 }

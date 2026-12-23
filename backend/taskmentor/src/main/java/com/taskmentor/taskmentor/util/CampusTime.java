@@ -23,6 +23,10 @@ public final class CampusTime {
         return TIME.format(from) + " to " + TIME.format(to);
     }
 
+    public static String describe(Instant at, ZoneId campusZone) {
+        return DAY_AND_TIME.format(at.atZone(campusZone));
+    }
+
     public static String describe(Instant startsAt, Instant endsAt, ZoneId campusZone) {
         return DAY_AND_TIME.format(startsAt.atZone(campusZone)) + " to " + TIME.format(endsAt.atZone(campusZone));
     }
