@@ -33,7 +33,7 @@ public interface StudentProfileRepository extends JpaRepository<StudentProfile, 
         }
     }
 
-    @Query("SELECT s FROM StudentProfile s JOIN FETCH s.user u WHERE lower(u.email) = lower(:email)")
+    @Query("SELECT s FROM StudentProfile s JOIN FETCH s.user u WHERE u.email = :email")
     Optional<StudentProfile> findByWholeEmail(@Param("email") String email);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)

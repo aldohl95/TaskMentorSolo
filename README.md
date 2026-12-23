@@ -188,7 +188,7 @@ Admins approve mentors, so nobody can mentor until there is one. The app has no 
 once, by hand, in the database:
 
 1. Sign up in the app with a new account for this. An admin account shows only the admin page.
-2. Run this against the database, with that account's email:
+2. Run this against the database, with that account's email in lowercase (emails are stored that way):
    ```sql
    INSERT INTO user_roles (user_id, role)
    SELECT user_id, 'ADMIN' FROM users WHERE email = 'you@example.com'
@@ -219,6 +219,9 @@ Errors are [RFC 9457](https://www.rfc-editor.org/rfc/rfc9457) problem details
 {"status": 409, "title": "Conflict", "detail": "Email already registered"}
 {"status": 400, "detail": "Validation failed", "errors": {"email": "Invalid email format"}}
 ```
+
+Emails are stored trimmed and in lowercase, so sign-up, login and the admin's student search ignore capitals and
+surrounding spaces: `Maya@College.edu` and `maya@college.edu` are the same account.
 
 | Status | Meaning |
 |---|---|
@@ -345,6 +348,8 @@ The schema is managed by [Flyway](https://flywaydb.org). The migrations in
 - To change the schema, add a new `V<next>__short_description.sql`. **Never edit a migration that has been applied.**
 - Enum-valued columns have `CHECK` constraints, so adding an enum value needs a migration that replaces the constraint.
 - Column sizes match the request validation limits (`@Size`), and a test sends every field at its maximum length.
+- `V15` lowercases existing emails. If two local accounts differ only in capitals or surrounding spaces, startup stops
+  and names the email: recreate the database as below.
 
 A database created before Flyway was added (by Hibernate's `ddl-auto=update`) cannot be adopted, and startup
 stops with Flyway's "non-empty schema" error. No production data exists yet, so drop and recreate it:

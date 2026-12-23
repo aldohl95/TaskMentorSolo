@@ -1,12 +1,12 @@
 package com.taskmentor.taskmentor.dto;
 
+import com.taskmentor.taskmentor.model.User;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
 
 public class RegisterRequest {
-
 
     @NotBlank(message = "Email is required")
     @Email(message = "Invalid email format")
@@ -20,24 +20,16 @@ public class RegisterRequest {
 
     @NotBlank(message = "Role is required")
     @Pattern(regexp = "(?i)STUDENT|MENTOR", message = "Role must be STUDENT or MENTOR")
-    private String role; // "STUDENT" or "MENTOR"
+    private String role;
 
-    // Constructors
     public RegisterRequest() {}
 
-    public RegisterRequest(String email, String password, String role) {
-        this.email = email;
-        this.password = password;
-        this.role = role;
-    }
-
-    // Getters and Setters
     public String getEmail() {
         return email;
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = User.normalizeEmail(email);
     }
 
     public String getPassword() {

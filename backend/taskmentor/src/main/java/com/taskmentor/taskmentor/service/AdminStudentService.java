@@ -33,7 +33,7 @@ public class AdminStudentService {
 
     @Transactional(readOnly = true)
     public AdminStudentResponse findByEmail(String email) {
-        return studentProfileRepository.findByWholeEmail(email.strip()).map(this::toResponse)
+        return studentProfileRepository.findByWholeEmail(email).map(this::toResponse)
                 .orElseThrow(() -> new NotFoundException("No student has that email"));
     }
 
