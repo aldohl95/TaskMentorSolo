@@ -1,12 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { answerDialog, makeTimeSkippable, openAppAsStudent, openTab, skipMinutes } from '../test/app.tsx';
-import { booking, cancelledBooking, mentor, openSlot, ownStudent } from '../test/data.ts';
+import { booking, cancelledBooking, directory, mentor, openSlot, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 beforeEach(() => {
   server.on('GET /students/profile', ok(ownStudent));
-  server.on('GET /mentors/search', ok([mentor]));
+  server.on('GET /mentors/directory', ok(directory(mentor)));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/2/slots', ok([openSlot]));
 });
@@ -56,13 +56,13 @@ test('saving the profile sends the edits and confirms', async () => {
 });
 
 test('mentors that fail to load offer a retry', async () => {
-  server.on('GET /mentors/search', fails());
+  server.on('GET /mentors/directory', fails());
   const user = openAppAsStudent();
   await openTab(user, 'Find a tutor');
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load mentors");
 
-  server.on('GET /mentors/search', ok([mentor]));
+  server.on('GET /mentors/directory', ok(directory(mentor)));
   await user.click(screen.getByRole('button', tryAgain));
   expect(await screen.findByText('Grace Hopper')).toBeTruthy();
 });
@@ -72,24 +72,24 @@ test('a search that fails does not leave the old results looking like its answer
   await openTab(user, 'Find a tutor');
   await screen.findByText('Grace Hopper');
 
-  server.on('GET /mentors/search', fails());
+  server.on('GET /mentors/directory', fails());
   await user.type(screen.getByRole('searchbox'), 'cobol');
   await user.click(screen.getByRole('button', { name: 'Search' }));
 
   expect((await screen.findByRole('alert')).textContent).toContain("couldn't load mentors");
   expect(screen.queryByText('Grace Hopper')).toBeNull();
-  expect(server.requests('GET /mentors/search').at(-1)?.params).toEqual({ keyword: 'cobol' });
+  expect(server.requests('GET /mentors/directory').at(-1)?.params).toEqual({ keyword: 'cobol', size: 20 });
 });
 
 test('searching for the same words again asks the server again', async () => {
   const user = openAppAsStudent();
   await openTab(user, 'Find a tutor');
   await screen.findByText('Grace Hopper');
-  const before = server.requests('GET /mentors/search').length;
+  const before = server.requests('GET /mentors/directory').length;
 
   await user.click(screen.getByRole('button', { name: 'Search' }));
 
-  await waitFor(() => expect(server.requests('GET /mentors/search').length).toBe(before + 1));
+  await waitFor(() => expect(server.requests('GET /mentors/directory').length).toBe(before + 1));
 });
 
 test('bookings that fail to load offer a retry and never look like an empty list', async () => {

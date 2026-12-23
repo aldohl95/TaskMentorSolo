@@ -3,7 +3,7 @@ import { beforeEach, expect, onTestFinished, test, vi } from 'vitest';
 import { api } from '../api/client.ts';
 import { startErrorReports } from '../errorReports/errorReports.ts';
 import { makeTimeSkippable, openAppAsMentor, openAppAsStudent, openAppAt, openTab, skipMinutes } from '../test/app.tsx';
-import { approvedMentor, booking, mentor, ownStudent, slot } from '../test/data.ts';
+import { approvedMentor, booking, directory, mentor, ownStudent, slot } from '../test/data.ts';
 import { neverReplies, ok, server } from '../test/fakeServer.ts';
 
 vi.mock('../pages/ForgotPassword', () => ({
@@ -18,7 +18,7 @@ const impossibleDate = { ...booking, startsAt: '2099-13-45T10:00:00-08:00' };
 beforeEach(() => {
   vi.spyOn(console, 'error').mockImplementation(() => {});
   server.on('GET /students/profile', ok(ownStudent));
-  server.on('GET /mentors/search', ok([mentor]));
+  server.on('GET /mentors/directory', ok(directory(mentor)));
   server.on('GET /bookings/student', ok([impossibleDate]));
   server.on('POST /error-reports', { status: 202 });
 });
@@ -85,7 +85,7 @@ test('trying again waits only five seconds for data that never comes', async () 
   await openTab(user, 'My bookings');
   await screen.findByRole('alert');
   server.on('GET /bookings/student', ok([booking]));
-  server.on('GET /mentors/search', neverReplies);
+  server.on('GET /mentors/directory', neverReplies);
 
   await user.click(tryAgain());
   await skipMinutes(4 / 60);

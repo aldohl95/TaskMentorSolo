@@ -1,26 +1,20 @@
-import { useQuery } from '@tanstack/react-query';
-import { useState, type FormEvent } from 'react';
-import { mentorSearchQuery, tutoredSubjectsQuery } from '../api/queries.ts';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { tutorDirectoryQuery, tutoredSubjectsQuery } from '../api/queries.ts';
 import type { MentorProfileResponse, SubjectId } from '../api/schemas.ts';
-import useAuth from '../auth/useAuth';
-import { courseName } from '../utils/courseName';
 import { INPUT_CLASS } from '../utils/inputClass';
-import { describeStanding } from '../utils/standing';
-import { CARD, CHIP, MAIN_BUTTON, PAGE_TITLE } from '../utils/styles';
-import Avatar from './Avatar';
+import { CHIP, MAIN_BUTTON, PAGE_TITLE, TALL_QUIET_BUTTON } from '../utils/styles';
+import { momentsShown } from '../utils/tutorTimes';
+import useNow from '../utils/useNow';
+import useReloadWhenPassed from '../utils/useReloadWhenPassed';
 import BookSessionDialog from './BookSessionDialog';
 import Field from './Field';
 import Loaded from './Loaded';
+import LoadFailed from './LoadFailed';
+import TutorCard from './TutorCard';
 
-const LONGEST_BIO = 140;
-
-const tutors = (mentor: MentorProfileResponse) =>
-  (mentor.tasks ?? [])
-    .flatMap(({ course }) => (course ? [courseName(course)] : []))
-    .sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))
-    .join(', ');
-
-const shortBio = (bio: string) => (bio.length > LONGEST_BIO ? `${bio.slice(0, LONGEST_BIO).trimEnd()}…` : bio);
+const PAGE = 20;
+const MOST = 500;
 
 interface FindTutorPageProps {
   subjectId: SubjectId | null;
@@ -33,27 +27,65 @@ function FindTutorPage({ subjectId, onSubject, onBooked }: FindTutorPageProps) {
   const [searched, setSearched] = useState('');
   const [courseNumber, setCourseNumber] = useState('');
   const [selected, setSelected] = useState<MentorProfileResponse | null>(null);
-  const { user } = useAuth();
+  const [size, setSize] = useState(PAGE);
+  const firstNew = useRef<HTMLHeadingElement>(null);
+  const askedWith = useRef<HTMLButtonElement>(null);
+  const queryClient = useQueryClient();
+  const now = useNow();
   const subjects = useQuery(tutoredSubjectsQuery);
   const subject = subjects.data?.find((option) => option.subjectId === subjectId);
   const number = subject?.courseNumbers.find((option) => option === courseNumber);
-  const mentors = useQuery(
-    mentorSearchQuery({
-      ...(searched && { keyword: searched }),
-      ...(subject && { subjectId: subject.subjectId }),
-      ...(number && { courseNumber: number })
-    })
-  );
+  const filters = {
+    ...(searched && { keyword: searched }),
+    ...(subject && { subjectId: subject.subjectId }),
+    ...(number && { courseNumber: number })
+  };
+  const { data, isError, refetch } = useQuery(tutorDirectoryQuery(filters, size));
+  const before = data ? undefined : queryClient.getQueryData(tutorDirectoryQuery(filters, size - PAGE).queryKey);
+  const shown = data ?? before;
+  useReloadWhenPassed(momentsShown(shown?.tutors ?? []), now, refetch);
+
+  useEffect(() => {
+    if (!data || !askedWith.current) return;
+    const buttonGone = !askedWith.current.isConnected;
+    askedWith.current = null;
+    if (buttonGone && document.activeElement === document.body) firstNew.current?.focus();
+  }, [data]);
+
+  const showMore = (button: HTMLButtonElement) => {
+    if (before) return;
+    askedWith.current = button;
+    setSize(size + PAGE);
+  };
+
+  const tryMoreAgain = (button: HTMLButtonElement) => {
+    askedWith.current = button;
+    refetch();
+  };
+
+  const startOver = () => {
+    askedWith.current = null;
+    setSize(PAGE);
+  };
 
   const handleSearch = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    if (keyword === searched) mentors.refetch();
-    else setSearched(keyword);
+    if (keyword === searched) refetch();
+    else {
+      setSearched(keyword);
+      startOver();
+    }
   };
 
   const handleSubject = (chosen: SubjectId | null) => {
     onSubject(chosen);
     setCourseNumber('');
+    startOver();
+  };
+
+  const handleCourse = (chosen: string) => {
+    setCourseNumber(chosen);
+    startOver();
   };
 
   const handleBooked = () => {
@@ -100,7 +132,7 @@ function FindTutorPage({ subjectId, onSubject, onBooked }: FindTutorPageProps) {
             {subject && (
               <div className="w-full sm:w-60">
                 <Field label="Course">
-                  <select value={number ?? ''} onChange={(e) => setCourseNumber(e.target.value)} className={INPUT_CLASS}>
+                  <select value={number ?? ''} onChange={(e) => handleCourse(e.target.value)} className={INPUT_CLASS}>
                     <option value="">Any course</option>
                     {subject.courseNumbers.map((option) => (
                       <option key={option} value={option}>{subject.name} {option}</option>
@@ -113,44 +145,37 @@ function FindTutorPage({ subjectId, onSubject, onBooked }: FindTutorPageProps) {
         )}
       </Loaded>
 
-      <Loaded query={mentors} what="mentors">
-        {(results) => {
-          const found = results.filter((mentor) => mentor.userId !== user?.userId);
-          return found.length === 0 ? (
+      <Loaded query={{ data: shown?.tutors, isError: isError && !before, refetch }} what="mentors">
+        {(cards) =>
+          cards.length === 0 ? (
             <p className="text-lg">No tutors match. Try another subject or a shorter search.</p>
           ) : (
-            <div className="grid lg:grid-cols-2 gap-5">
-              {found.map((mentor) => (
-                <article key={mentor.mentorId} className={`${CARD} flex flex-col gap-3.5 min-w-0`}>
-                  <div className="flex items-center gap-4">
-                    <Avatar person={mentor} photoUrl={mentor.photoUrl} large />
-                    <div className="min-w-0">
-                      <h2 className="text-xl font-bold leading-snug break-words">{mentor.firstName} {mentor.lastName}</h2>
-                      <p className="text-mauve break-words">{describeStanding(mentor)}</p>
-                    </div>
-                  </div>
-                  {tutors(mentor) && <p className="font-semibold">Tutors: {tutors(mentor)}</p>}
-                  {mentor.bio && <p className="text-mauve break-words">{shortBio(mentor.bio)}</p>}
-                  {mentor.expertise && (
-                    <p className="text-mauve break-words">
-                      <span className="font-semibold">Expertise:</span> {mentor.expertise}
-                    </p>
-                  )}
-                  <div className="mt-auto pt-1">
-                    <button
-                      type="button"
-                      onClick={() => setSelected(mentor)}
-                      aria-label={`See times with ${mentor.firstName} ${mentor.lastName}`}
-                      className={MAIN_BUTTON}
-                    >
-                      See times
-                    </button>
-                  </div>
-                </article>
-              ))}
-            </div>
-          );
-        }}
+            <>
+              <p className="text-mauve">All times are campus time.</p>
+              <div className="grid lg:grid-cols-2 gap-5">
+                {cards.map((card, index) => (
+                  <TutorCard
+                    key={card.mentor.mentorId}
+                    card={card}
+                    courseChosen={number !== undefined}
+                    now={now}
+                    nameRef={index === size - PAGE ? firstNew : undefined}
+                    onSeeTimes={setSelected}
+                  />
+                ))}
+              </div>
+              {before && isError ? (
+                <LoadFailed message="We couldn't load more tutors." onRetry={tryMoreAgain} />
+              ) : before || (shown?.more && size < MOST) ? (
+                <button type="button" onClick={(e) => showMore(e.currentTarget)} aria-disabled={before !== undefined} className={TALL_QUIET_BUTTON}>
+                  {before ? 'Loading...' : 'Show more'}
+                </button>
+              ) : (
+                shown?.more && <p>Showing the first {MOST} tutors. Choose a subject or search to narrow the list.</p>
+              )}
+            </>
+          )
+        }
       </Loaded>
 
       {selected && (

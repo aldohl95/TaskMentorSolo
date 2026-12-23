@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { answerDialog, openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
-import { approvedMentor, booking, cancelledBooking, mentor, openSlot, slot, ownStudent } from '../test/data.ts';
+import { approvedMentor, booking, cancelledBooking, directory, mentor, openSlot, slot, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const waiting = { ...approvedMentor, approvalStatus: 'WAITING', tasks: [] };
@@ -127,11 +127,11 @@ test('a standing changed by an admin is the one saved, even if the page was alre
 
 test('students see each mentor’s standing with what fits it', async () => {
   server.on('GET /students/profile', ok(ownStudent));
-  server.on('GET /mentors/search', ok([
+  server.on('GET /mentors/directory', ok(directory(
     { ...mentor, mentorId: 1 },
     { ...mentor, ...professor, mentorId: 2 },
     { ...mentor, ...peer, mentorId: 3 }
-  ]));
+  )));
   server.on('GET /bookings/student', ok([{ ...booking, mentor: { ...mentor, ...professor, tasks: null } }]));
   const user = openAppAsStudent();
 
@@ -229,11 +229,11 @@ test('a mentor removed while publishing hours is told, and Availability closes',
 
 test('a student booking a mentor who was just removed stops being offered their times', async () => {
   server.on('GET /students/profile', ok(ownStudent));
-  server.on('GET /mentors/search', ok([mentor]));
+  server.on('GET /mentors/directory', ok(directory(mentor)));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/2/slots', ok([openSlot]));
   server.on('POST /bookings', () => {
-    server.on('GET /mentors/search', ok([]));
+    server.on('GET /mentors/directory', ok(directory()));
     server.on('GET /mentors/2/slots', fails(404, 'Mentor not found'));
     return fails(409, 'This session was cancelled');
   });

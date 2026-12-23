@@ -47,10 +47,12 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   task for it. An admin can withdraw an approval, and a mentor can drop a course.
 - **Task menu:** mentors create, edit, and delete tasks with a title, description, duration (15-180 min), and
   category (resume review, mock interview, career advice, office hours).
-- **Mentor search:** students search the mentor directory by keyword, and by subject and course for tutoring (the API also filters by industry and expertise).
+- **Find a tutor:** students search by keyword, subject and course. Tutors come soonest first, 20 at a time, each with their next open
+  time and next drop-in for the chosen course. Times that clash with the student's own sessions are left out.
 - **Availability:** mentors publish weekly hours, in person or online, split into slots with a seat limit.
 - **Drop-in sessions:** a mentor can publish group hours as drop-in. Students don't book; they turn up and check in with the
-  session's code, which the tutor shows. Checking in needs a signed-in student with a college ID.
+  session's code, which the tutor shows. Checking in needs a signed-in student with a college ID. Students see a tutor's next
+  five drop-ins, with the room or meeting link.
 - **College IDs:** students add their 9-digit college ID, needed only for tutoring. Other people never see it in the app.
   Once it's on confirmed hours, only an admin can change it, with a reason that is recorded.
 - **Tutoring hours:** after a tutoring session, its tutor logs the minutes and who came, within 7 days. Each student
@@ -72,8 +74,8 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   and a student cannot hold overlapping bookings or more than 8 upcoming ones.
 - **Cancelling:** students can cancel until 2 hours before an in-person session or 1 hour before an online one, and are
   warned when a booking is already past that point.
-- **Private contact details:** the mentor's email and meeting link are shown only to students with an active booking,
-  and are hidden once the session ends.
+- **Private contact details:** the mentor's email and a booked session's meeting link are shown only to students with an active
+  booking, and are hidden once the session ends. An online drop-in's link is shown to every student with a verified email.
 - **Confirmations and reminders:** booking emails the student the time, place or link, and the last time to cancel. They're
   reminded 24 hours and 1 hour before. A reminder whose moment had passed when they booked is skipped, and a moved session
   gets new ones.
@@ -389,13 +391,20 @@ booking. In a student's list, `overlapsBookingIds` names their other active book
 A session whose `coursesOnly` is true and whose `courses` is empty is paused. Students can't see or book it.
 
 Anyone can find tutors with `GET /api/subjects/tutored`, then
-`GET /api/mentors/search?subjectId=1&courseNumber=151`. Deleting a task hides it, so bookings already made keep its name.
+`GET /api/mentors/search?subjectId=1&courseNumber=151`, which also takes `keyword`, or `industry` or `expertise`, and shows no times.
+Deleting a task hides it, so bookings already made keep its name.
 
-Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, book one with `POST /api/bookings`, and
-cancel with `POST /api/bookings/{bookingId}/cancel`. Booking a topic the session doesn't allow is a 409, and so is booking a drop-in, or tutoring without a college ID. Students
-check in to a drop-in with `POST /api/check-ins` and `{"code": "..."}`; a wrong code is a 404, and outside the window from
-15 minutes before to 15 minutes after the session it's a 409. Repeating a cancel is safe: it returns the cancelled booking and
-frees the seat only once.
+The app itself uses `GET /api/mentors/directory?keyword=&subjectId=1&courseNumber=151&size=20`, for students only. It sorts tutors by their
+`nextOpen` time or `nextDropIn`, whichever is sooner, and `more` says whether there are others. `size` is 1 to 500, 20 if left out.
+`GET /api/mentors/{mentorId}/drop-ins`, also for students, lists a tutor's next five drop-ins. Neither returns a check-in code, and a
+meeting link is there only for drop-ins.
+
+Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, which leaves out times that clash with their
+own sessions, book one with `POST /api/bookings`, and cancel with `POST /api/bookings/{bookingId}/cancel`. Booking a topic
+the session doesn't allow is a 409, and so is booking a drop-in, or tutoring without a college ID. Students check in to a
+drop-in with `POST /api/check-ins` and `{"code": "..."}`; a wrong code is a 404, and outside the window from 15 minutes
+before to 15 minutes after the session it's a 409. Repeating a cancel is safe: it returns the cancelled booking and frees the
+seat only once.
 
 Hours for tutoring sessions:
 

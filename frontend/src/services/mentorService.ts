@@ -1,11 +1,11 @@
-import { z } from 'zod';
 import { api } from '../api/client.ts';
 import {
   MentorProfileResponseSchema,
   OwnMentorProfileResponseSchema,
+  TutorDirectoryResponseSchema,
   type MentorId,
   type MentorProfileRequest,
-  type MentorSearchParams
+  type TutorFilters
 } from '../api/schemas.ts';
 
 const mentorService = {
@@ -14,8 +14,8 @@ const mentorService = {
   getMyProfile: () => api.get('/mentors/profile', OwnMentorProfileResponseSchema),
   getMentorProfile: (mentorId: MentorId) =>
     api.get(`/mentors/${mentorId}/profile`, MentorProfileResponseSchema, { needsLogin: false }),
-  searchMentors: (params: MentorSearchParams = {}) =>
-    api.get('/mentors/search', z.array(MentorProfileResponseSchema), { params, needsLogin: false })
+  findTutors: (filters: TutorFilters, size: number) =>
+    api.get('/mentors/directory', TutorDirectoryResponseSchema, { params: { ...filters, size } })
 };
 
 export default mentorService;

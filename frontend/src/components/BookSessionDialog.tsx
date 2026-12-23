@@ -10,7 +10,11 @@ import { courseName, courseNames } from '../utils/courseName';
 import type { MentorProfileResponse, OpenSlotResponse, SlotId, SubjectId, TaskResponse } from '../api/schemas.ts';
 import { INPUT_CLASS } from '../utils/inputClass';
 import { BAD_NOTICE, MAIN_BUTTON, TALL_QUIET_BUTTON, WARNING_NOTICE } from '../utils/styles';
+import { hasStarted } from '../utils/tutorTimes';
+import useNow from '../utils/useNow';
+import useReloadWhenPassed from '../utils/useReloadWhenPassed';
 import Dialog from './Dialog';
+import DropInHours from './DropInHours';
 import Field from './Field';
 import Loaded from './Loaded';
 
@@ -25,8 +29,11 @@ const allows = (slot: OpenSlotResponse, task: TaskResponse | null) =>
   !slot.coursesOnly || slot.courses.some(({ courseId }) => courseId === task?.course?.courseId);
 
 function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDialogProps) {
+  const now = useNow();
   const openTimes = useQuery(openTimesQuery(mentor.mentorId));
-  const book = useSave(bookingService.createBooking, [KEYS.bookings, KEYS.slots, KEYS.mentorSearch, KEYS.tutored]);
+  useReloadWhenPassed(openTimes.data?.map(({ startsAt }) => startsAt) ?? [], now, openTimes.refetch);
+  const upcoming = openTimes.data?.filter((slot) => !hasStarted(slot, now));
+  const book = useSave(bookingService.createBooking, [KEYS.bookings, KEYS.slots, KEYS.mentorToBook, KEYS.tutored]);
   const [selectedId, setSelectedId] = useState<SlotId | null>(null);
   const latest = useQuery(mentorToBookQuery(mentor));
   const tasks = latest.data?.tasks ?? [];
@@ -40,7 +47,7 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
   const taskGone = task !== null && !tasks.some((offered) => offered.taskId === task.taskId);
   const [studentMsg, setStudentMsg] = useState('');
   const [error, setError] = useState('');
-  const selected = openTimes.data?.find((slot) => slot.slotId === selectedId && allows(slot, task));
+  const selected = upcoming?.find((slot) => slot.slotId === selectedId && allows(slot, task));
 
   const handleTopic = (chosen: TaskResponse | null) => {
     setTask(chosen);
@@ -66,7 +73,9 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
 
   return (
     <Dialog title={`Book Session with ${mentor.firstName}`} busy={book.isPending} onClose={onClose}>
-      <p className="text-mauve mb-5">All times are campus time.</p>
+      <p className="text-mauve mb-5">
+        All times are campus time. Times that clash with your other sessions aren&apos;t shown.
+      </p>
       {error && <div role="alert" className={`mb-5 ${BAD_NOTICE}`}>{error}</div>}
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -93,7 +102,7 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
 
         <fieldset>
           <legend className="font-semibold mb-1.5">Open times</legend>
-          <Loaded query={openTimes} what="open times">
+          <Loaded query={{ data: upcoming, isError: openTimes.isError, refetch: openTimes.refetch }} what="open times">
             {(slots) =>
               slots.length === 0 ? (
                 <p className="text-mauve">No open times right now.</p>
@@ -105,6 +114,9 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
                 </p>
               ) : (
                 <div className="space-y-4">
+                  {!task && slots.some((slot) => !allows(slot, task)) && (
+                    <p className="text-mauve">Some times are only for certain courses. Choose a topic to see them.</p>
+                  )}
                   {groupByCampusDate(slots.filter((slot) => allows(slot, task))).map((day) => (
                     <div key={day[0].slotId} className="space-y-2">
                       <h3 className="font-semibold">{campusDate(day[0].startsAt)}</h3>
@@ -138,6 +150,8 @@ function BookSessionDialog({ mentor, course, onClose, onBooked }: BookSessionDia
             }
           </Loaded>
         </fieldset>
+
+        <DropInHours mentorId={mentor.mentorId} />
 
         <Field label="Message (optional)">
           <textarea

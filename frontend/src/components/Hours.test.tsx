@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { openApp, openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
-import { approvedMentor, loginAs, ownStudent } from '../test/data.ts';
+import { approvedMentor, directory, loginAs, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const times = { startsAt: '2026-12-20T10:00:00-08:00', endsAt: '2026-12-20T10:30:00-08:00' };
@@ -83,7 +83,7 @@ const waiting = { attendanceId: 70, slotId: 8, ...times, mentorName: 'Grace Hopp
 const openBookings = async (rows: unknown[]) => {
   server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /bookings/student', ok([]));
-  server.on('GET /mentors/search', ok([]));
+  server.on('GET /mentors/directory', ok(directory()));
   server.on('GET /attendance/mine', ok(rows));
   return openAppAsStudent('/bookings');
 };
@@ -203,7 +203,7 @@ test('a session whose logging has closed shows its log and reason, with nothing 
 test('a student is told when their hours could not load', async () => {
   server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /bookings/student', ok([]));
-  server.on('GET /mentors/search', ok([]));
+  server.on('GET /mentors/directory', ok(directory()));
   server.on('GET /attendance/mine', fails(500));
   const user = openAppAsStudent();
   await openTab(user, 'My bookings');

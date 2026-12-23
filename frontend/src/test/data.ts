@@ -165,3 +165,8 @@ export const cancelledBooking = (cancelledBy: CancelledBy) =>
     cancelledAt: '2026-01-02T10:00:00-08:00',
     cancelledBy
   });
+
+export const directory = (...mentors: unknown[]) => ({
+  tutors: mentors.map((each) => ({ mentor: each, nextOpen: null, nextDropIn: null })),
+  more: false
+});

@@ -3,7 +3,7 @@ import { beforeEach, expect, onTestFinished, test } from 'vitest';
 import { z } from 'zod';
 import { api } from '../api/client.ts';
 import { answerDialog, openAppAsStudent, openAppAt, openTab } from '../test/app.tsx';
-import { booking, ownStudent } from '../test/data.ts';
+import { booking, directory, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 import { startErrorReports } from './errorReports.ts';
 
@@ -11,7 +11,7 @@ const REPORTS = 'POST /error-reports';
 
 beforeEach(() => {
   server.on('GET /students/profile', ok(ownStudent));
-  server.on('GET /mentors/search', ok([]));
+  server.on('GET /mentors/directory', ok(directory()));
   server.on('GET /bookings/student', ok([]));
   server.on(REPORTS, { status: 202 });
 });

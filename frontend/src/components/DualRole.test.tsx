@@ -2,7 +2,7 @@ import { act, cleanup, screen } from '@testing-library/react';
 import { saveLogin } from '../api/session.ts';
 import { beforeEach, expect, test } from 'vitest';
 import { openAppAsStudent, openAppAt, openTab } from '../test/app.tsx';
-import { approvedMentor, loginAs, mentor, ownStudent } from '../test/data.ts';
+import { approvedMentor, directory, loginAs, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const BOTH = ['STUDENT' as const, 'MENTOR' as const];
@@ -17,7 +17,7 @@ beforeEach(() => {
   server.on('GET /mentors/profile', ok(approvedMentor));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /bookings/mentor', ok([]));
-  server.on('GET /mentors/search', ok([]));
+  server.on('GET /mentors/directory', ok(directory()));
 });
 
 const side = (name: string) => screen.getByRole('button', { name });
@@ -90,16 +90,6 @@ test('a student applies as a peer from their student side, then sees their mento
   await user.click(screen.getByRole('button', { name: 'Student' }));
   expect(await screen.findByRole('link', { name: 'Home' })).toBeTruthy();
   expect(screen.queryByRole('button', { name: 'Become a tutor' })).toBeNull();
-});
-
-test('a student tutor does not see their own card when finding mentors', async () => {
-  const self = { ...mentor, mentorId: 9, userId: leo.userId, firstName: 'Leo', lastName: 'Self' };
-  server.on('GET /mentors/search', ok([self, mentor]));
-  const user = openAppAt('/dashboard', leo);
-  await openTab(user, 'Find a tutor');
-
-  expect(await screen.findByText('Grace Hopper')).toBeTruthy();
-  expect(screen.queryByText('Leo Self')).toBeNull();
 });
 
 test('a waiting student tutor is not offered a standing they cannot have', async () => {

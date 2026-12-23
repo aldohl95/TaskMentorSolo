@@ -15,12 +15,12 @@ import type {
   CourseId,
   MentorId,
   MentorProfileResponse,
-  MentorSearchParams,
   MoveWhere,
   ReportRange,
   SessionScope,
   ShortenScope,
   SlotId,
+  TutorFilters,
   UserId
 } from './schemas.ts';
 
@@ -37,7 +37,7 @@ export const KEYS = {
   emailVerified: ['emailVerified'],
   studentProfile: ['studentProfile'],
   mentorProfile: ['mentorProfile'],
-  mentorSearch: ['mentorSearch'],
+  mentorToBook: ['mentorToBook'],
   bookings: ['bookings'],
   slots: ['slots'],
   sessionChanges: ['sessionChanges'],
@@ -65,15 +65,15 @@ export const mentorProfileQuery = queryOptions({
   queryFn: () => nullIfNotFound(mentorService.getMyProfile())
 });
 
-export const mentorSearchQuery = (filters: MentorSearchParams) =>
+export const tutorDirectoryQuery = (filters: TutorFilters, size: number) =>
   queryOptions({
-    queryKey: [...KEYS.mentorSearch, filters],
-    queryFn: () => mentorService.searchMentors(filters)
+    queryKey: [...KEYS.slots, 'directory', filters, size],
+    queryFn: () => mentorService.findTutors(filters, size)
   });
 
 export const mentorToBookQuery = (mentor: MentorProfileResponse) =>
   queryOptions({
-    queryKey: [...KEYS.mentorSearch, 'one', mentor.mentorId],
+    queryKey: [...KEYS.mentorToBook, mentor.mentorId],
     queryFn: () => nullIfNotFound(mentorService.getMentorProfile(mentor.mentorId)),
     initialData: mentor
   });
@@ -151,6 +151,12 @@ export const openTimesQuery = (mentorId: MentorId) =>
   queryOptions({
     queryKey: [...KEYS.slots, 'open', mentorId],
     queryFn: async () => (await nullIfNotFound(bookingService.getBookableSlots(mentorId))) ?? []
+  });
+
+export const dropInsQuery = (mentorId: MentorId) =>
+  queryOptions({
+    queryKey: [...KEYS.slots, 'drop-ins', mentorId],
+    queryFn: async () => (await nullIfNotFound(bookingService.getDropIns(mentorId))) ?? { dropIns: [], more: false }
   });
 
 export const adminMentorsQuery = (status: ApprovalStatus) =>

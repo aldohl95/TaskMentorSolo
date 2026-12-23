@@ -20,6 +20,7 @@ HTMLDialogElement.prototype.close = function () {
 beforeEach(() => {
   server.on('POST /auth/logout', { status: 204 });
   server.on('GET /subjects/tutored', ok([]));
+  server.on('GET /mentors/2/drop-ins', ok({ dropIns: [], more: false }));
   server.on('GET /mentors/profile', fails(404));
   server.on('GET /availability/hours', ok([]));
   server.on('GET /attendance/mine', ok([]));

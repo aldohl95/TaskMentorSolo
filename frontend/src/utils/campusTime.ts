@@ -42,11 +42,20 @@ export const browserClock = (now: number) =>
 
 export const browserDay = (now: number) => browserClock(now).slice(0, 10);
 
-export const whenInWords = (startsAt: string, now: number) => {
+const nearDay = (startsAt: string, now: number) => {
   const today = campusDayOf(now, startsAt);
   const day = startsAt.slice(0, 10);
   if (day === today) return 'today';
-  return day === shiftDays(today, 1) ? 'tomorrow' : `on ${campusShortDate(startsAt)}`;
+  return day === shiftDays(today, 1) ? 'tomorrow' : null;
+};
+
+export const whenInWords = (startsAt: string, now: number) => nearDay(startsAt, now) ?? `on ${campusShortDate(startsAt)}`;
+
+const NEAR_DAY = { today: 'Today', tomorrow: 'Tomorrow' };
+
+export const dayAndTime = (startsAt: string, now: number) => {
+  const near = nearDay(startsAt, now);
+  return `${near ? NEAR_DAY[near] : campusShortDate(startsAt)}, ${campusClockTime(startsAt)}`;
 };
 
 export const cancelMoment = ({ startsAt, cancelUntil }: { startsAt: string; cancelUntil: string }) =>
