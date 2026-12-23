@@ -55,8 +55,7 @@ public class BookingService {
         if (!mentorProfileRepository.existsByMentorIdAndApprovalStatus(mentorId, ApprovalStatus.APPROVED)) {
             throw new NotFoundException("Mentor not found");
         }
-        return slotRepository.findBookable(mentorId, userId, Instant.now()).stream()
-                .filter(slot -> !slot.isPaused() && !slot.isDropIn()).map(this::toOpenSlot).toList();
+        return slotRepository.findBookable(mentorId, userId, Instant.now()).stream().map(this::toOpenSlot).toList();
     }
 
     @Transactional

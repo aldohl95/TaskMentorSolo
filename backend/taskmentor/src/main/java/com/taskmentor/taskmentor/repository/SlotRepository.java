@@ -22,6 +22,20 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     String COURSE_SUBJECTS = "listedCourses.subject";
     String RULE = "rule";
 
+    String NO_CLASH = "NOT EXISTS (SELECT b FROM Booking b WHERE b.student.user.userId = :userId "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED "
+            + "AND b.slot.startsAt < s.endsAt AND b.slot.endsAt > s.startsAt) "
+            + "AND NOT EXISTS (SELECT t FROM Slot t WHERE t.mentor.user.userId = :userId "
+            + "AND t.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN "
+            + "AND t.startsAt < s.endsAt AND t.endsAt > s.startsAt)";
+
+    String RUNNING = "s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN "
+            + "AND (s.coursesOnly = false OR EXISTS (SELECT c FROM s.listedCourses c "
+            + "WHERE c.status = com.taskmentor.taskmentor.enums.CourseStatus.APPROVED))";
+
+    String BOOKABLE = RUNNING + " AND s.dropIn = false AND s.startsAt > :now AND s.bookedCount < s.capacity AND "
+            + NO_CLASH;
+
     interface SlotTime {
         Long getSlotId();
 
@@ -38,10 +52,7 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
 
     @EntityGraph(attributePaths = {COURSES, COURSE_SUBJECTS})
     @Query("SELECT s FROM Slot s WHERE s.mentor.mentorId = :mentorId AND s.mentor.user.userId <> :userId "
-            + "AND s.startsAt > :now "
-            + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN AND s.bookedCount < s.capacity "
-            + "AND NOT EXISTS (SELECT b FROM Booking b WHERE b.slot = s AND b.student.user.userId = :userId "
-            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED) ORDER BY s.startsAt")
+            + "AND " + BOOKABLE + " ORDER BY s.startsAt")
     List<Slot> findBookable(@Param("mentorId") Long mentorId, @Param("userId") Long userId, @Param("now") Instant now);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
