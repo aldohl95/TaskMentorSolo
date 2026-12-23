@@ -13,6 +13,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -67,6 +68,28 @@ class QueryCountTest extends HoursTest {
         assertEquals(1, queriesFor("/api/mentors/search", null));
         assertEquals(1, queriesFor("/api/mentors/search?keyword=querycount", null));
         assertEquals(1, queriesFor("/api/mentors/search?subjectId=" + subjectId, null));
+    }
+
+    @Test
+    void theTutorDirectory_takesNoExtraQueriesForMoreTutorsSessionsOrCourses() throws Exception {
+        Session admin = admin();
+        Session student = studentWithProfile();
+        long subjectId = createSubject(admin, uniqueSubject());
+        String directory = "/api/mentors/directory?subjectId=" + subjectId;
+        List<Long> counts = new ArrayList<>();
+        for (int tutors = 1; tutors <= 6; tutors++) {
+            Mentor mentor = mentorNamed("Directory", tutors);
+            long courseId = approvedCourse(admin, mentor, subjectId, "151");
+            long slotId = createSlot(mentor, Duration.ofDays(tutors), "ONLINE", 3);
+            doPut("/api/availability/slots/" + slotId + "/topics", mentor.session(),
+                    Map.of("scope", "SESSION", "courseIds", List.of(courseId))).andExpect(status().isOk());
+            publishDropIns(mentor, courseId, LocalDate.now(CAMPUS).plusWeeks(2), "09:00", "10:00");
+            counts.add(queriesFor(directory, student));
+        }
+
+        assertEquals(1, Set.copyOf(counts).size(), counts.toString());
+        doGet(directory, student).andExpect(jsonPath("$.tutors.length()").value(6))
+                .andExpect(jsonPath("$.tutors[5].nextDropIn.courses.length()").value(1));
     }
 
     @Test

@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { openAppAsStudent, openTab } from '../test/app.tsx';
-import { booking, cancelledBooking, mentor, ownStudent } from '../test/data.ts';
+import { booking, cancelledBooking, directory, mentor, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const at = (now: string) => vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(now) });
@@ -13,7 +13,7 @@ beforeEach(() => {
   at('2099-03-01T12:00:00-08:00');
   server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /bookings/student', ok([]));
-  server.on('GET /mentors/search', ok([mentor]));
+  server.on('GET /mentors/directory', ok(directory(mentor)));
 });
 
 const home = () => screen.findByRole('main');
@@ -109,7 +109,7 @@ test('a subject on Home opens Find a tutor with that subject chosen', async () =
 
   expect(window.location.pathname).toBe('/find');
   expect((await screen.findByRole('button', { name: 'Math' })).getAttribute('aria-pressed')).toBe('true');
-  await waitFor(() => expect(server.requests('GET /mentors/search').at(-1)?.params).toEqual({ subjectId: 40 }));
+  await waitFor(() => expect(server.requests('GET /mentors/directory').at(-1)?.params).toEqual({ subjectId: 40, size: 20 }));
 });
 
 test('subjects that fail to load say so, instead of looking like nobody tutors', async () => {
@@ -125,10 +125,10 @@ test('a subject chosen on Home starts fresh, without an earlier course or search
   await user.selectOptions(await screen.findByLabelText('Course'), 'Math 151');
   await user.type(screen.getByRole('searchbox'), 'jane');
   await user.click(screen.getByRole('button', { name: 'Search' }));
-  await waitFor(() => expect(server.requests('GET /mentors/search').at(-1)?.params).toMatchObject({ keyword: 'jane' }));
+  await waitFor(() => expect(server.requests('GET /mentors/directory').at(-1)?.params).toMatchObject({ keyword: 'jane' }));
 
   await openTab(user, 'Home');
   await user.click(await screen.findByRole('button', { name: 'Math' }));
-  await waitFor(() => expect(server.requests('GET /mentors/search').at(-1)?.params).toEqual({ subjectId: 40 }));
+  await waitFor(() => expect(server.requests('GET /mentors/directory').at(-1)?.params).toEqual({ subjectId: 40, size: 20 }));
   expect(screen.getByRole<HTMLInputElement>('searchbox').value).toBe('');
 });

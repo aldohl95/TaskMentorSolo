@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import {
   AuthResponseSchema,
   BookingResponseSchema,
+  DropInsResponseSchema,
   MentorProfileResponseSchema,
-  OwnMentorProfileResponseSchema
+  OwnMentorProfileResponseSchema,
+  TutorDirectoryResponseSchema
 } from './schemas.ts';
 
 const mentor = {
@@ -102,4 +104,15 @@ test('a refusal or removal always has a reason, and nothing else does', () => {
   assert.equal(accepts('REFUSED', null), false);
   assert.equal(accepts('REMOVED', null), false);
   assert.equal(accepts('APPROVED', 'Which company?'), false);
+});
+
+const dropIn = { slotId: 8, startsAt: '2027-01-12T16:00:00-08:00', endsAt: '2027-01-12T18:00:00-08:00', mode: 'ONLINE', building: null,
+  room: null, meetingLink: 'https://meet.example.com/mia', courses: [{ courseId: 50, subjectId: 40, subject: 'Math', number: '151' }] };
+
+test('reads tutor cards with both kinds of time or neither, and rejects a drop-in without an end', () => {
+  const nextOpen = { startsAt: '2027-01-12T14:00:00-08:00', coursesOnly: false, courses: [] };
+  const directory = { tutors: [{ mentor, nextOpen, nextDropIn: dropIn }, { mentor, nextOpen: null, nextDropIn: null }], more: true };
+  assert.equal(TutorDirectoryResponseSchema.parse(directory).tutors.length, 2);
+  assert.equal(DropInsResponseSchema.parse({ dropIns: [dropIn], more: false }).dropIns[0]?.slotId, 8);
+  assert.equal(DropInsResponseSchema.safeParse({ dropIns: [{ ...dropIn, endsAt: undefined }], more: false }).success, false);
 });

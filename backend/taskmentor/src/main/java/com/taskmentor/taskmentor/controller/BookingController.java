@@ -3,6 +3,7 @@ package com.taskmentor.taskmentor.controller;
 import com.taskmentor.taskmentor.dto.BookingCancelRequest;
 import com.taskmentor.taskmentor.dto.BookingRequest;
 import com.taskmentor.taskmentor.dto.BookingResponse;
+import com.taskmentor.taskmentor.dto.DropInsResponse;
 import com.taskmentor.taskmentor.dto.OpenSlotResponse;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.service.BookingService;
@@ -35,6 +36,12 @@ public class BookingController {
     @PreAuthorize("hasRole('STUDENT')")
     public List<OpenSlotResponse> getBookableSlots(@PathVariable Long mentorId, @AuthenticationPrincipal AuthUser me) {
         return bookingService.getBookableSlots(mentorId, me.userId());
+    }
+
+    @GetMapping("/mentors/{mentorId}/drop-ins")
+    @PreAuthorize("hasRole('STUDENT')")
+    public DropInsResponse getDropIns(@PathVariable Long mentorId, @AuthenticationPrincipal AuthUser me) {
+        return bookingService.getDropIns(mentorId, me.userId());
     }
 
     @PostMapping("/bookings")

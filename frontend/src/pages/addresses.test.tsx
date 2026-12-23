@@ -2,7 +2,7 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import type { AuthResponse } from '../api/schemas.ts';
 import { openAppAt, openTab } from '../test/app.tsx';
-import { approvedMentor, booking, loginAs, mentor, ownStudent, waitingMentor } from '../test/data.ts';
+import { approvedMentor, booking, directory, loginAs, mentor, ownStudent, waitingMentor } from '../test/data.ts';
 import { ok, server, type Reply } from '../test/fakeServer.ts';
 
 const maya = loginAs('STUDENT', { userId: 30 });
@@ -14,7 +14,7 @@ const people = { student: maya, mentor: mia, admin };
 beforeEach(() => {
   server.on('GET /students/profile', ok(ownStudent));
   server.on('GET /mentors/profile', ok(approvedMentor));
-  server.on('GET /mentors/search', ok([mentor]));
+  server.on('GET /mentors/directory', ok(directory(mentor)));
   server.on('GET /bookings/student', ok([]));
 });
 
@@ -85,7 +85,7 @@ test.each([
 test.each([
   ['student', '/mentor/schedule', '/home', 'GET /availability/slots'],
   ['student', '/admin/mentors', '/home', 'GET /admin/mentors'],
-  ['mentor', '/find', '/mentor/today', 'GET /mentors/search'],
+  ['mentor', '/find', '/mentor/today', 'GET /mentors/directory'],
   ['admin', '/mentor/hours', '/admin/mentors', 'GET /availability/hours']
 ] as const)('for the %s the address %s belongs to someone else, so it opens %s without asking for %s', async (who, from, start, route) => {
   openAppAt(from, people[who]);
@@ -108,7 +108,7 @@ test('the next person to sign in starts on their own page, not where the last pe
 });
 
 test('someone whose login ran out returns to the page they were on', async () => {
-  server.on('GET /mentors/search', { status: 401, body: { status: 401, detail: 'Expired' } });
+  server.on('GET /mentors/directory', { status: 401, body: { status: 401, detail: 'Expired' } });
   server.on('GET /bookings/student', { status: 401, body: { status: 401, detail: 'Expired' } });
   const user = openAppAt('/bookings', maya);
   await screen.findByText('Your session expired. Please sign in again.');
@@ -218,7 +218,7 @@ test('a mentorâ€™s photo link is only loaded in Find a tutor, never on an adminâ
   cleanup();
 
   server.on('GET /bookings/student', ok([{ ...booking, mentor: { ...mentor, photoUrl } }]));
-  server.on('GET /mentors/search', ok([{ ...mentor, photoUrl }]));
+  server.on('GET /mentors/directory', ok(directory({ ...mentor, photoUrl })));
   const user = openAppAt('/bookings', maya);
   await screen.findByText('Grace Hopper');
   expect(photos()).toBe(0);

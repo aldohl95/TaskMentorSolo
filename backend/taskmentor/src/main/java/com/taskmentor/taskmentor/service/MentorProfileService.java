@@ -4,7 +4,6 @@ import com.taskmentor.taskmentor.dto.MentorProfileRequest;
 import com.taskmentor.taskmentor.dto.MentorProfileResponse;
 import com.taskmentor.taskmentor.dto.OwnMentorProfileResponse;
 import com.taskmentor.taskmentor.dto.SaveResult;
-import com.taskmentor.taskmentor.dto.TaskResponse;
 import com.taskmentor.taskmentor.enums.ApprovalStatus;
 import com.taskmentor.taskmentor.enums.Role;
 import com.taskmentor.taskmentor.enums.Standing;
@@ -16,7 +15,6 @@ import com.taskmentor.taskmentor.model.User;
 import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.StudentProfileRepository;
 import com.taskmentor.taskmentor.repository.UserRepository;
-import com.taskmentor.taskmentor.util.CourseNumber;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -77,17 +75,14 @@ public class MentorProfileService {
     }
 
     public MentorProfileResponse getProfileByMentorId(Long mentorId) {
-        return mapToResponse(mentorProfileRepository.findByMentorIdAndApprovalStatus(mentorId, ApprovalStatus.APPROVED)
-                .orElseThrow(MentorProfileService::profileNotFound));
+        MentorProfile mentor = mentorProfileRepository.findByMentorIdAndApprovalStatus(mentorId, ApprovalStatus.APPROVED)
+                .orElseThrow(MentorProfileService::profileNotFound);
+        return MentorProfileResponse.withOfferedTasks(mentor);
     }
 
     public List<MentorProfileResponse> searchMentors(String keyword, Long subjectId, String courseNumber) {
-        String words = keyword == null || keyword.isBlank() ? "" : keyword;
-        String number = courseNumber == null || courseNumber.isBlank() ? null : CourseNumber.tidy(courseNumber);
-        if (number != null && subjectId == null) {
-            throw new BadRequestException("Choose a subject for that course number");
-        }
-        return toResponses(mentorProfileRepository.search(words, subjectId, number));
+        TutorFilter filter = TutorFilter.of(keyword, subjectId, courseNumber);
+        return toResponses(mentorProfileRepository.search(filter.keyword(), filter.subjectId(), filter.courseNumber()));
     }
 
     public List<MentorProfileResponse> filterByIndustry(String industry) {
@@ -103,18 +98,11 @@ public class MentorProfileService {
     }
 
     private List<MentorProfileResponse> toResponses(List<MentorProfile> profiles) {
-        return profiles.stream().map(this::mapToResponse).toList();
+        return profiles.stream().map(MentorProfileResponse::withOfferedTasks).toList();
     }
 
     private OwnMentorProfileResponse toOwnResponse(MentorProfile profile) {
-        return new OwnMentorProfileResponse(mapToResponse(profile), profile.getApprovalStatus(),
+        return new OwnMentorProfileResponse(MentorProfileResponse.withOfferedTasks(profile), profile.getApprovalStatus(),
                 profile.getRefusalReason());
-    }
-
-    private MentorProfileResponse mapToResponse(MentorProfile profile) {
-        return MentorProfileResponse.from(profile, profile.getTasks().stream()
-                .filter(task -> !task.isHidden())
-                .map(TaskResponse::from)
-                .toList());
     }
 }

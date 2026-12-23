@@ -23,6 +23,10 @@ public record MentorProfileResponse(
         String photoUrl,
         List<TaskResponse> tasks) {
 
+    public static MentorProfileResponse withOfferedTasks(MentorProfile mentor) {
+        return from(mentor, mentor.getTasks().stream().filter(task -> !task.isHidden()).map(TaskResponse::from).toList());
+    }
+
     public static MentorProfileResponse from(MentorProfile mentor, List<TaskResponse> tasks) {
         return new MentorProfileResponse(
                 mentor.getMentorId(),

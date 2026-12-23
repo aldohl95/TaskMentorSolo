@@ -1,9 +1,8 @@
-import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
-import { BAD_NOTICE, MAIN_BUTTON } from '../utils/styles';
+import LoadFailed from './LoadFailed';
 
 interface LoadedProps<T> {
-  query: UseQueryResult<T>;
+  query: { data: T | undefined; isError: boolean; refetch: () => unknown };
   what: string;
   children: (data: T) => ReactNode;
 }
@@ -14,19 +13,13 @@ function Loaded<T>({ query, what, children }: LoadedProps<T>) {
   return (
     <>
       {isError && (
-        <div role="alert" className={`mb-4 ${BAD_NOTICE}`}>
-          <p className="mb-3">
-            {nothingToShow
+        <div className="mb-4">
+          <LoadFailed
+            message={nothingToShow
               ? `We couldn't load ${what}.`
               : `We couldn't refresh ${what}, so this may be out of date.`}
-          </p>
-          <button
-            type="button"
-            onClick={() => refetch()}
-            className={MAIN_BUTTON}
-          >
-            Try again
-          </button>
+            onRetry={() => refetch()}
+          />
         </div>
       )}
       {!isError && nothingToShow && <p className="text-mauve">Loading...</p>}

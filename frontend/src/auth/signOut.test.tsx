@@ -2,7 +2,7 @@ import { act, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { clearLogin, saveLogin } from '../api/session.ts';
 import { openAppAsStudent, openTab } from '../test/app.tsx';
-import { booking, loginAs, ownStudent } from '../test/data.ts';
+import { booking, directory, loginAs, ownStudent } from '../test/data.ts';
 import { fails, neverReplies, ok, server, type Reply } from '../test/fakeServer.ts';
 
 const someoneElse = loginAs('STUDENT', { userId: 2, email: 'someone.else@test.example' });
@@ -19,7 +19,7 @@ const signInAsSomeoneElse = async (user: ReturnType<typeof openAppAsStudent>) =>
 
 const openWithBookings = async () => {
   server.on('GET /students/profile', ok(ownStudent));
-  server.on('GET /mentors/search', ok([]));
+  server.on('GET /mentors/directory', ok(directory()));
   server.on('GET /bookings/student', ok([booking]));
   const user = openAppAsStudent('/profile');
   await screen.findByDisplayValue('Ada');

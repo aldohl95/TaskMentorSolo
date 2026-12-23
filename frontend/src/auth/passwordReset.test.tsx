@@ -2,7 +2,7 @@ import { cleanup, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { readLogin } from '../api/session.ts';
 import { openAppAt } from '../test/app.tsx';
-import { loginAs } from '../test/data.ts';
+import { directory, loginAs } from '../test/data.ts';
 import { fails, server } from '../test/fakeServer.ts';
 
 const accepted = { status: 202 };
@@ -86,7 +86,7 @@ test('someone signed in can still use a reset link, and is signed out afterwards
 
 test('someone signed in who opens the forgot-password page goes to their dashboard', async () => {
   server.on('GET /students/profile', fails(404));
-  server.on('GET /mentors/search', { status: 200, body: [] });
+  server.on('GET /mentors/directory', { status: 200, body: directory() });
   server.on('GET /bookings/student', { status: 200, body: [] });
   openAppAt('/forgot-password', loginAs('STUDENT'));
 

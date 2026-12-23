@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react
 import { expect, test } from 'vitest';
 import { readLogin } from '../api/session.ts';
 import { openAppAt } from '../test/app.tsx';
-import { loginAs } from '../test/data.ts';
+import { directory, loginAs } from '../test/data.ts';
 import { pendingVerification } from '../utils/pendingVerification';
 import { fails, neverReplies, ok, server } from '../test/fakeServer.ts';
 
@@ -13,7 +13,7 @@ const requested = (route: string) => server.requests(route).length;
 
 const studentDashboardLoads = () => {
   server.on('GET /students/profile', fails(404));
-  server.on('GET /mentors/search', ok([]));
+  server.on('GET /mentors/directory', ok(directory()));
   server.on('GET /bookings/student', ok([]));
 };
 

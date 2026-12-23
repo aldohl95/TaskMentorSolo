@@ -4,6 +4,7 @@ import com.taskmentor.taskmentor.enums.SlotStatus;
 import com.taskmentor.taskmentor.model.AvailabilityRule;
 import com.taskmentor.taskmentor.model.Slot;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Limit;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -22,6 +23,25 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     String COURSE_SUBJECTS = "listedCourses.subject";
     String RULE = "rule";
 
+    String NO_CLASH = "NOT EXISTS (SELECT b FROM Booking b WHERE b.student.user.userId = :userId "
+            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED "
+            + "AND b.slot.startsAt < s.endsAt AND b.slot.endsAt > s.startsAt) "
+            + "AND NOT EXISTS (SELECT t FROM Slot t WHERE t.mentor.user.userId = :userId "
+            + "AND t.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN "
+            + "AND t.startsAt < s.endsAt AND t.endsAt > s.startsAt)";
+
+    String RUNNING = "s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN "
+            + "AND (s.coursesOnly = false OR EXISTS (SELECT c FROM s.listedCourses c "
+            + "WHERE c.status = com.taskmentor.taskmentor.enums.CourseStatus.APPROVED))";
+
+    String BOOKABLE = RUNNING + " AND s.dropIn = false AND s.startsAt > :now AND s.bookedCount < s.capacity AND "
+            + NO_CLASH;
+
+    String JOINABLE = RUNNING + " AND s.dropIn = true AND s.endsAt > :now AND " + NO_CLASH;
+
+    String COVERS_CHOICE = "(:subjectId IS NULL OR s.coursesOnly = false OR EXISTS (SELECT c FROM s.listedCourses c "
+            + "WHERE " + MentorCourseRepository.IS_CHOICE + "))";
+
     interface SlotTime {
         Long getSlotId();
 
@@ -38,11 +58,12 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
 
     @EntityGraph(attributePaths = {COURSES, COURSE_SUBJECTS})
     @Query("SELECT s FROM Slot s WHERE s.mentor.mentorId = :mentorId AND s.mentor.user.userId <> :userId "
-            + "AND s.startsAt > :now "
-            + "AND s.status = com.taskmentor.taskmentor.enums.SlotStatus.OPEN AND s.bookedCount < s.capacity "
-            + "AND NOT EXISTS (SELECT b FROM Booking b WHERE b.slot = s AND b.student.user.userId = :userId "
-            + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED) ORDER BY s.startsAt")
+            + "AND " + BOOKABLE + " ORDER BY s.startsAt")
     List<Slot> findBookable(@Param("mentorId") Long mentorId, @Param("userId") Long userId, @Param("now") Instant now);
+
+    @Query("SELECT s.slotId FROM Slot s WHERE s.mentor.mentorId = :mentorId AND " + JOINABLE + " ORDER BY s.startsAt")
+    List<Long> findNextDropIns(@Param("mentorId") Long mentorId, @Param("userId") Long userId,
+                               @Param("now") Instant now, Limit limit);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT s FROM Slot s WHERE s.slotId IN :slotIds ORDER BY s.slotId")
@@ -82,7 +103,7 @@ public interface SlotRepository extends JpaRepository<Slot, Long> {
     List<Slot> findLoggable(@Param("userId") Long userId, @Param("now") Instant now, @Param("since") Instant since);
 
     @Query("SELECT DISTINCT s FROM Slot s LEFT JOIN FETCH s.listedCourses c LEFT JOIN FETCH c.subject "
-            + "WHERE s.slotId IN :slotIds")
+            + "WHERE s.slotId IN :slotIds ORDER BY s.startsAt")
     List<Slot> findWithCourses(@Param("slotIds") Collection<Long> slotIds);
 
     @Query("SELECT s.slotId FROM Slot s WHERE s.checkInCode = :code")

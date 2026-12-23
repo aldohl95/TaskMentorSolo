@@ -1,17 +1,17 @@
 import { QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../App';
 import { createQueryClient } from '../api/queryClient.ts';
-import { beforeEach, expect, test } from 'vitest';
+import { beforeEach, expect, test, vi } from 'vitest';
 import { openApp, openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
-import { approvedMentor, loginAs, slot, student, task, tutoringTask, ownStudent } from '../test/data.ts';
+import { approvedMentor, cancelledBooking, directory, loginAs, mentor, openSlot, slot, student, task, tutoringTask, ownStudent } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 beforeEach(() => {
   server.on('GET /students/profile', ok({ ...ownStudent, collegeId: '012345678' }));
   server.on('GET /bookings/student', ok([]));
-  server.on('GET /mentors/search', ok([]));
+  server.on('GET /mentors/directory', ok(directory()));
 });
 
 test('a student sees their college ID, leading zero and all, and can change it', async () => {
@@ -156,4 +156,130 @@ test('a drop-in offers only its courses, never any topic, and a paused one hides
   await user.click(screen.getByRole('button', { name: 'Change courses' }));
   expect(screen.queryByRole('radio', { name: 'Any topic' })).toBeNull();
   expect(screen.getByRole('checkbox', { name: 'Math 151' })).toBeTruthy();
+});
+
+const offered = {
+  slotId: 8,
+  startsAt: '2099-03-02T16:00:00-08:00',
+  endsAt: '2099-03-02T18:00:00-08:00',
+  mode: 'IN_PERSON',
+  building: 'Library',
+  room: '201',
+  meetingLink: null,
+  courses: [math151]
+};
+const HEADING = 'Drop-in hours, no booking needed';
+
+const seeTimes = async () => {
+  server.on('GET /mentors/directory', ok(directory(mentor)));
+  server.on('GET /mentors/2/profile', ok(mentor));
+  const user = openAppAsStudent('/find');
+  await user.click(await screen.findByRole('button', { name: /^See times/ }));
+  return { user, dialog: within(screen.getByRole('dialog')) };
+};
+
+test('the booking window lists the tutor’s next drop-ins, with the room or link and how to check in', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2099-03-02T16:30:00-08:00') });
+  server.on('GET /mentors/2/slots', ok([openSlot]));
+  server.on('GET /mentors/2/drop-ins', ok({ dropIns: [
+    offered,
+    { ...offered, slotId: 9, startsAt: '2099-03-05T16:00:00-08:00', endsAt: '2099-03-05T17:00:00-08:00', mode: 'ONLINE',
+      building: null, room: null, meetingLink: 'https://meet.example/grace' }
+  ], more: true }));
+  const { dialog } = await seeTimes();
+
+  expect(await dialog.findByRole('heading', { name: HEADING })).toBeTruthy();
+  const [now, later] = dialog.getAllByRole('listitem');
+  if (!now || !later) throw new Error('Two drop-ins expected');
+  expect(within(now).getByText('On now, until 6:00 PM')).toBeTruthy();
+  expect(within(now).getByText('Library 201')).toBeTruthy();
+  expect(within(now).getByText('Math 151')).toBeTruthy();
+  expect(within(now).queryByRole('link')).toBeNull();
+  expect(within(later).getByText('Thursday, Mar 5, 4:00 PM to 5:00 PM')).toBeTruthy();
+  expect(within(later).getByRole('link', { name: 'Join online' }).getAttribute('href')).toBe('https://meet.example/grace');
+  expect(dialog.getByText('To check in, you need your college ID on your profile and the code your tutor shows.')).toBeTruthy();
+  expect(dialog.getByText('Showing the next 2.')).toBeTruthy();
+
+  await vi.advanceTimersByTimeAsync(91 * 60_000);
+  await waitFor(() => expect(dialog.getAllByRole('listitem')).toHaveLength(1));
+});
+
+test('a tutor without drop-ins has no drop-in section', async () => {
+  server.on('GET /mentors/2/slots', ok([openSlot]));
+  const { dialog } = await seeTimes();
+  await dialog.findByRole('radio');
+  expect(server.requests('GET /mentors/2/drop-ins')).toHaveLength(1);
+  expect(dialog.queryByText(HEADING)).toBeNull();
+});
+
+test('drop-ins that fail to load say so, and a time can still be booked', async () => {
+  server.on('GET /mentors/2/slots', ok([openSlot]));
+  server.on('GET /mentors/2/drop-ins', fails());
+  const { user, dialog } = await seeTimes();
+  expect((await dialog.findByRole('alert')).textContent).toContain("couldn't load drop-in hours");
+  await user.click(await dialog.findByRole('radio'));
+  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Book' }).disabled).toBe(false);
+});
+
+test('open times that fail to load do not hide the drop-ins', async () => {
+  server.on('GET /mentors/2/slots', fails());
+  server.on('GET /mentors/2/drop-ins', ok({ dropIns: [offered], more: false }));
+  const { dialog } = await seeTimes();
+  expect((await dialog.findByRole('alert')).textContent).toContain("couldn't load open times");
+  expect(await dialog.findByText('Library 201')).toBeTruthy();
+  expect(dialog.queryByText(/Showing the next/)).toBeNull();
+});
+
+test('the publish form says students can see the link, only for an online drop-in', async () => {
+  const LINK_SEEN = 'Students can see this meeting link without booking.';
+  const user = await openHours();
+  await user.click(await screen.findByRole('button', { name: 'Add open times' }));
+  await user.selectOptions(screen.getByLabelText('Meeting type *'), 'Online');
+  const seats = screen.getByLabelText('Students per session *');
+  await user.clear(seats);
+  await user.type(seats, '5');
+  await user.click(screen.getByRole('radio', { name: 'Only these courses' }));
+  await user.click(screen.getByRole('checkbox', { name: 'Math 151' }));
+  expect(screen.queryByText(LINK_SEEN)).toBeNull();
+  await user.click(screen.getByRole('checkbox', { name: /Drop-in/ }));
+  expect(screen.getByText(LINK_SEEN)).toBeTruthy();
+  await user.selectOptions(screen.getByLabelText('Meeting type *'), 'In person');
+  expect(screen.queryByText(LINK_SEEN)).toBeNull();
+});
+
+test('when a drop-in ends while the window is open, the next ones load', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2099-03-02T17:59:00-08:00') });
+  server.on('GET /mentors/2/slots', ok([]));
+  server.on('GET /mentors/2/drop-ins', ok({ dropIns: [offered], more: true }));
+  const { dialog } = await seeTimes();
+  await dialog.findByText('On now, until 6:00 PM');
+  server.on('GET /mentors/2/drop-ins', ok({ dropIns: [{ ...offered, slotId: 9, startsAt: '2099-03-05T16:00:00-08:00',
+    endsAt: '2099-03-05T17:00:00-08:00' }], more: false }));
+
+  await vi.advanceTimersByTimeAsync(90_000);
+  expect(await dialog.findByText('Thursday, Mar 5, 4:00 PM to 5:00 PM')).toBeTruthy();
+  expect(dialog.queryByText(/On now/)).toBeNull();
+});
+
+test('a chosen time that passes while the window is open goes away and can no longer be booked', async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date('2099-03-02T09:59:00-08:00') });
+  server.on('GET /mentors/2/slots', ok([openSlot]));
+  const { user, dialog } = await seeTimes();
+  await user.click(await dialog.findByRole('radio'));
+  const before = server.requests('GET /mentors/2/slots').length;
+
+  await vi.advanceTimersByTimeAsync(90_000);
+  await waitFor(() => expect(dialog.queryByRole('radio')).toBeNull());
+  expect(dialog.getByRole<HTMLButtonElement>('button', { name: 'Book' }).disabled).toBe(true);
+  expect(server.requests('GET /mentors/2/slots')).toHaveLength(before + 1);
+});
+
+test('the window for booking another time lists drop-ins too', async () => {
+  server.on('GET /bookings/student', ok([{ ...cancelledBooking('MENTOR'), canBookAgain: true }]));
+  server.on('GET /mentors/2/slots', ok([]));
+  server.on('GET /mentors/2/profile', ok(mentor));
+  server.on('GET /mentors/2/drop-ins', ok({ dropIns: [offered], more: false }));
+  const user = openAppAsStudent('/bookings');
+  await user.click(await screen.findByRole('button', { name: 'Book another time with Grace' }));
+  expect(await screen.findByText('Library 201')).toBeTruthy();
 });

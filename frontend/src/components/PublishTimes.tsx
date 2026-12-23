@@ -143,6 +143,7 @@ function PublishTimes({ courses, onDone, onNotice }: PublishTimesProps) {
               </Field>
             )}
           </div>
+          {dropIn && !inPerson && <p>Students can see this meeting link without booking.</p>}
           {isGroup && (courses.length > 0 || courseIds) && (
             <TopicChoice name="publish-topics" courses={courses} chosen={courseIds} onChoose={setPicked} />
           )}

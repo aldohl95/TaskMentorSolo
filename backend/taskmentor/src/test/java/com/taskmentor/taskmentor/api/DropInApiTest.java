@@ -10,6 +10,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -58,6 +61,53 @@ class DropInApiTest extends IntegrationTest {
         doPost("/api/bookings", ana, Map.of("slotId", slotId, "taskId", tutoringTask(math151)))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Drop-in sessions don't take bookings. Turn up and check in"));
+    }
+
+    private JsonNode dropInsSeenBy(Session student) throws Exception {
+        return body(doGet("/api/mentors/" + maya.mentorId() + "/drop-ins", student).andExpect(status().isOk()));
+    }
+
+    private static List<Long> slotIds(JsonNode slots) {
+        return slots.findValues("slotId").stream().map(JsonNode::asLong).toList();
+    }
+
+    @Test
+    void studentsSeeATutorsNextFiveDropIns_withTheLinkButNotTheCode() throws Exception {
+        List<Long> first = slotIds(publishDropIns(maya, math151, day, "14:00", "16:30"));
+        createSlot(maya, day.atTime(9, 0).atZone(CAMPUS).toInstant(), "ONLINE", 3);
+        Session ana = studentWithProfile();
+
+        JsonNode five = dropInsSeenBy(ana);
+        assertEquals(first, slotIds(five));
+        assertFalse(five.get("more").asBoolean());
+        assertEquals("https://meet.example.com/leo", five.get("dropIns").get(0).get("meetingLink").asText());
+        assertEquals("151", five.get("dropIns").get(0).get("courses").get(0).get("number").asText());
+        assertFalse(five.toString().contains("checkInCode"));
+
+        publishDropIns(maya, math151, day.plusDays(1), "14:00", "14:30");
+        JsonNode firstFive = dropInsSeenBy(ana);
+        assertEquals(first, slotIds(firstFive));
+        assertTrue(firstFive.get("more").asBoolean());
+    }
+
+    @Test
+    void aStudentIsNotShownDropInsThatClash_orThatAreCancelled() throws Exception {
+        List<Long> dropIns = slotIds(publishDropIns(maya, math151, day, "14:00", "15:30"));
+        Session ana = studentWithProfile();
+        createBooking(ana, createSlot(mentorWithProfile(), day.atTime(14, 0).atZone(CAMPUS).toInstant(), "ONLINE", 1));
+        doPost("/api/availability/slots/" + dropIns.get(1) + "/cancel", maya.session(), Map.of("reason", "Exam week"))
+                .andExpect(status().isOk());
+
+        assertEquals(List.of(dropIns.get(2)), slotIds(dropInsSeenBy(ana)));
+    }
+
+    @Test
+    void onlyStudentsSeeDropIns_andOnlyOfAnApprovedTutor() throws Exception {
+        String url = "/api/mentors/" + maya.mentorId() + "/drop-ins";
+        doGet(url, null).andExpect(status().isUnauthorized());
+        doGet(url, maya.session()).andExpect(status().isForbidden());
+        setApproval(maya, "WAITING", null);
+        doGet(url, studentWithProfile()).andExpect(status().isNotFound());
     }
 
     @Test

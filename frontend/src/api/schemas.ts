@@ -211,6 +211,39 @@ export const OpenSlotResponseSchema = z.object({
   courses: z.array(CourseTagSchema)
 });
 
+const NextOpenResponseSchema = z.object({
+  startsAt: z.string(),
+  coursesOnly: z.boolean(),
+  courses: z.array(CourseTagSchema)
+});
+
+const DropInResponseSchema = z.object({
+  slotId: SlotIdSchema,
+  startsAt: z.string(),
+  endsAt: z.string(),
+  mode: MeetingModeSchema,
+  building: z.string().nullable(),
+  room: z.string().nullable(),
+  meetingLink: z.string().nullable(),
+  courses: z.array(CourseTagSchema)
+});
+
+const TutorCardResponseSchema = z.object({
+  mentor: MentorProfileResponseSchema,
+  nextOpen: NextOpenResponseSchema.nullable(),
+  nextDropIn: DropInResponseSchema.nullable()
+});
+
+export const TutorDirectoryResponseSchema = z.object({
+  tutors: z.array(TutorCardResponseSchema),
+  more: z.boolean()
+});
+
+export const DropInsResponseSchema = z.object({
+  dropIns: z.array(DropInResponseSchema),
+  more: z.boolean()
+});
+
 export const UncoveredBookingsResponseSchema = z.object({
   bookingIds: z.array(BookingIdSchema),
   tooSoonToCancel: z.number()
@@ -437,6 +470,8 @@ export type SessionChangeResponse = z.infer<typeof SessionChangeResponseSchema>;
 export type MovePreview = z.infer<typeof MovePreviewSchema>;
 export type MoveResponse = z.infer<typeof MoveResponseSchema>;
 export type OpenSlotResponse = z.infer<typeof OpenSlotResponseSchema>;
+export type DropInResponse = z.infer<typeof DropInResponseSchema>;
+export type TutorCardResponse = z.infer<typeof TutorCardResponseSchema>;
 export type AvailabilityRuleResponse = z.infer<typeof AvailabilityRuleResponseSchema>;
 export type BookingResponse = z.infer<typeof BookingResponseSchema>;
 export type AttendanceId = z.infer<typeof AttendanceIdSchema>;
@@ -544,10 +579,8 @@ export interface BookingRequest {
   studentMsg: string | null;
 }
 
-export interface MentorSearchParams {
+export interface TutorFilters {
   keyword?: string;
-  industry?: string;
-  expertise?: string;
   subjectId?: SubjectId;
   courseNumber?: string;
 }
