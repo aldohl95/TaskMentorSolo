@@ -232,14 +232,6 @@ class PasswordResetApiTest extends IntegrationTest {
         return doPost("/api/auth/forgot-password", null, Map.of("email", email));
     }
 
-    private ResultActions reset(String token, String password) throws Exception {
-        return doPost("/api/auth/reset-password", null, Map.of("token", token, "password", password));
-    }
-
-    private ResultActions login(String email, String password) throws Exception {
-        return doPost("/api/auth/login", null, Map.of("email", email, "password", password));
-    }
-
     private List<Email> resetEmailsTo(Session user) {
         return resetEmailsTo(user, Instant.now());
     }

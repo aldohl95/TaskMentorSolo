@@ -71,6 +71,23 @@ test('a wrong password on the sign-in page is not called an expired session', as
   expect(screen.queryByText(/Your session expired/)).toBeNull();
 });
 
+test('too many wrong passwords shows how long to wait, and the form still works afterwards', async () => {
+  const user = await openWithBookings();
+  await user.click(screen.getByRole('button', { name: 'Logout' }));
+  const wait = 'Too many wrong passwords for this email. Try again in 12 minutes, or reset your password.';
+  server.on('POST /auth/login', fails(429, wait));
+  await user.type(await screen.findByLabelText('Email address'), 'student@test.example');
+  await user.type(screen.getByLabelText('Password'), 'not-a-real-password');
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+
+  await screen.findByText(wait);
+  expect(screen.queryByText(/Your session expired/)).toBeNull();
+
+  server.on('POST /auth/login', ok(loginAs('STUDENT')));
+  await user.click(screen.getByRole('button', { name: 'Sign in' }));
+  await screen.findByText('Student Dashboard');
+});
+
 const changeLoginInAnotherBrowserTab = (change: () => void) =>
   act(() => {
     change();

@@ -17,14 +17,16 @@ public class PasswordReset {
     private final AccountEmails emails;
     private final EmailOutbox outbox;
     private final PasswordEncoder passwordEncoder;
+    private final LoginAttempts loginAttempts;
 
     PasswordReset(UserRepository userRepository, OneTimeLinks links, AccountEmails emails, EmailOutbox outbox,
-                  PasswordEncoder passwordEncoder) {
+                  PasswordEncoder passwordEncoder, LoginAttempts loginAttempts) {
         this.userRepository = userRepository;
         this.links = links;
         this.emails = emails;
         this.outbox = outbox;
         this.passwordEncoder = passwordEncoder;
+        this.loginAttempts = loginAttempts;
     }
 
     @Transactional
@@ -39,6 +41,7 @@ public class PasswordReset {
                 .orElseThrow(OneTimeLinks::refused);
         user.changePassword(passwordEncoder.encode(newPassword), now);
         user.verifyEmail(now);
+        loginAttempts.clear(user.getEmail());
         outbox.add(emails.passwordChanged(user.getEmail(), now), now);
     }
 }

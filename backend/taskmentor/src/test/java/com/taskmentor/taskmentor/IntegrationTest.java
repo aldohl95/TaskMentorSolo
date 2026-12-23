@@ -2,7 +2,9 @@ package com.taskmentor.taskmentor;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.taskmentor.taskmentor.email.RecordingEmailSender;
 import com.taskmentor.taskmentor.email.TestEmailConfig;
+import com.taskmentor.taskmentor.service.EmailOutbox;
 import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -33,7 +35,10 @@ import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicLong;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -52,6 +57,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 public abstract class IntegrationTest {
 
     private static final AtomicLong COLLEGE_IDS = new AtomicLong(ThreadLocalRandom.current().nextLong(100_000_000L, 900_000_000L));
+
+    private static final Pattern RESET_LINK = Pattern.compile("/reset-password#token=([A-Za-z0-9_-]+)\n");
 
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:16-alpine");
 
@@ -77,6 +84,12 @@ public abstract class IntegrationTest {
 
     @Autowired
     private TransactionTemplate transaction;
+
+    @Autowired
+    private EmailOutbox emails;
+
+    @Autowired
+    private RecordingEmailSender sentEmails;
 
     public record Session(String token, long userId, String email) {
     }
@@ -109,6 +122,24 @@ public abstract class IntegrationTest {
 
     protected JsonNode body(ResultActions result) throws Exception {
         return objectMapper.readTree(result.andReturn().getResponse().getContentAsString());
+    }
+
+    protected ResultActions login(String email, String password) throws Exception {
+        return doPost("/api/auth/login", null, Map.of("email", email, "password", password));
+    }
+
+    protected ResultActions reset(String token, String password) throws Exception {
+        return doPost("/api/auth/reset-password", null, Map.of("token", token, "password", password));
+    }
+
+    protected String resetLinkSentTo(String address) throws Exception {
+        doPost("/api/auth/forgot-password", null, Map.of("email", address)).andExpect(status().isAccepted());
+        emails.sendDue(Instant.now());
+        String email = sentEmails.sentTo(address).stream()
+                .filter(sent -> sent.subject().equals("Reset your TaskMentor password")).findFirst().orElseThrow().body();
+        Matcher link = RESET_LINK.matcher(email);
+        assertTrue(link.find(), email);
+        return link.group(1);
     }
 
     // ---- fixtures --------------------------------------------------------

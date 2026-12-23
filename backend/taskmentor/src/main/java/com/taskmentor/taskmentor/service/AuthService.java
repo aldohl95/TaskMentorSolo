@@ -28,15 +28,17 @@ public class AuthService {
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
     private final EmailVerification emailVerification;
+    private final LoginAttempts loginAttempts;
 
     public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
                        JwtUtil jwtUtil, AuthenticationManager authenticationManager,
-                       EmailVerification emailVerification) {
+                       EmailVerification emailVerification, LoginAttempts loginAttempts) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.jwtUtil = jwtUtil;
         this.authenticationManager = authenticationManager;
         this.emailVerification = emailVerification;
+        this.loginAttempts = loginAttempts;
     }
 
     @Transactional
@@ -55,10 +57,12 @@ public class AuthService {
         return toResponse(user.getEmail(), user.getRoles(), user.getUserId(), user.isEmailVerified());
     }
 
-    public AuthResponse login(LoginRequest request) {
+    public AuthResponse login(LoginRequest request, Instant now) {
+        loginAttempts.countOrRefuse(request.getEmail(), now);
         Authentication authentication = authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(request.getEmail(), request.getPassword()));
         AuthUser user = (AuthUser) authentication.getPrincipal();
+        loginAttempts.clear(user.email());
 
         return toResponse(user.email(), user.roles(), user.userId(), user.emailVerified());
     }
