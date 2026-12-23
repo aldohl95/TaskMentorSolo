@@ -7,15 +7,12 @@ import availabilityService from '../services/availabilityService';
 import { clockTimeLabel } from '../utils/campusTime';
 import { sessionEdges, toMinutes } from '../utils/clockTime';
 import { INPUT_CLASS } from '../utils/inputClass';
+import { sessionChangeOutcome } from '../utils/bookingOutcome';
 import type { Notify } from '../utils/notice';
+import { SCOPE_LABELS } from '../utils/sessionScopes';
 import CancelPreview from './CancelPreview';
 import Field from './Field';
 import FormActions from './FormActions';
-
-const SCOPES: Record<ShortenScope, string> = {
-  DAY: 'This day only',
-  LATER: 'This day and every later day'
-};
 
 interface ShortenHoursProps {
   slot: SlotResponse;
@@ -48,7 +45,7 @@ function ShortenHours({ slot, onNotice, onClose }: ShortenHoursProps) {
         cancelReason: reasonNeeded ? reason.trim() : null
       }),
     preview,
-    { onNotice, onClose, failure: 'Failed to shorten the hours' }
+    { onNotice, onClose, failure: 'Failed to shorten the hours', outcome: sessionChangeOutcome }
   );
 
   return (
@@ -60,7 +57,7 @@ function ShortenHours({ slot, onNotice, onClose }: ShortenHoursProps) {
           className={INPUT_CLASS}
         >
           {SHORTEN_SCOPES.map((option) => (
-            <option key={option} value={option}>{SCOPES[option]}</option>
+            <option key={option} value={option}>{SCOPE_LABELS[option]}</option>
           ))}
         </select>
       </Field>

@@ -30,7 +30,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.Collection;
@@ -107,15 +106,16 @@ public class SlotBookings {
     public Booking cancel(Long bookingId, Long studentUserId, String reason, Instant now) {
         Long slotId = bookingRepository.findSlotIdForStudent(bookingId, studentUserId)
                 .orElseThrow(SlotBookings::bookingNotFound);
-        Slot slot = lockSlots(List.of(slotId)).get(0);
+        lockSlots(List.of(slotId));
+        Booking booking = bookingRepository.findById(bookingId).orElseThrow(SlotBookings::bookingNotFound);
 
-        if (!policy.canCancel(slot, now)
-                && bookingRepository.existsByBookingIdAndStatus(bookingId, BookingStatus.BOOKED)) {
+        if (booking.getStatus() == BookingStatus.BOOKED && !policy.canCancel(booking, now)) {
             throw new ConflictException("It is too late to cancel this booking. Email your mentor instead");
         }
         if (queries.markCancelled(bookingId, reason == null || reason.isBlank() ? null : reason, now)) {
             queries.releaseSeat(slotId);
         }
+        queries.refresh(booking);
         return bookingRepository.findWithDetails(bookingId).orElseThrow(SlotBookings::bookingNotFound);
     }
 
@@ -156,6 +156,22 @@ public class SlotBookings {
         }
         queries.cancelSessions(slotIds(cancelling), CancelledBy.MENTOR, reason, now);
         return new SessionChangeResponse(cancelling.size(), open.size() - cancelling.size(), bookingIds.size());
+    }
+
+    @Transactional
+    public List<SessionMove> moveSessionsOutsideNotice(List<SessionMove> moves, Set<Long> seenBookingIds, Instant now) {
+        Set<Long> open = Set.copyOf(slotIds(openNotStarted(lockSlots(SessionMove.ids(moves)), now)));
+        List<SessionMove> moving = moves.stream().filter(move -> open.contains(move.slotId())
+                && policy.canMove(move.oldStartsAt(), move.newStartsAt(), now)).toList();
+        if (moving.isEmpty()) {
+            throw new ConflictException(policy.tooLateToMove());
+        }
+        List<Long> bookingIds = bookingRepository.findBookedIds(SessionMove.ids(moving));
+        if (!seenBookingIds.equals(Set.copyOf(bookingIds))) {
+            throw new ConflictException("The bookings for these sessions just changed. Check them and save again");
+        }
+        queries.moveSessions(moving, now);
+        return moving;
     }
 
     private static List<Slot> openNotStarted(List<Slot> slots, Instant now) {
@@ -281,17 +297,8 @@ public class SlotBookings {
     }
 
     private ConflictException tooLateToCancel() {
-        return new ConflictException("Sessions can be cancelled up to " + describe(policy.mentorCancelNotice())
+        return new ConflictException("Sessions can be cancelled up to " + policy.mentorNotice()
                 + " before they start. Email your students instead");
-    }
-
-    private static String describe(Duration duration) {
-        long minutes = duration.toMinutes();
-        if (minutes % 60 != 0) {
-            return minutes + (minutes == 1 ? " minute" : " minutes");
-        }
-        long hours = minutes / 60;
-        return hours + (hours == 1 ? " hour" : " hours");
     }
 
     private Slot takeSeat(Long slotId, Instant now) {

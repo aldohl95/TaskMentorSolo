@@ -1,3 +1,5 @@
+import type { MoveResponse } from '../api/schemas.ts';
+
 export const count = (amount: number, thing: string) => `${amount} ${thing}${amount === 1 ? '' : 's'}`;
 
 export const bookingsCancelled = (amount: number) =>
@@ -25,4 +27,11 @@ export const sessionChangeOutcome = ({
     `${count(cancelledSessions, 'session')} cancelled.`,
     cancelledBookings > 0 && bookingsCancelled(cancelledBookings),
     keptSessions > 0 && keptWithinTheHour(keptSessions)
-  ].filter((sentence) => sentence !== false);
+  ]
+    .filter((sentence) => sentence !== false)
+    .join(' ');
+
+export const moveOutcome = ({ movedSessions, keptSessions }: MoveResponse) =>
+  [`${count(movedSessions, 'session')} moved.`, keptSessions > 0 && keptWithinTheHour(keptSessions)]
+    .filter((sentence) => sentence !== false)
+    .join(' ');

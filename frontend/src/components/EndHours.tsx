@@ -4,6 +4,7 @@ import { endHoursPreviewQuery } from '../api/queries.ts';
 import type { SlotResponse } from '../api/schemas.ts';
 import useSessionChange from '../api/useSessionChange.ts';
 import availabilityService from '../services/availabilityService';
+import { sessionChangeOutcome } from '../utils/bookingOutcome';
 import type { Notify } from '../utils/notice';
 import CancelPreview from './CancelPreview';
 import FormActions from './FormActions';
@@ -26,7 +27,7 @@ function EndHours({ slot, onNotice, onClose }: EndHoursProps) {
         cancelReason: reason.trim()
       }),
     preview,
-    { onNotice, onClose, failure: 'Failed to end these hours' }
+    { onNotice, onClose, failure: 'Failed to end these hours', outcome: sessionChangeOutcome }
   );
 
   return (

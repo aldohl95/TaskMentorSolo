@@ -9,7 +9,6 @@ import com.taskmentor.taskmentor.enums.SlotStatus;
 import com.taskmentor.taskmentor.exception.BadRequestException;
 import com.taskmentor.taskmentor.model.AvailabilityRule;
 import com.taskmentor.taskmentor.model.MentorProfile;
-import com.taskmentor.taskmentor.repository.MentorProfileRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository;
 import com.taskmentor.taskmentor.repository.SlotRepository.SlotTime;
 import com.taskmentor.taskmentor.util.CampusTime;
@@ -29,18 +28,15 @@ import java.util.Set;
 public class SessionShortening {
 
     private final SlotRepository slotRepository;
-    private final MentorProfileRepository mentorProfileRepository;
     private final SlotBookings slotBookings;
     private final SessionSeries sessionSeries;
     private final ZoneId campusZone;
 
     public SessionShortening(SlotRepository slotRepository,
-                             MentorProfileRepository mentorProfileRepository,
                              SlotBookings slotBookings,
                              SessionSeries sessionSeries,
                              @Value("${campus.timezone}") ZoneId campusZone) {
         this.slotRepository = slotRepository;
-        this.mentorProfileRepository = mentorProfileRepository;
         this.slotBookings = slotBookings;
         this.sessionSeries = sessionSeries;
         this.campusZone = campusZone;
@@ -50,14 +46,14 @@ public class SessionShortening {
     public SessionChangePreview previewShorten(Long userId, Long slotId, SessionScope scope, LocalTime startTime,
                                                LocalTime endTime) {
         Instant now = Instant.now();
-        List<SlotTime> sessions = toShorten(findApprovedMentor(userId), slotId, scope, startTime, endTime, now);
+        List<SlotTime> sessions = toShorten(sessionSeries.approvedMentor(userId), slotId, scope, startTime, endTime, now);
         return slotBookings.previewCancelOutsideNotice(SessionSeries.slotIds(sessions), now);
     }
 
     @Transactional
     public SessionChangeResponse shorten(Long userId, Long slotId, ShortenRequest request) {
         Instant now = Instant.now();
-        List<SlotTime> sessions = toShorten(lockApprovedMentor(userId), slotId, request.scope(), request.startTime(),
+        List<SlotTime> sessions = toShorten(sessionSeries.lockApprovedMentor(userId), slotId, request.scope(), request.startTime(),
                 request.endTime(), now);
         return slotBookings.cancelSessionsOutsideNotice(SessionSeries.slotIds(sessions),
                 Set.copyOf(request.seenBookingIds()), request.cancelReason(), now);
@@ -66,13 +62,13 @@ public class SessionShortening {
     @Transactional(readOnly = true)
     public SessionChangePreview previewEndHours(Long userId, Long slotId) {
         Instant now = Instant.now();
-        return slotBookings.previewCancelOutsideNotice(toEnd(findApprovedMentor(userId), slotId, now), now);
+        return slotBookings.previewCancelOutsideNotice(toEnd(sessionSeries.approvedMentor(userId), slotId, now), now);
     }
 
     @Transactional
     public SessionChangeResponse endHours(Long userId, Long slotId, EndHoursRequest request) {
         Instant now = Instant.now();
-        return slotBookings.cancelSessionsOutsideNotice(toEnd(lockApprovedMentor(userId), slotId, now),
+        return slotBookings.cancelSessionsOutsideNotice(toEnd(sessionSeries.lockApprovedMentor(userId), slotId, now),
                 Set.copyOf(request.seenBookingIds()), request.cancelReason(), now);
     }
 
@@ -131,17 +127,5 @@ public class SessionShortening {
     private boolean outside(SlotTime slot, LocalTime startTime, LocalTime endTime) {
         LocalTime start = slot.getStartsAt().atZone(campusZone).toLocalTime();
         return start.isBefore(startTime) || !start.isBefore(endTime);
-    }
-
-    private MentorProfile findApprovedMentor(Long userId) {
-        MentorProfile mentor = mentorProfileRepository.findByUser_UserId(userId).orElseThrow(SessionSeries::sessionNotFound);
-        mentor.requireApproved();
-        return mentor;
-    }
-
-    private MentorProfile lockApprovedMentor(Long userId) {
-        MentorProfile mentor = mentorProfileRepository.findByUserIdForUpdate(userId).orElseThrow(SessionSeries::sessionNotFound);
-        mentor.requireApproved();
-        return mentor;
     }
 }

@@ -84,6 +84,30 @@ public class AvailabilityRule {
         this.createdAt = createdAt;
     }
 
+    public AvailabilityRule movedTo(DayOfWeek day, LocalTime start, LocalTime end, LocalDate firstDate, LocalDate lastDate,
+                                    Instant now) {
+        AvailabilityRule moved = new AvailabilityRule();
+        moved.mentor = mentor;
+        moved.dayOfWeek = day;
+        moved.startTime = start;
+        moved.endTime = end;
+        moved.startDate = firstDate;
+        moved.endDate = lastDate;
+        moved.slotMinutes = slotMinutes;
+        moved.capacity = capacity;
+        moved.dropIn = dropIn;
+        moved.mode = mode;
+        moved.building = building;
+        moved.room = room;
+        moved.meetingLink = meetingLink;
+        moved.createdAt = now;
+        return moved;
+    }
+
+    public void endBefore(LocalDate date) {
+        endDate = date.minusDays(1).isBefore(startDate) ? startDate : date.minusDays(1);
+    }
+
     public Long getRuleId() {
         return ruleId;
     }

@@ -84,12 +84,30 @@ public class BookingService {
 
     @Transactional(readOnly = true)
     public List<BookingResponse> getBookingsForStudent(Long userId) {
-        return bookingRepository.findForStudent(userId).stream().map(this::toResponse).toList();
+        List<Booking> bookings = bookingRepository.findForStudent(userId);
+        Instant now = Instant.now();
+        return bookings.stream().map(booking -> toResponse(booking, View.STUDENT, overlaps(booking, bookings, now)))
+                .toList();
     }
 
     @Transactional(readOnly = true)
     public List<BookingResponse> getBookingsForMentor(Long userId) {
         return bookingRepository.findForMentor(userId).stream().map(this::toMentorView).toList();
+    }
+
+    private static List<Long> overlaps(Booking booking, List<Booking> bookings, Instant now) {
+        if (!activeAndUpcoming(booking, now)) {
+            return List.of();
+        }
+        Slot slot = booking.getSlot();
+        return bookings.stream()
+                .filter(other -> other != booking && activeAndUpcoming(other, now)
+                        && other.getSlot().overlaps(slot.getStartsAt(), slot.getEndsAt()))
+                .map(Booking::getBookingId).toList();
+    }
+
+    private static boolean activeAndUpcoming(Booking booking, Instant now) {
+        return booking.getStatus() == BookingStatus.BOOKED && now.isBefore(booking.getSlot().getStartsAt());
     }
 
     private static NotFoundException bookingNotFound() {
@@ -114,21 +132,26 @@ public class BookingService {
                 TaskCourseResponse.listedOn(slot));
     }
 
+    private enum View { STUDENT, MENTOR }
+
     private BookingResponse toMentorView(Booking booking) {
-        return toResponse(booking, booking.getStatus() == BookingStatus.CANCELLED);
+        return toResponse(booking, View.MENTOR, List.of());
     }
 
     private BookingResponse toResponse(Booking booking) {
-        return toResponse(booking, false);
+        return toResponse(booking, View.STUDENT, List.of());
     }
 
-    private BookingResponse toResponse(Booking booking, boolean studentNameOnly) {
+    private BookingResponse toResponse(Booking booking, View view, List<Long> overlapsBookingIds) {
+        boolean studentNameOnly = view == View.MENTOR && booking.getStatus() == BookingStatus.CANCELLED;
         Slot slot = booking.getSlot();
         MentorProfile mentor = slot.getMentor();
         Instant now = Instant.now();
         boolean showContact = booking.getStatus() == BookingStatus.BOOKED && now.isBefore(slot.getEndsAt());
         boolean canBookAgain = booking.getCancelledBy() == CancelledBy.MENTOR && now.isBefore(slot.getStartsAt())
                 && mentor.getApprovalStatus() == ApprovalStatus.APPROVED;
+        boolean showMoved = view == View.STUDENT && booking.getStatus() == BookingStatus.BOOKED
+                && policy.bookedBeforeTheMove(booking) && now.isBefore(slot.getStartsAt());
         return new BookingResponse(
                 booking.getBookingId(),
                 studentNameOnly ? nameOnly(booking.getStudent()) : toResponse(booking.getStudent()),
@@ -144,12 +167,14 @@ public class BookingService {
                 showContact ? booking.getStudent().getUser().getEmail() : null,
                 booking.getStatus(),
                 booking.getStudentMsg(),
-                campusTime(policy.cancelUntil(slot)),
+                campusTime(policy.cancelUntil(booking)),
                 campusTime(booking.getCreatedAt()),
                 campusTime(booking.getCancelledAt()),
                 booking.getCancelledBy(),
                 booking.getCancelReason(),
-                canBookAgain);
+                canBookAgain,
+                showMoved ? campusTime(slot.getMovedAt()) : null,
+                overlapsBookingIds);
     }
 
     private static StudentProfileResponse nameOnly(StudentProfile student) {

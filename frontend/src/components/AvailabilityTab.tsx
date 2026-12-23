@@ -6,7 +6,8 @@ import availabilityService from '../services/availabilityService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import { campusDate, groupByCampusDate } from '../utils/campusTime';
-import type { CourseId, CourseTag, DayOfWeek, MeetingMode, SlotId, SlotResponse } from '../api/schemas.ts';
+import { DAYS_OF_WEEK, type CourseId, type CourseTag, type DayOfWeek, type MeetingMode, type SlotId, type SlotResponse } from '../api/schemas.ts';
+import { dayName } from '../utils/dayName';
 import { stillApproved } from '../utils/courseName';
 import { INPUT_CLASS } from '../utils/inputClass';
 import Field from './Field';
@@ -14,7 +15,6 @@ import Loaded from './Loaded';
 import SlotRow from './SlotRow';
 import TopicChoice from './TopicChoice';
 
-const DAYS: DayOfWeek[] = ['MONDAY', 'TUESDAY', 'WEDNESDAY', 'THURSDAY', 'FRIDAY', 'SATURDAY', 'SUNDAY'];
 
 interface RuleForm {
   dayOfWeek: DayOfWeek;
@@ -99,8 +99,8 @@ function AvailabilityTab({ courses, onNotice }: { courses: CourseTag[]; onNotice
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <Field label="Every *">
               <select name="dayOfWeek" value={form.dayOfWeek} onChange={update} className={INPUT_CLASS}>
-                {DAYS.map((day) => (
-                  <option key={day} value={day}>{day[0] + day.slice(1).toLowerCase()}</option>
+                {DAYS_OF_WEEK.map((day) => (
+                  <option key={day} value={day}>{dayName(day)}</option>
                 ))}
               </select>
             </Field>

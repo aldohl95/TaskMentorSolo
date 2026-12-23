@@ -13,8 +13,10 @@ export const campusTimeRange = ({ startsAt, endsAt }: { startsAt: string; endsAt
   return `${format(startsAt, time)} to ${format(endsAt, time)}`;
 };
 
-export const clockTimeLabel = (clockTime: string) =>
-  format(`2000-01-01T${clockTime}`, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ');
+export const campusClockTime = (isoWithOffset: string) =>
+  format(isoWithOffset, { hour: 'numeric', minute: '2-digit' }).replace(/\s/g, ' ');
+
+export const clockTimeLabel = (clockTime: string) => campusClockTime(`2000-01-01T${clockTime}`);
 
 export const groupByCampusDate = <T extends { startsAt: string }>(slots: T[]): NonEmpty<T>[] => {
   const days = new Map<string, NonEmpty<T>>();

@@ -51,14 +51,14 @@ public interface BookingRepository extends Repository<Booking, Long> {
 
     boolean existsByStudent_StudentIdAndSlot_SlotIdAndStatus(Long studentId, Long slotId, BookingStatus status);
 
-    boolean existsByBookingIdAndStatus(Long bookingId, BookingStatus status);
-
     @Query(WITH_DETAILS + "WHERE s.slotId IN :slotIds "
             + "AND b.status = com.taskmentor.taskmentor.enums.BookingStatus.BOOKED ORDER BY b.bookingId")
     List<Booking> findActiveForSlots(@Param("slotIds") Collection<Long> slotIds);
 
     @Query(WITH_DETAILS + "WHERE b.bookingId = :bookingId")
     Optional<Booking> findWithDetails(@Param("bookingId") Long bookingId);
+
+    Optional<Booking> findById(Long bookingId);
 
     @Query(WITH_DETAILS + "WHERE st.user.userId = :userId ORDER BY s.startsAt, b.bookingId")
     List<Booking> findForStudent(@Param("userId") Long userId);

@@ -5,6 +5,7 @@ import useSave from '../api/useSave.ts';
 import type { BookingId, BookingResponse } from '../api/schemas.ts';
 import bookingService from '../services/bookingService';
 import { bookingState, canStillCancel, upcomingFirst } from '../utils/bookings';
+import { campusClockTime, campusDate } from '../utils/campusTime';
 import type { Notify } from '../utils/notice';
 import { describeStanding } from '../utils/standing';
 import withNotice from '../utils/withNotice';
@@ -46,6 +47,22 @@ function StudentBookingsTab({ onNotice }: { onNotice: Notify }) {
               {upcomingFirst(loaded).map((booking) => (
                 <BookingCard key={booking.bookingId} booking={booking} person={booking.mentor} viewer="STUDENT">
                   <p>{describeStanding(booking.mentor)}</p>
+                  {booking.movedAt && (
+                    <p className="text-yellow-900">
+                      Moved by your mentor on {campusDate(booking.movedAt)}. You can cancel any time before it starts.
+                    </p>
+                  )}
+                  {booking.overlapsBookingIds.map((otherId) => {
+                    const other = loaded.find(({ bookingId }) => bookingId === otherId);
+                    return (
+                      other && (
+                        <p key={otherId} className="text-yellow-900">
+                          This now overlaps your booking with {other.mentor.firstName} on {campusDate(other.startsAt)} at{' '}
+                          {campusClockTime(other.startsAt)}.
+                        </p>
+                      )
+                    );
+                  })}
                   {booking.canBookAgain && (
                     <button
                       onClick={() => setRebooking(booking)}

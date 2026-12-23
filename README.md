@@ -53,6 +53,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   later one, or ends those weekly hours from that session on. They see which sessions and bookings it cancels before
   saving, and give students a reason. Sessions starting within the hour are kept. A student whose booking a mentor
   cancelled gets a button to book another time with them.
+- **Moving sessions:** from any upcoming session, a mentor moves that session, that day, or that day and every later day
+  to a new date or weekday and start time. Bookings move with the sessions; students see that it moved and can cancel any
+  time before it starts, and see a warning if it now overlaps another of their bookings.
 - **Booking:** students choose a topic, pick an open slot that allows it, and are confirmed immediately. Simultaneous requests cannot overfill a slot,
   and a student cannot hold overlapping bookings or more than 8 upcoming ones.
 - **Cancelling:** students can cancel until 2 hours before an in-person session or 1 hour before an online one, and are
@@ -92,7 +95,7 @@ Done:
 
 Next:
 - [x] Shortening and cancelling published slots, and drop-in hours
-- [ ] Moving published slots
+- [x] Moving published slots
 - [x] Tutored hours: the tutor logs them, each student confirms, and an admin settles disputes
 - [x] Tutored-hours reports that tutors and admins can export
 - [ ] Email and calendar-invite notifications and reminders
@@ -277,6 +280,16 @@ Both keep sessions starting within the mentor notice (1 hour), and are a 409 if 
 within it (the preview too), if the bookings to cancel aren't exactly `seenBookingIds`, or if the mentor isn't approved.
 A booking carries `canBookAgain`: true when its mentor cancelled it, the session hasn't started and the mentor is still
 approved.
+
+Mentors move sessions too:
+
+| Request | Body | What it does |
+|---|---|---|
+| `GET /api/availability/slots/{slotId}/move?scope=LATER&dayOfWeek=THURSDAY&startTime=15:00` (or `&date=2027-02-05` for `SESSION` and `DAY`) | | The sessions it would move, the ones kept because the old or new time is within the hour, and the bookings that move with them |
+| `POST /api/availability/slots/{slotId}/move` | `{"scope": "LATER", "dayOfWeek": "THURSDAY", "startTime": "15:00", "seenBookingIds": [9]}` | Moves the chosen session to the new time; the others in scope keep their places in the day. `LATER` moves each later week to that weekday of the same week. Moved sessions get their own weekly hours. 400 if the times reach midnight or are in the past; 409 on an overlap with the mentor's sessions or their own bookings (the preview too), if none can move within the notice, or if the bookings aren't exactly `seenBookingIds` |
+
+A student who booked before a session's latest move can cancel it any time before it starts, and sees `movedAt` on the
+booking. In a student's list, `overlapsBookingIds` names their other active bookings it now overlaps.
 
 A session whose `coursesOnly` is true and whose `courses` is empty is paused. Students can't see or book it.
 

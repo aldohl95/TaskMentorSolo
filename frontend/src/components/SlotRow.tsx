@@ -6,6 +6,7 @@ import { courseNames } from '../utils/courseName';
 import type { Notify } from '../utils/notice';
 import ChangeCourses from './ChangeCourses';
 import EndHours from './EndHours';
+import MoveSessions from './MoveSessions';
 import ShortenHours from './ShortenHours';
 
 interface SlotRowProps {
@@ -18,7 +19,7 @@ interface SlotRowProps {
 const spaced = (code: string) => `${code.slice(0, 4)} ${code.slice(4)}`;
 
 function SlotRow({ slot, courses, onNotice, onCancel }: SlotRowProps) {
-  const [panel, setPanel] = useState<'courses' | 'shorten' | 'end' | null>(null);
+  const [panel, setPanel] = useState<'courses' | 'shorten' | 'move' | 'end' | null>(null);
   const open = slot.status === 'OPEN';
   const paused = slot.coursesOnly && slot.courses.length === 0;
   const started = Date.now() >= Date.parse(slot.startsAt);
@@ -45,6 +46,9 @@ function SlotRow({ slot, courses, onNotice, onCancel }: SlotRowProps) {
                   Shorten hours
                 </button>
               )}
+              <button onClick={() => setPanel('move')} className="text-indigo-700 underline hover:text-indigo-800">
+                Move
+              </button>
               <button onClick={() => setPanel('end')} className="text-red-700 underline hover:text-red-800">
                 End these hours from here
               </button>
@@ -76,6 +80,7 @@ function SlotRow({ slot, courses, onNotice, onCancel }: SlotRowProps) {
         <ChangeCourses slot={slot} courses={courses} onNotice={onNotice} onClose={close} />
       )}
       {open && panel === 'shorten' && <ShortenHours slot={slot} onNotice={onNotice} onClose={close} />}
+      {open && panel === 'move' && <MoveSessions slot={slot} onNotice={onNotice} onClose={close} />}
       {open && panel === 'end' && <EndHours slot={slot} onNotice={onNotice} onClose={close} />}
     </li>
   );

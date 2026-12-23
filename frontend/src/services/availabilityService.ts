@@ -2,6 +2,8 @@ import { z } from 'zod';
 import { api } from '../api/client.ts';
 import {
   AvailabilityRuleResponseSchema,
+  MovePreviewSchema,
+  MoveResponseSchema,
   SessionChangePreviewSchema,
   SessionChangeResponseSchema,
   SessionTopicsResponseSchema,
@@ -10,6 +12,8 @@ import {
   type AvailabilityRuleRequest,
   type CourseId,
   type EndHoursRequest,
+  type MoveRequest,
+  type MoveWhere,
   type SessionScope,
   type SessionTopicsRequest,
   type ShortenRequest,
@@ -36,7 +40,10 @@ const availabilityService = {
     api.post(`/availability/slots/${slotId}/shorten`, request, SessionChangeResponseSchema),
   previewEndHours: (slotId: SlotId) => api.get(`/availability/slots/${slotId}/end-hours`, SessionChangePreviewSchema),
   endHours: (slotId: SlotId, request: EndHoursRequest) =>
-    api.post(`/availability/slots/${slotId}/end-hours`, request, SessionChangeResponseSchema)
+    api.post(`/availability/slots/${slotId}/end-hours`, request, SessionChangeResponseSchema),
+  previewMove: (slotId: SlotId, scope: SessionScope, where: MoveWhere, startTime: string) =>
+    api.get(`/availability/slots/${slotId}/move`, MovePreviewSchema, { params: { scope, ...where, startTime } }),
+  move: (slotId: SlotId, request: MoveRequest) => api.post(`/availability/slots/${slotId}/move`, request, MoveResponseSchema)
 };
 
 export default availabilityService;
