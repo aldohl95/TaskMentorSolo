@@ -324,10 +324,6 @@ class EmailVerificationApiTest extends IntegrationTest {
         return doPost("/api/auth/register", null, Map.of("email", email, "password", "password123", "role", "STUDENT"));
     }
 
-    private ResultActions login(String email, String password) throws Exception {
-        return doPost("/api/auth/login", null, Map.of("email", email, "password", password));
-    }
-
     private Session newUser() throws Exception {
         String email = uniqueEmail();
         JsonNode login = body(signUp(email).andExpect(status().isCreated()));
@@ -336,19 +332,6 @@ class EmailVerificationApiTest extends IntegrationTest {
 
     private ResultActions verify(Session as, String link) throws Exception {
         return doPost("/api/auth/verify-email", as, Map.of("token", link));
-    }
-
-    private ResultActions reset(String token, String password) throws Exception {
-        return doPost("/api/auth/reset-password", null, Map.of("token", token, "password", password));
-    }
-
-    private String resetLinkSentTo(String address) throws Exception {
-        doPost("/api/auth/forgot-password", null, Map.of("email", address)).andExpect(status().isAccepted());
-        outbox.sendDue(Instant.now());
-        Matcher link = Pattern.compile("/reset-password#token=([A-Za-z0-9_-]+)\n").matcher(sender.sentTo(address).stream()
-                .filter(email -> email.subject().equals("Reset your TaskMentor password")).findFirst().orElseThrow().body());
-        assertTrue(link.find());
-        return link.group(1);
     }
 
     private void refused(ResultActions request) throws Exception {
