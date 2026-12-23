@@ -7,6 +7,7 @@ import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
+import { MAIN_BUTTON, QUIET_BUTTON } from '../utils/styles';
 
 interface LogHoursFormProps {
   session: LoggableSessionResponse;
@@ -53,7 +54,7 @@ function LogHoursForm({ session, onNotice, onDone, onCancel }: LogHoursFormProps
         />
       </Field>
       {session.dropIn && session.checkIns.length > 0 && (
-        <p className="text-sm text-gray-700">
+        <p>
           Checked in: {session.checkIns.map((checkIn) => checkIn.studentName).join(', ')}
         </p>
       )}
@@ -68,8 +69,8 @@ function LogHoursForm({ session, onNotice, onDone, onCancel }: LogHoursFormProps
           />
         </Field>
       ) : (
-        <fieldset className="space-y-1 text-sm text-gray-700">
-          <legend className="font-medium mb-1">Who came</legend>
+        <fieldset className="space-y-1">
+          <legend className="font-semibold mb-1.5">Who came</legend>
           {session.students.map(({ bookingId, studentName }) => (
             <label key={bookingId} className="flex items-center gap-2">
               <input type="checkbox" checked={present.includes(bookingId)} onChange={() => toggle(bookingId)} />
@@ -83,7 +84,7 @@ function LogHoursForm({ session, onNotice, onDone, onCancel }: LogHoursFormProps
           <button
             type="button"
             onClick={onCancel}
-            className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
+            className={QUIET_BUTTON}
           >
             Back
           </button>
@@ -91,7 +92,7 @@ function LogHoursForm({ session, onNotice, onDone, onCancel }: LogHoursFormProps
         <button
           type="submit"
           disabled={save.isPending}
-          className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+          className={MAIN_BUTTON}
         >
           Save log
         </button>

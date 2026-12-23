@@ -14,7 +14,7 @@ function TopicChoice({ name, courses, chosen, onChoose, coursesRequired = false 
     onChoose(listed ? [...(chosen ?? []), courseId] : (chosen ?? []).filter((id) => id !== courseId));
 
   return (
-    <fieldset className="space-y-1 text-sm text-gray-700">
+    <fieldset className="space-y-1">
       <legend className="font-medium mb-1">What can students book?</legend>
       {!coursesRequired && (
         <label className="flex items-center gap-2">
@@ -45,7 +45,7 @@ function TopicChoice({ name, courses, chosen, onChoose, coursesRequired = false 
             </label>
           ))}
           {chosen.length === 0 && (
-            <p className="text-gray-600">
+            <p className="text-mauve">
               {courses.length > 0
                 ? 'Choose at least one.'
                 : 'You have no approved courses to list. Choose any topic, or wait for a course to be approved.'}

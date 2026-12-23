@@ -78,8 +78,8 @@ test('a student applies as a peer from their student side, then sees their mento
   await user.click(await screen.findByRole('button', { name: 'Become a tutor' }));
   expect(screen.queryByLabelText('I am a *')).toBeNull();
   expect(screen.getByText(/You apply as a student, shown to others as a Peer/)).toBeTruthy();
-  await user.type(screen.getByLabelText('First Name *'), 'Ada');
-  await user.type(screen.getByLabelText('Last Name *'), 'Lovelace');
+  await user.type(screen.getByLabelText('First name *'), 'Ada');
+  await user.type(screen.getByLabelText('Last name *'), 'Lovelace');
   await user.type(screen.getByLabelText('Major *'), 'Maths');
   await user.type(screen.getByLabelText('Graduation year *'), '2027');
   await user.click(screen.getByRole('button', { name: 'Apply to tutor' }));

@@ -9,6 +9,7 @@ import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
 import Loaded from './Loaded';
+import { CARD, MAIN_BUTTON, QUIET_BUTTON } from '../utils/styles';
 
 const AFFECTED = [KEYS.subjects, KEYS.adminCourses, KEYS.adminMentors];
 
@@ -34,15 +35,15 @@ function SubjectCard({ subject, onNotice }: { subject: SubjectResponse; onNotice
     });
 
   return (
-    <li className="bg-white shadow rounded-lg p-6 space-y-2 text-sm text-gray-700 break-words">
-      <h2 className="font-bold text-lg text-gray-900">{subject.name}</h2>
+    <li className={`${CARD} space-y-2 break-words`}>
+      <h2 className="text-lg font-bold break-words">{subject.name}</h2>
       {subject.retired && <p>Retired: no new requests. Mentors already approved carry on.</p>}
       {newName === null ? (
         <div className="flex gap-2">
-          <button type="button" onClick={() => setNewName(subject.name)} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
+          <button type="button" onClick={() => setNewName(subject.name)} className={QUIET_BUTTON}>
             Rename
           </button>
-          <button type="button" disabled={retire.isPending} onClick={handleRetire} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 disabled:opacity-50">
+          <button type="button" disabled={retire.isPending} onClick={handleRetire} className={QUIET_BUTTON}>
             {subject.retired ? 'Bring back' : 'Retire'}
           </button>
         </div>
@@ -58,10 +59,10 @@ function SubjectCard({ subject, onNotice }: { subject: SubjectResponse; onNotice
             />
           </Field>
           <div className="flex gap-2">
-            <button type="button" onClick={() => setNewName(null)} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
+            <button type="button" onClick={() => setNewName(null)} className={QUIET_BUTTON}>
               Back
             </button>
-            <button type="submit" disabled={rename.isPending} className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50">
+            <button type="submit" disabled={rename.isPending} className={MAIN_BUTTON}>
               Save name
             </button>
           </div>
@@ -89,7 +90,7 @@ function SubjectsTab({ onNotice }: { onNotice: Notify }) {
     <Loaded query={subjects} what="subjects">
       {(loaded) => (
         <div className="space-y-4">
-          <form onSubmit={handleAdd} className="bg-white shadow rounded-lg p-6 flex items-end gap-2">
+          <form onSubmit={handleAdd} className={`${CARD} flex items-end gap-2`}>
             <Field label="New subject *">
               <input
                 required
@@ -100,12 +101,12 @@ function SubjectsTab({ onNotice }: { onNotice: Notify }) {
                 className={INPUT_CLASS}
               />
             </Field>
-            <button type="submit" disabled={create.isPending} className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50">
+            <button type="submit" disabled={create.isPending} className={MAIN_BUTTON}>
               Add subject
             </button>
           </form>
           {loaded.length === 0 ? (
-            <p className="text-gray-600">No subjects yet. Mentors can ask for courses once you add one.</p>
+            <p className="text-mauve">No subjects yet. Mentors can ask for courses once you add one.</p>
           ) : (
             <ul className="space-y-4">
               {loaded.map((subject) => (

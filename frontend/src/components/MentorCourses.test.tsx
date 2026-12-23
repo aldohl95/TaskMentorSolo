@@ -1,5 +1,5 @@
-import { act, screen, waitFor } from '@testing-library/react';
-import { beforeEach, expect, test, vi } from 'vitest';
+import { act, screen, waitFor, within } from '@testing-library/react';
+import { beforeEach, expect, test } from 'vitest';
 import { openAppAsMentor, openTab } from '../test/app.tsx';
 import { approvedMentor, course, subject, task, tutoringTask } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
@@ -140,20 +140,23 @@ test('a tutoring task can be described but not renamed, recategorised or deleted
   const description = screen.getByPlaceholderText(/Describe what/);
   await user.clear(description);
   await user.type(description, 'Bring homework');
-  await user.click(screen.getByRole('button', { name: 'Update Task' }));
+  await user.click(screen.getByRole('button', { name: 'Save topic' }));
 
-  await screen.findByText('Task updated successfully!');
+  await screen.findByText('Topic saved.');
   expect(server.requests('PUT /tasks/6')[0]?.body).toMatchObject({ description: 'Bring homework', duration: 30 });
 });
 
 test('deleting a task says booked sessions go ahead', async () => {
   server.on('GET /mentors/profile', ok({ ...approvedMentor, tasks: [task] }));
-  const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false);
   const user = openAppAsMentor();
   await openTab(user, 'Courses and topics');
   await user.click(await screen.findByRole('button', { name: 'Delete' }));
 
-  expect(confirm.mock.calls[0]?.[0]).toContain('Sessions already booked for it will go ahead');
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByText(/Sessions already booked for it will go ahead/)).toBeTruthy();
+  await user.click(dialog.getByRole('button', { name: 'Keep it' }));
+  expect(screen.queryByRole('dialog')).toBeNull();
+  expect(server.requests('DELETE /tasks/5')).toHaveLength(0);
 });
 
 test('a booking that arrives while dropping brings up the choice', async () => {

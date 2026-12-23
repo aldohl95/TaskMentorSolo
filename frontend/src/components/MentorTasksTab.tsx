@@ -2,14 +2,26 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent } from 'react';
 import { KEYS, mentorProfileQuery } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
-import { isCategory, type TaskId, type TaskRequest, type TaskResponse } from '../api/schemas.ts';
+import { isCategory, type Category, type TaskRequest, type TaskResponse } from '../api/schemas.ts';
 import taskService from '../services/taskService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Loaded from './Loaded';
 import NeedsApproval from './NeedsApproval';
+import { INPUT_CLASS } from '../utils/inputClass';
+import { CARD, DANGER_BUTTON, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
+import ConfirmDialog from './ConfirmDialog';
+import Field from './Field';
 
 type TaskForm = Omit<TaskRequest, 'duration'> & { duration: string };
+
+const CATEGORY: Record<Category, string> = {
+  RESUME_REVIEW: 'Resume Review',
+  MOCK_INTERVIEW: 'Mock Interview',
+  CAREER_ADVICE: 'Career Advice',
+  OFFICE_HOURS: 'Office Hours',
+  TUTORING: 'Tutoring'
+};
 
 const EMPTY_FORM: TaskForm = { title: '', description: '', duration: '', category: 'RESUME_REVIEW' };
 
@@ -17,6 +29,7 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
   const profile = useQuery(mentorProfileQuery);
   const [form, setForm] = useState(EMPTY_FORM);
   const [editing, setEditing] = useState<TaskResponse | null>(null);
+  const [deleting, setDeleting] = useState<TaskResponse | null>(null);
   const affected = [KEYS.mentorProfile, KEYS.bookings];
   const save = useSave(
     (task: TaskRequest) => (editing ? taskService.updateTask(editing.taskId, task) : taskService.createTask(task)),
@@ -33,18 +46,10 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    return withNotice(onNotice, 'Failed to save task', async () => {
+    return withNotice(onNotice, 'Failed to save topic', async () => {
       await save.mutateAsync({ ...form, duration: parseInt(form.duration) });
       startOver();
-      return `Task ${editing ? 'updated' : 'created'} successfully!`;
-    });
-  };
-
-  const handleDelete = (taskId: TaskId) => {
-    if (!window.confirm('Delete this task? Sessions already booked for it will go ahead.')) return;
-    return withNotice(onNotice, 'Failed to delete task', async () => {
-      await remove.mutateAsync(taskId);
-      return 'Task deleted successfully!';
+      return editing ? 'Topic saved.' : 'Topic added.';
     });
   };
 
@@ -59,56 +64,79 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
   };
 
   return (
-    <Loaded query={profile} what="your tasks">
+    <Loaded query={profile} what="your topics">
       {(data) => {
         if (data?.approvalStatus !== 'APPROVED') {
-          return <NeedsApproval to="add tasks" status={data?.approvalStatus} />;
+          return <NeedsApproval to="add topics" status={data?.approvalStatus} />;
         }
         const tasks = data.tasks ?? [];
         return (
-          <div>
-            <div className="bg-white shadow rounded-lg p-6 mb-6">
-              <h2 className="text-2xl font-bold mb-6">{tutoring ? editing.title : editing ? 'Edit Task' : 'Create New Task'}</h2>
+          <div className="space-y-8 min-w-0">
+            <section className="space-y-3.5">
+              <h2 className={SECTION_TITLE}>Your topics</h2>
+              {tasks.length === 0 ? (
+                !profile.isError && <p>No topics yet. Add one to get started!</p>
+              ) : (
+                <ul className={`${CARD} py-1!`}>
+                  {tasks.map((task) => (
+                    <li key={task.taskId} className="py-5 border-t border-line first:border-t-0 space-y-2">
+                      <div className="flex flex-wrap items-start justify-between gap-3">
+                        <div className="flex-1 basis-48 min-w-0 break-words">
+                          <h3 className="text-lg font-bold">{task.title}</h3>
+                          <p className="text-mauve">{task.description}</p>
+                          <p className="text-mauve">{task.duration} min, {CATEGORY[task.category]}</p>
+                        </div>
+                        <div className="flex gap-2">
+                          <button type="button" onClick={() => handleEdit(task)} className={QUIET_BUTTON}>Edit</button>
+                          {!task.course && (
+                            <button type="button" onClick={() => setDeleting(task)} className={DANGER_BUTTON}>Delete</button>
+                          )}
+                        </div>
+                      </div>
+                      {task.course && <p className="text-mauve">Drop the course to stop offering this.</p>}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+            <section className={`${CARD} space-y-4`}>
+              <h2 className={SECTION_TITLE}>{tutoring ? editing.title : editing ? 'Edit topic' : 'Add a topic'}</h2>
               <form onSubmit={handleSubmit} className="space-y-4">
                 {!tutoring && (
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Title *</label>
+                  <Field label="Title *">
                     <input
                       type="text"
                       required
                       value={form.title}
                       onChange={(e) => setForm({ ...form, title: e.target.value })}
                       placeholder="e.g., Resume Review Session"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                      className={INPUT_CLASS}
                     />
-                  </div>
+                  </Field>
                 )}
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Description *</label>
+                <Field label="Description *">
                   <textarea
                     rows={3}
                     required
                     value={form.description}
                     onChange={(e) => setForm({ ...form, description: e.target.value })}
                     placeholder="Describe what this session includes..."
-                    className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                    className={INPUT_CLASS}
                   />
-                </div>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-1">Duration (minutes) *</label>
+                </Field>
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <Field label="Minutes *">
                     <input
                       type="number"
                       required
                       value={form.duration}
                       onChange={(e) => setForm({ ...form, duration: e.target.value })}
                       placeholder="e.g., 30"
-                      className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                      className={INPUT_CLASS}
                     />
-                  </div>
+                  </Field>
                   {!tutoring && (
-                    <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">Category *</label>
+                    <Field label="Category *">
                       <select
                         required
                         value={form.category}
@@ -116,79 +144,40 @@ function MentorTasksTab({ onNotice }: { onNotice: Notify }) {
                           const category = e.target.value;
                           if (isCategory(category)) setForm({ ...form, category });
                         }}
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+                        className={INPUT_CLASS}
                       >
                         <option value="RESUME_REVIEW">Resume Review</option>
                         <option value="MOCK_INTERVIEW">Mock Interview</option>
                         <option value="CAREER_ADVICE">Career Advice</option>
                         <option value="OFFICE_HOURS">Office Hours</option>
                       </select>
-                    </div>
+                    </Field>
                   )}
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   {editing && (
-                    <button
-                      type="button"
-                      onClick={startOver}
-                      className="flex-1 py-2 px-4 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
-                    >
-                      Cancel
-                    </button>
+                    <button type="button" onClick={startOver} className={`${QUIET_BUTTON} min-h-12`}>Back</button>
                   )}
-                  <button
-                    type="submit"
-                    disabled={save.isPending}
-                    className="flex-1 py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
-                  >
-                    {save.isPending ? 'Saving...' : editing ? 'Update Task' : 'Create Task'}
+                  <button type="submit" disabled={save.isPending} className={MAIN_BUTTON}>
+                    {save.isPending ? 'Saving...' : editing ? 'Save topic' : 'Add topic'}
                   </button>
                 </div>
               </form>
-            </div>
-
-            <div className="bg-white shadow rounded-lg p-6">
-              <h2 className="text-2xl font-bold mb-6">Your Tasks</h2>
-              {tasks.length === 0 ? (
-                !profile.isError && <p className="text-gray-600">No tasks yet. Create one to get started!</p>
-              ) : (
-                <div className="space-y-4">
-                  {tasks.map((task) => (
-                    <div key={task.taskId} className="border border-gray-200 rounded-lg p-4">
-                      <div className="flex justify-between items-start">
-                        <div className="flex-1">
-                          <h3 className="font-bold text-lg">{task.title}</h3>
-                          <p className="text-sm text-gray-600 mb-2">{task.description}</p>
-                          {task.course && (
-                            <p className="text-sm text-gray-500 mb-2">Drop the course in Courses to stop offering this.</p>
-                          )}
-                          <div className="flex gap-4 text-sm text-gray-700">
-                            <span><span className="font-semibold">Duration:</span> {task.duration} min</span>
-                            <span><span className="font-semibold">Category:</span> {task.category.replace('_', ' ')}</span>
-                          </div>
-                        </div>
-                        <div className="flex gap-2 ml-4">
-                          <button
-                            onClick={() => handleEdit(task)}
-                            className="px-3 py-1 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm"
-                          >
-                            Edit
-                          </button>
-                          {!task.course && (
-                            <button
-                              onClick={() => handleDelete(task.taskId)}
-                              className="px-3 py-1 bg-red-600 text-white rounded hover:bg-red-700 text-sm"
-                            >
-                              Delete
-                            </button>
-                          )}
-                        </div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
+            </section>
+            {deleting && (
+              <ConfirmDialog
+                title="Delete this topic?"
+                text={`Students won’t be able to choose “${deleting.title}”. Sessions already booked for it will go ahead.`}
+                confirm="Delete topic"
+                keep="Keep it"
+                failure="Failed to delete topic"
+                onConfirm={async () => {
+                  await remove.mutateAsync(deleting.taskId);
+                  onNotice({ kind: 'success', text: 'Topic deleted.' });
+                }}
+                onClose={() => setDeleting(null)}
+              />
+            )}
           </div>
         );
       }}

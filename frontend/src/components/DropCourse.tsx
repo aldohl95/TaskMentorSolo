@@ -8,6 +8,7 @@ import { courseName } from '../utils/courseName';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import KeepOrCancel from './KeepOrCancel';
+import { DANGER_BUTTON, QUIET_BUTTON } from '../utils/styles';
 
 function DropCourse({ course, onNotice }: { course: OwnCourseResponse; onNotice: Notify }) {
   const [dropping, setDropping] = useState(false);
@@ -34,7 +35,7 @@ function DropCourse({ course, onNotice }: { course: OwnCourseResponse; onNotice:
 
   if (!dropping) {
     return (
-      <button type="button" onClick={() => setDropping(true)} className="px-4 py-2 border border-red-300 text-red-700 rounded-md hover:bg-red-50 disabled:opacity-50">
+      <button type="button" onClick={() => setDropping(true)} className={DANGER_BUTTON}>
         Drop course
       </button>
     );
@@ -55,13 +56,13 @@ function DropCourse({ course, onNotice }: { course: OwnCourseResponse; onNotice:
         />
       )}
       <div className="flex gap-2">
-        <button type="button" onClick={() => setDropping(false)} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">
+        <button type="button" onClick={() => setDropping(false)} className={QUIET_BUTTON}>
           Back
         </button>
         <button
           type="submit"
           disabled={drop.isPending}
-          className="px-4 py-2 bg-red-600 text-white rounded-md hover:bg-red-700 disabled:opacity-50"
+          className={DANGER_BUTTON}
         >
           Drop {name}
         </button>

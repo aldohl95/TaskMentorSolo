@@ -6,6 +6,7 @@ import { collegeIdOrNoId } from '../utils/collegeId';
 import { sessionTime } from '../utils/sessionTime';
 import Loaded from './Loaded';
 import Review from './Review';
+import { CARD } from '../utils/styles';
 
 const AFFECTED = [KEYS.toSettle];
 const decisionLabels = (reader: string) => ({
@@ -21,12 +22,12 @@ function SettleHoursTab({ onNotice }: { onNotice: Notify }) {
     <Loaded query={toSettle} what="hours to settle">
       {({ rows, sessions }) =>
         rows.length === 0 && sessions.length === 0 ? (
-          <p className="text-gray-600">No hours are waiting for you.</p>
+          <p className="text-mauve">No hours are waiting for you.</p>
         ) : (
           <ul className="space-y-4">
             {rows.map((row) => (
-              <li key={`row-${row.attendanceId}`} className="bg-white shadow rounded-lg p-6 space-y-1 text-sm text-gray-700">
-                <h2 className="font-bold text-lg text-gray-900">
+              <li key={`row-${row.attendanceId}`} className={`${CARD} space-y-1`}>
+                <h2 className="text-lg font-bold break-words">
                   {row.studentName} ({collegeIdOrNoId(row.collegeId)})
                 </h2>
                 <p>{sessionTime(row)} with {row.mentorName}, {row.minutes} minutes logged</p>
@@ -48,8 +49,8 @@ function SettleHoursTab({ onNotice }: { onNotice: Notify }) {
               </li>
             ))}
             {sessions.map((session) => (
-              <li key={`session-${session.hourLogId}`} className="bg-white shadow rounded-lg p-6 space-y-1 text-sm text-gray-700">
-                <h2 className="font-bold text-lg text-gray-900">
+              <li key={`session-${session.hourLogId}`} className={`${CARD} space-y-1`}>
+                <h2 className="text-lg font-bold break-words">
                   {session.dropIn
                     ? `Drop-in nobody checked into, ${session.walkIns === 1 ? '1 walk-in' : `${session.walkIns} walk-ins`}`
                     : 'Booked session where nobody was marked present'}

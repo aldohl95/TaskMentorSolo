@@ -8,6 +8,7 @@ import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
+import { CARD, MAIN_BUTTON } from '../utils/styles';
 
 const displayName = ({ firstName, lastName, email }: AdminStudentResponse) =>
   [firstName, lastName].filter((part) => part && part.trim()).join(' ') || email;
@@ -61,7 +62,7 @@ function ChangeCollegeId({ student, onNotice, onChanged }: {
       <button
         type="submit"
         disabled={change.isPending}
-        className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+        className={MAIN_BUTTON}
       >
         Change college ID
       </button>
@@ -86,7 +87,7 @@ function AdminStudentsTab({ onNotice }: { onNotice: Notify }) {
   };
 
   return (
-    <div className="bg-white shadow rounded-lg p-6 space-y-4">
+    <div className={`${CARD} space-y-4`}>
       <form onSubmit={handleFind} className="flex flex-wrap items-end gap-2">
         <div className="flex-1 min-w-48">
           <Field label="Student email">
@@ -103,14 +104,14 @@ function AdminStudentsTab({ onNotice }: { onNotice: Notify }) {
         <button
           type="submit"
           disabled={find.isPending}
-          className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+          className={MAIN_BUTTON}
         >
           Find
         </button>
       </form>
       {found && (
-        <div className="space-y-1 text-sm text-gray-700">
-          <h2 className="font-bold text-lg text-gray-900">{displayName(found)}</h2>
+        <div className="space-y-1">
+          <h2 className="text-lg font-bold break-words">{displayName(found)}</h2>
           <p>{found.email}</p>
           <p>College ID: {found.collegeId ?? 'none'}</p>
           {found.changes.length > 0 && (

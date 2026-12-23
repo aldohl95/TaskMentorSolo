@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import getErrorMessage from '../utils/errorMessage';
 import { isRefused } from '../utils/refused';
 import Loaded from './Loaded';
+import { BAD_NOTICE } from '../utils/styles';
 
 interface PreviewOutcomeProps<T> {
   preview: UseQueryResult<T>;
@@ -12,7 +13,7 @@ interface PreviewOutcomeProps<T> {
 
 function PreviewOutcome<T>({ preview, what, children }: PreviewOutcomeProps<T>) {
   if (isRefused(preview.error)) {
-    return <p role="alert" className="p-3 rounded bg-red-50 text-red-800">{getErrorMessage(preview.error)}</p>;
+    return <p role="alert" className={BAD_NOTICE}>{getErrorMessage(preview.error)}</p>;
   }
   return <Loaded query={preview} what={what}>{children}</Loaded>;
 }

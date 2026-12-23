@@ -7,6 +7,7 @@ import type { Notify } from '../utils/notice';
 import { STANDING_LABEL } from '../utils/standing';
 import withNotice from '../utils/withNotice';
 import StandingSelect from './StandingSelect';
+import { MAIN_BUTTON } from '../utils/styles';
 
 function ChangeStanding({ mentor, onNotice }: { mentor: AdminMentorResponse; onNotice: Notify }) {
   const [chosen, setChosen] = useState<Standing>(mentor.standing);
@@ -29,7 +30,7 @@ function ChangeStanding({ mentor, onNotice }: { mentor: AdminMentorResponse; onN
       <button
         type="submit"
         disabled={change.isPending || chosen === mentor.standing}
-        className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50"
+        className={MAIN_BUTTON}
       >
         Change standing
       </button>

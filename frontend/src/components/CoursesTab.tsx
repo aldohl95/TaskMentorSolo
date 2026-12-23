@@ -12,6 +12,7 @@ import DropCourse from './DropCourse';
 import Field from './Field';
 import Loaded from './Loaded';
 import NeedsApproval from './NeedsApproval';
+import { BAD_NOTICE, CARD, MAIN_BUTTON, QUIET_BUTTON, SECTION_TITLE } from '../utils/styles';
 
 const STATUS: Record<OwnCourseResponse['status'], string> = {
   WAITING: 'Waiting for approval',
@@ -41,11 +42,11 @@ function AskForCourse({ subjects, onNotice }: { subjects: SubjectResponse[]; onN
     });
   };
 
-  if (subjects.length === 0) return <p className="text-gray-600">An admin hasn’t added any subjects yet.</p>;
+  if (subjects.length === 0) return <p className="text-mauve">An admin hasn’t added any subjects yet.</p>;
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Subject *">
           <select required value={chosen ? subjectId : ''} onChange={(e) => setSubjectId(e.target.value)} className={INPUT_CLASS}>
             <option value="" disabled>Choose one</option>
@@ -65,7 +66,7 @@ function AskForCourse({ subjects, onNotice }: { subjects: SubjectResponse[]; onN
           />
         </Field>
       </div>
-      <button type="submit" disabled={ask.isPending} className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50">
+      <button type="submit" disabled={ask.isPending} className={MAIN_BUTTON}>
         Ask for approval
       </button>
     </form>
@@ -88,18 +89,18 @@ function CourseCard({ course, onNotice }: { course: OwnCourseResponse; onNotice:
     });
 
   return (
-    <li className="border border-gray-200 rounded-lg p-4 space-y-2 text-sm text-gray-700 break-words">
-      <h3 className="font-bold text-lg text-gray-900">{courseName(course)}</h3>
+    <li className="py-5 border-t border-line first:border-t-0 space-y-2 break-words">
+      <h3 className="text-lg font-bold break-words">{courseName(course)}</h3>
       <p>{STATUS[course.status]}</p>
-      {course.reason && <p className="p-3 rounded bg-red-50 text-red-800 whitespace-pre-wrap">{course.reason}</p>}
+      {course.reason && <p className={`whitespace-pre-wrap ${BAD_NOTICE}`}>{course.reason}</p>}
       {course.status === 'WAITING' && (
-        <button type="button" disabled={cancel.isPending} onClick={handleCancel} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300 disabled:opacity-50">
+        <button type="button" disabled={cancel.isPending} onClick={handleCancel} className={QUIET_BUTTON}>
           Cancel request
         </button>
       )}
       {course.status === 'APPROVED' && <DropCourse course={course} onNotice={onNotice} />}
       {(course.status === 'REFUSED' || course.status === 'WITHDRAWN') && (
-        <button type="button" disabled={ask.isPending} onClick={handleAskAgain} className="px-4 py-2 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 disabled:opacity-50">
+        <button type="button" disabled={ask.isPending} onClick={handleAskAgain} className={MAIN_BUTTON}>
           Ask again
         </button>
       )}
@@ -111,22 +112,15 @@ function OpenCourses({ onNotice }: { onNotice: Notify }) {
   const subjects = useQuery(openSubjectsQuery);
   const courses = useQuery(myCoursesQuery);
   return (
-    <div className="space-y-6">
-      <div className="bg-white shadow rounded-lg p-6">
-        <h2 className="text-2xl font-bold mb-2">Ask for a Course</h2>
-        <p className="text-sm text-gray-600 mb-6">An admin approves each course before students can book you for it.</p>
-        <Loaded query={subjects} what="subjects">
-          {(loaded) => <AskForCourse subjects={loaded} onNotice={onNotice} />}
-        </Loaded>
-      </div>
-      <div className="bg-white shadow rounded-lg p-6">
-        <h2 className="text-2xl font-bold mb-6">Your Courses</h2>
+    <div className="space-y-8 min-w-0">
+      <section className="space-y-3.5">
+        <h2 className={SECTION_TITLE}>Your courses</h2>
         <Loaded query={courses} what="your courses">
           {(loaded) =>
             loaded.length === 0 ? (
-              <p className="text-gray-600">You haven’t asked for any courses yet.</p>
+              <p>You haven’t asked for any courses yet.</p>
             ) : (
-              <ul className="space-y-4">
+              <ul className={`${CARD} py-1!`}>
                 {loaded.map((course) => (
                   <CourseCard key={course.courseId} course={course} onNotice={onNotice} />
                 ))}
@@ -134,7 +128,16 @@ function OpenCourses({ onNotice }: { onNotice: Notify }) {
             )
           }
         </Loaded>
-      </div>
+      </section>
+      <section className={`${CARD} space-y-4`}>
+        <div>
+          <h2 className={SECTION_TITLE}>Ask for a course</h2>
+          <p className="text-mauve">An admin approves each course before students can book you for it.</p>
+        </div>
+        <Loaded query={subjects} what="subjects">
+          {(loaded) => <AskForCourse subjects={loaded} onNotice={onNotice} />}
+        </Loaded>
+      </section>
     </div>
   );
 }
@@ -146,7 +149,7 @@ function CoursesTab({ onNotice }: { onNotice: Notify }) {
       {(data) => {
         if (data === null) {
           return (
-            <div className="bg-white shadow rounded-lg p-6 text-gray-700">
+            <div className={CARD}>
               Save your profile first, then ask for the courses you want to tutor.
             </div>
           );

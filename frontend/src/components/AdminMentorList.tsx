@@ -12,6 +12,7 @@ import RemoveMentor from './RemoveMentor';
 import RestoreMentor from './RestoreMentor';
 import Review from './Review';
 import WithdrawCourse from './WithdrawCourse';
+import { CARD, LINK } from '../utils/styles';
 
 const TEXT: Record<ApprovalStatus, { what: string; empty: string }> = {
   WAITING: { what: 'mentors waiting for approval', empty: 'Nobody is waiting for approval.' },
@@ -44,12 +45,12 @@ function MentorCard({ mentor, onNotice, onContact }: MentorCardProps) {
   const contactAbout = (course: string | null) => (cancelledBookings: CancelledBookings) =>
     onContact({ mentorName: name, course, cancelledBookings });
   return (
-    <li className="bg-white shadow rounded-lg p-6 space-y-2 text-sm text-gray-700 break-words">
-      <h2 className="font-bold text-lg text-gray-900">{name}</h2>
+    <li className={`${CARD} space-y-2 break-words`}>
+      <h2 className="text-lg font-bold break-words">{name}</h2>
       <p className="font-semibold">{describeStanding(mentor)}</p>
       {mentor.alsoStudent && <p>Also a student</p>}
       <p>
-        <a href={`mailto:${mentor.email}`} className="text-indigo-600 underline">{mentor.email}</a>
+        <a href={`mailto:${mentor.email}`} className={LINK}>{mentor.email}</a>
       </p>
       <p>Sent for approval {dateSent(mentor.submittedAt)}</p>
       {ABOUT.map(([field, label]) =>
@@ -107,7 +108,7 @@ function AdminMentorList({ status, onNotice, onContact }: AdminMentorListProps) 
     <Loaded query={mentors} what={what}>
       {(loaded) =>
         loaded.length === 0 ? (
-          <p className="text-gray-600">{empty}</p>
+          <p className="text-mauve">{empty}</p>
         ) : (
           <ul className="space-y-4">
             {loaded.map((mentor) => (

@@ -38,8 +38,8 @@ test('a waiting mentor is told so, and why tasks and hours are closed', async ()
   expect(await screen.findByText(/Waiting for approval/)).toBeTruthy();
 
   await openTab(user, 'Courses and topics');
-  expect(await screen.findByText(/add tasks once an admin has approved you/)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Create Task' })).toBeNull();
+  expect(await screen.findByText(/add topics once an admin has approved you/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Add topic' })).toBeNull();
 
   await openTab(user, 'Schedule');
   expect(await screen.findByText(/publish hours once an admin has approved you/)).toBeTruthy();
@@ -156,8 +156,8 @@ test('a removed mentor sees why, and can only look at their bookings', async () 
   expect(screen.queryByRole('button', { name: /Save/ })).toBeNull();
 
   await openTab(user, 'Courses and topics');
-  expect(await screen.findByText(/can’t add tasks/)).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Create Task' })).toBeNull();
+  expect(await screen.findByText(/can’t add topics/)).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Add topic' })).toBeNull();
 
   await openTab(user, 'Schedule');
   expect(await screen.findByText(/can’t publish hours/)).toBeTruthy();

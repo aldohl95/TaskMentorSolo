@@ -13,6 +13,7 @@ import ApprovalBanner from './ApprovalBanner';
 import Field from './Field';
 import Loaded from './Loaded';
 import StandingSelect from './StandingSelect';
+import { CARD, MAIN_BUTTON, SECTION_TITLE } from '../utils/styles';
 
 type ProfileForm = Omit<MentorProfileRequest, 'standing' | 'refusalReasonSeen'> & { standing: Standing | '' };
 
@@ -79,12 +80,12 @@ export function MentorProfileForm({ profile, mode, onNotice, onApplied }: Profil
   };
 
   return (
-    <div className="bg-white shadow rounded-lg p-6">
-      <h2 className="text-2xl font-bold mb-6">{applying ? 'Apply to Tutor' : 'Mentor Profile'}</h2>
+    <div className={`${CARD} space-y-5`}>
+      {applying && <h2 className={SECTION_TITLE}>Apply to tutor</h2>}
       {!applying && <ApprovalBanner profile={profile} />}
       <form onSubmit={handleSubmit} className="space-y-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <Field label="First Name *">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="First name *">
             <input
               type="text"
               required
@@ -93,7 +94,7 @@ export function MentorProfileForm({ profile, mode, onNotice, onApplied }: Profil
               className={INPUT_CLASS}
             />
           </Field>
-          <Field label="Last Name *">
+          <Field label="Last name *">
             <input
               type="text"
               required
@@ -103,19 +104,18 @@ export function MentorProfileForm({ profile, mode, onNotice, onApplied }: Profil
             />
           </Field>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Bio</label>
+        <Field label="Bio">
           <textarea
             rows={3}
             value={form.bio}
             onChange={(e) => setForm({ ...form, bio: e.target.value })}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+            className={INPUT_CLASS}
           />
-        </div>
+        </Field>
         {peerOnly ? (
-          <p className="text-sm text-gray-700">You apply as a student, shown to others as a Peer.</p>
+          <p>You apply as a student, shown to others as a Peer.</p>
         ) : approved ? (
-          <p className="text-sm text-gray-700">
+          <p>
             <span className="font-semibold">Standing:</span> {STANDING_LABEL[profile.standing]}. Ask an admin to change it.
           </p>
         ) : (
@@ -126,7 +126,7 @@ export function MentorProfileForm({ profile, mode, onNotice, onApplied }: Profil
           />
         )}
         {standing === 'STUDENT' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Major *">
               <input
                 required
@@ -161,7 +161,7 @@ export function MentorProfileForm({ profile, mode, onNotice, onApplied }: Profil
           </Field>
         )}
         {standing === 'PROFESSIONAL' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <Field label="Role title *">
               <input
                 required
@@ -184,52 +184,48 @@ export function MentorProfileForm({ profile, mode, onNotice, onApplied }: Profil
             </Field>
           </div>
         )}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Years of Experience</label>
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <Field label="Years of experience">
             <input
               type="text"
               value={form.yrsExp}
               onChange={(e) => setForm({ ...form, yrsExp: e.target.value })}
               placeholder="e.g., 5-7 years"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+              className={INPUT_CLASS}
             />
-          </div>
-          <div>
-            <label className="block text-sm font-medium text-gray-700 mb-1">Industries</label>
+          </Field>
+          <Field label="Industries">
             <input
               type="text"
               value={form.industries}
               onChange={(e) => setForm({ ...form, industries: e.target.value })}
               placeholder="e.g., Tech, Finance"
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+              className={INPUT_CLASS}
             />
-          </div>
+          </Field>
         </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Expertise</label>
+        <Field label="Expertise">
           <input
             type="text"
             value={form.expertise}
             onChange={(e) => setForm({ ...form, expertise: e.target.value })}
             placeholder="e.g., Backend Development, System Design"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+            className={INPUT_CLASS}
           />
-        </div>
-        <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Photo URL</label>
+        </Field>
+        <Field label="Photo link">
           <input
             type="url"
             value={form.photoUrl}
             onChange={(e) => setForm({ ...form, photoUrl: e.target.value })}
             placeholder="https://example.com/photo.jpg"
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-indigo-500 focus:border-indigo-500"
+            className={INPUT_CLASS}
           />
-        </div>
+        </Field>
         <button
           type="submit"
           disabled={save.isPending}
-          className="w-full py-2 px-4 bg-indigo-600 text-white rounded-md hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
+          className={MAIN_BUTTON}
         >
           {save.isPending ? 'Saving...' : applying ? 'Apply to tutor' : refused ? 'Save and send again' : 'Save Profile'}
         </button>

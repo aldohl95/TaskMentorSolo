@@ -13,6 +13,7 @@ import { SCOPE_LABELS } from '../utils/sessionScopes';
 import CancelPreview from './CancelPreview';
 import Field from './Field';
 import FormActions from './FormActions';
+import { BAD_NOTICE } from '../utils/styles';
 
 interface ShortenHoursProps {
   slot: SlotResponse;
@@ -77,8 +78,8 @@ function ShortenHours({ slot, onNotice, onClose }: ShortenHoursProps) {
           </select>
         </Field>
       </div>
-      {!changed && <p className="text-gray-600">Choose new times to see what changes.</p>}
-      {changed && !inOrder && <p role="alert" className="p-3 rounded bg-red-50 text-red-800">End time must be after start time</p>}
+      {!changed && <p className="text-mauve">Choose new times to see what changes.</p>}
+      {changed && !inOrder && <p role="alert" className={BAD_NOTICE}>End time must be after start time</p>}
       {changed && inOrder && (
         <CancelPreview preview={preview} reasonNeeded={reasonNeeded} reason={reason} onReason={setReason} />
       )}

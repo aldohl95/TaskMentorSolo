@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
-import { openAppAsMentor, openTab } from '../test/app.tsx';
+import { answerDialog, openAppAsMentor, openTab } from '../test/app.tsx';
 import { approvedMentor as mentor, booking, cancelledBooking, slot, task } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
@@ -37,8 +37,8 @@ test('tasks that fail to load never look like an empty list', async () => {
   const user = openAppAsMentor();
   await openTab(user, 'Courses and topics');
 
-  expect(await screen.findByText("We couldn't load your tasks.")).toBeTruthy();
-  expect(screen.queryByText(/No tasks yet/)).toBeNull();
+  expect(await screen.findByText("We couldn't load your topics.")).toBeTruthy();
+  expect(screen.queryByText(/No topics yet/)).toBeNull();
 });
 
 test('saving a task lists it and keeps unsaved profile edits', async () => {
@@ -54,10 +54,10 @@ test('saving a task lists it and keeps unsaved profile edits', async () => {
   await user.type(screen.getByPlaceholderText(/Resume Review Session/), 'Mock interview');
   await user.type(screen.getByPlaceholderText(/Describe what/), 'Practice');
   await user.type(screen.getByPlaceholderText('e.g., 30'), '45');
-  await user.click(screen.getByRole('button', { name: 'Create Task' }));
+  await user.click(screen.getByRole('button', { name: 'Add topic' }));
 
   expect(await screen.findByRole('heading', { name: 'Mock interview' })).toBeTruthy();
-  expect(screen.getByText('Task created successfully!')).toBeTruthy();
+  expect(screen.getByText('Topic added.')).toBeTruthy();
   expect(server.requests('POST /tasks')[0]?.body).toMatchObject({ title: 'Mock interview', duration: 45 });
 
   await openTab(user, 'My profile');
@@ -75,10 +75,10 @@ test('editing a task sends the change to that task', async () => {
   const title = screen.getByDisplayValue('Resume review');
   await user.clear(title);
   await user.type(title, 'CV review');
-  await user.click(screen.getByRole('button', { name: 'Update Task' }));
+  await user.click(screen.getByRole('button', { name: 'Save topic' }));
 
   expect(await screen.findByRole('heading', { name: 'CV review' })).toBeTruthy();
-  expect(screen.getByRole('button', { name: 'Create Task' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'Add topic' })).toBeTruthy();
 });
 
 test('deleting a task removes it', async () => {
@@ -86,12 +86,12 @@ test('deleting a task removes it', async () => {
     server.on('GET /mentors/profile', ok({ ...mentor, tasks: [] }));
     return { status: 204 };
   });
-  vi.spyOn(window, 'confirm').mockReturnValue(true);
   const user = openAppAsMentor();
   await openTab(user, 'Courses and topics');
   await user.click(await screen.findByRole('button', { name: 'Delete' }));
+  await answerDialog(user, 'Delete topic');
 
-  expect(await screen.findByText(/No tasks yet/)).toBeTruthy();
+  expect(await screen.findByText(/No topics yet/)).toBeTruthy();
 });
 
 test('bookings that fail to load offer a retry and never look like an empty list', async () => {
@@ -165,14 +165,14 @@ test('tasks that cannot be refreshed are not shown as an empty list', async () =
   });
   const user = openAppAsMentor();
   await openTab(user, 'Courses and topics');
-  await screen.findByText(/No tasks yet/);
+  await screen.findByText(/No topics yet/);
   await user.type(screen.getByPlaceholderText(/Resume Review Session/), 'Resume review');
   await user.type(screen.getByPlaceholderText(/Describe what/), 'We read it together');
   await user.type(screen.getByPlaceholderText('e.g., 30'), '30');
-  await user.click(screen.getByRole('button', { name: 'Create Task' }));
+  await user.click(screen.getByRole('button', { name: 'Add topic' }));
 
-  expect(await screen.findByText("We couldn't refresh your tasks, so this may be out of date.")).toBeTruthy();
-  expect(screen.queryByText(/No tasks yet/)).toBeNull();
+  expect(await screen.findByText("We couldn't refresh your topics, so this may be out of date.")).toBeTruthy();
+  expect(screen.queryByText(/No topics yet/)).toBeNull();
 });
 
 test('saving the profile sends the edits and confirms', async () => {

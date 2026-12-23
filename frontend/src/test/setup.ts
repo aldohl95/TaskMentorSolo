@@ -1,8 +1,11 @@
-import { cleanup } from '@testing-library/react';
+import { cleanup, configure } from '@testing-library/react';
 import { afterEach, beforeEach, vi } from 'vitest';
 import { fails, ok, server } from './fakeServer.ts';
 
 server.install();
+
+const HIDDEN_PAGE = '[style*="display: none"]';
+configure({ defaultIgnore: `script, style, ${HIDDEN_PAGE}, ${HIDDEN_PAGE} *` });
 
 HTMLDialogElement.prototype.showModal = function () {
   this.open = true;
