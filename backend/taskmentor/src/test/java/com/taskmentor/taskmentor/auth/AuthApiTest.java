@@ -65,6 +65,52 @@ class AuthApiTest extends IntegrationTest {
     }
 
     @Test
+    void register_storesTheEmailTrimmedAndLowercase() throws Exception {
+        String email = uniqueEmail();
+
+        doPost("/api/auth/register", null,
+                Map.of("email", " " + email.toUpperCase() + " ", "password", "password123", "role", "STUDENT"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value(email));
+    }
+
+    @Test
+    void login_acceptsAnyCapitalsAndSurroundingSpaces() throws Exception {
+        String email = uniqueEmail();
+        doPost("/api/auth/register", null, Map.of("email", email, "password", "password123", "role", "STUDENT"))
+                .andExpect(status().isCreated());
+
+        doPost("/api/auth/login", null, Map.of("email", " " + email.toUpperCase() + " ", "password", "password123"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value(email));
+    }
+
+    @Test
+    void register_sameEmailInOtherCapitals_returns409() throws Exception {
+        String email = uniqueEmail();
+        doPost("/api/auth/register", null, Map.of("email", email, "password", "password123", "role", "STUDENT"))
+                .andExpect(status().isCreated());
+
+        doPost("/api/auth/register", null,
+                Map.of("email", " " + email.toUpperCase() + " ", "password", "password123", "role", "MENTOR"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.detail").value("Email already registered"));
+    }
+
+    @Test
+    void register_nonAsciiEmail_canSignUpAndLogIn() throws Exception {
+        UUID id = UUID.randomUUID();
+        String typed = "ZO\u00CB." + id + "@College.edu";
+        String stored = "zo\u00EB." + id + "@college.edu";
+
+        doPost("/api/auth/register", null, Map.of("email", typed, "password", "password123", "role", "STUDENT"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.email").value(stored));
+        doPost("/api/auth/login", null, Map.of("email", typed, "password", "password123"))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void register_invalidBody_returns400WithFieldErrors() throws Exception {
         doPost("/api/auth/register", null, Map.of("email", "nope", "password", "123", "role", "STUDENT"))
                 .andExpect(status().isBadRequest())

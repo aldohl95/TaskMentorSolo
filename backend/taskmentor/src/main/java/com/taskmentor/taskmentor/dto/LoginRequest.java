@@ -1,5 +1,6 @@
 package com.taskmentor.taskmentor.dto;
 
+import com.taskmentor.taskmentor.model.User;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 
@@ -12,21 +13,14 @@ public class LoginRequest {
     @NotBlank(message = "Password is required")
     private String password;
 
-    // Constructors
     public LoginRequest() {}
 
-    public LoginRequest(String email, String password) {
-        this.email = email;
-        this.password = password;
-    }
-
-    // Getters and Setters
     public String getEmail() {
         return email;
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = User.normalizeEmail(email);
     }
 
     public String getPassword() {

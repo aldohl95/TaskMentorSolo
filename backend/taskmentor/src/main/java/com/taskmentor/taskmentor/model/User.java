@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 
 import java.time.LocalDateTime;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Set;
 
 @Entity
@@ -50,7 +51,11 @@ public class User {
     }
 
     public void setEmail(String email) {
-        this.email = email;
+        this.email = normalizeEmail(email);
+    }
+
+    public static String normalizeEmail(String raw) {
+        return raw == null ? null : raw.strip().toLowerCase(Locale.ROOT);
     }
 
     public String getPassword() {
