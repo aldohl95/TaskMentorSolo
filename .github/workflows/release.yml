@@ -1,0 +1,120 @@
+name: Release
+
+# The release button: Actions, Release, Run workflow. See the README.
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Commit to release, already on main. Empty: the newest."
+        type: string
+      stop_first:
+        description: "Stop the old server before starting the new one. For a database change the old version can't work with."
+        type: boolean
+        default: false
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: Choose the version
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      commit: ${{ steps.choose.outputs.commit }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - id: choose
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          commit=$(git rev-parse --verify --end-of-options "${VERSION:-HEAD}^{commit}")
+          git merge-base --is-ancestor "$commit" HEAD || { echo "::error::$commit is not on main"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+  test:
+    name: Test
+    needs: version
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ needs.version.outputs.commit }}
+
+  # Builds without access to AWS, because it runs code from many libraries.
+  build:
+    name: Build
+    needs: [version, test]
+    runs-on: ubuntu-24.04-arm # the server runs on ARM
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.version.outputs.commit }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+
+      - run: npm ci && npm run build
+        working-directory: frontend
+
+      - run: |
+          docker build -t server backend/taskmentor
+          docker save server | gzip > server.tar.gz
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            server.tar.gz
+            frontend/dist
+          retention-days: 1
+
+  release:
+    name: Release
+    needs: [version, build]
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      IMAGE_NAME: ${{ vars.IMAGE_NAME }}
+      IMAGE: ${{ vars.IMAGE_NAME }}:${{ needs.version.outputs.commit }}
+      PAGES: built/frontend/dist
+      SITE_BUCKET: ${{ vars.SITE_BUCKET }}
+      SITE_URL: ${{ vars.SITE_URL }}
+      STOP_FIRST: ${{ inputs.stop_first }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: built
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE }}
+          aws-region: us-west-2
+
+      - name: Upload the server, unless this version is already there
+        run: |
+          if ! aws ecr describe-images --repository-name taskmentor --image-ids "imageTag=${IMAGE##*:}" > /dev/null 2>&1; then
+            aws ecr get-login-password | docker login --username AWS --password-stdin "${IMAGE_NAME%%/*}"
+            docker load < built/server.tar.gz
+            docker tag server "$IMAGE"
+            docker push --quiet "$IMAGE"
+          fi
+
+      - run: node infra/release.mjs
