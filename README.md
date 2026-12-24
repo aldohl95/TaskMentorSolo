@@ -240,7 +240,16 @@ The backend tests call the real HTTP API against a throwaway PostgreSQL 16 conta
 On macOS with Docker Desktop, if the tests report "Could not find a valid Docker environment", point
 Testcontainers at Docker Desktop's socket: `export DOCKER_HOST=unix://$HOME/.docker/run/docker.sock`.
 
-### 6. Reading an error report
+### 6. Build the server package
+```bash
+docker build -t taskmentor-server backend/taskmentor
+```
+
+The image holds only the server. It listens on port 8080 (`PORT` changes it), runs as a user without admin rights, and reads its
+settings from environment variables with the names in [`.env.example`](backend/taskmentor/.env.example). It never contains your
+`.env`. CI builds it and checks that it starts.
+
+### 7. Reading an error report
 A report names positions in the built code. To turn them into source lines, check out the version it names, run `npm ci`,
 then:
 ```bash
@@ -292,6 +301,13 @@ verified, every endpoint that needs a login is a 403 "Verify your email first", 
 | `POST /api/auth/email-verification` | | 202, and emails another link to `APP_URL/verify-email#token=...`. 409 once verified; 429 past 3 emails an hour, the sign-up email included |
 
 Only a SHA-256 hash of each link's secret is stored, and links are deleted 30 days after they expire.
+
+Two addresses say whether the server is working. They need no login and never say why something failed:
+
+| Endpoint | Notes |
+|---|---|
+| `GET /api/health` | 200 with `"status": "UP"` when the server and its database work, or 503 with `"DOWN"`. A database that can't be reached takes about 30 seconds to report. For an uptime check |
+| `GET /api/health/liveness` | The server alone. For whatever restarts the server, because a restart can't fix the database |
 
 `POST /api/error-reports` takes frontend error reports and needs no login. It answers 202 with no body whether a report was
 saved, counted or dropped, and 400 if any value isn't in the expected form. Reports of the same problem in the same version
