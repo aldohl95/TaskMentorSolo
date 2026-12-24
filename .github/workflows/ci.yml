@@ -1,14 +1,19 @@
 name: CI
 
-# Runs on every pull request and on every push to main. The jobs run in parallel.
+# Runs on every pull request, on every push to main, and before a release. The jobs run in parallel.
 on:
+  workflow_call:
+    inputs:
+      ref:
+        type: string
+        required: true
   pull_request:
   push:
     branches: [main]
 
 # A new push to the same branch cancels the run that is still in progress.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 # The workflow only needs to read the repository.
@@ -25,6 +30,8 @@ jobs:
         working-directory: backend/taskmentor
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-java@v6
         with:
@@ -46,6 +53,8 @@ jobs:
         working-directory: frontend
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-node@v7
         with:
@@ -74,6 +83,8 @@ jobs:
         options: --health-cmd "pg_isready -h 127.0.0.1 -U postgres" --health-interval 2s --health-retries 15
     steps:
       - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
 
       - run: docker build -t taskmentor-server backend/taskmentor
 
@@ -86,3 +97,29 @@ jobs:
             docker logs server
             exit 1
           fi
+
+  aws:
+    name: AWS setup (check, tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: 1.17.3
+
+      - run: node --test "tests/*.test.mjs"
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false -lockfile=readonly
+      - run: terraform validate
+      - run: terraform test # with a stand-in for AWS, so it needs no account

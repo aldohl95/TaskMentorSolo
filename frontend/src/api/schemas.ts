@@ -1,5 +1,8 @@
 import { z } from 'zod';
 
+// The Content-Security-Policy blocks the code zod would generate to run faster.
+z.config({ jitless: true });
+
 const id = <Brand extends string>() => z.number().int().brand<Brand>();
 
 export const UserIdSchema = id<'UserId'>();

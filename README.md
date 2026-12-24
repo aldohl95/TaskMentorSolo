@@ -103,6 +103,7 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 ```
 backend/taskmentor/   Spring Boot API (controller -> service -> repository, DTOs, security, exceptions)
 frontend/             React single-page app
+infra/                AWS setup (Terraform) and releases
 ```
 
 ## 🗺️ Roadmap
@@ -210,7 +211,7 @@ npm run dev                 # http://localhost:5173
 ```
 
 The frontend calls the API at `/api` on its own address. In development, Vite forwards `/api` to `http://localhost:8080`.
-When deployed, whatever serves the site must route `/api` to the backend.
+When deployed, whatever serves the site must route `/api` to the backend. [`infra`](infra/README.md) does that on AWS.
 
 ### 4. Create the first admin
 Admins approve mentors, so nobody can mentor until there is one. The app has no way to make someone an admin; it's done
