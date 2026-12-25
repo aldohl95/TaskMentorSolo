@@ -7,7 +7,7 @@ test('two different passwords do not match, whatever their length', () => {
   assert.equal(newPasswordProblem('short', 'shorT'), 'Passwords do not match');
 });
 
-test('a matching password needs at least 6 characters', () => {
-  assert.equal(newPasswordProblem('12345', '12345'), 'Password must be at least 6 characters');
-  assert.equal(newPasswordProblem('123456', '123456'), null);
+test('a matching password needs at least 12 characters', () => {
+  assert.equal(newPasswordProblem('elevenchars', 'elevenchars'), 'Password must be at least 12 characters');
+  assert.equal(newPasswordProblem('twelve chars', 'twelve chars'), null);
 });

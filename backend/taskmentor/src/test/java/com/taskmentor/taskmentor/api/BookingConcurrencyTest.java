@@ -385,7 +385,7 @@ class BookingConcurrencyTest extends IntegrationTest {
         for (int round = 0; round < ROUNDS; round++) {
             String email = "race." + java.util.UUID.randomUUID() + "@example.com";
             Callable<Integer> register = () -> doPost("/api/auth/register", null,
-                    Map.of("email", email, "password", "password123", "role", "STUDENT")).andReturn().getResponse().getStatus();
+                    Map.of("email", email, "password", PASSWORD, "role", "STUDENT")).andReturn().getResponse().getStatus();
 
             assertEquals(List.of(201, 409), allAtOnce(List.of(register, register)));
             org.junit.jupiter.api.Assertions.assertFalse(output.getAll().contains(email), "the email reached the logs");

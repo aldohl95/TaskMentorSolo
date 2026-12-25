@@ -8,6 +8,7 @@ import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
 import Field from './Field';
+import LetSomeoneJoin from './LetSomeoneJoin';
 import { CARD, MAIN_BUTTON, PAGE_TITLE, SECTION_TITLE } from '../utils/styles';
 
 const displayName = ({ firstName, lastName, email }: AdminStudentResponse) =>
@@ -129,6 +130,7 @@ function AdminStudentsPage({ onNotice }: { onNotice: Notify }) {
           </section>
         </div>
       )}
+      <LetSomeoneJoin onNotice={onNotice} />
     </div>
   );
 }

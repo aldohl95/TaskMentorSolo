@@ -27,7 +27,7 @@ class DualRoleApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.approvalStatus").value("WAITING"));
 
         doGet("/api/mentors/profile", leo).andExpect(jsonPath("$.standing").value("STUDENT"));
-        doPost("/api/auth/login", null, Map.of("email", leo.email(), "password", "password123"))
+        doPost("/api/auth/login", null, Map.of("email", leo.email(), "password", PASSWORD))
                 .andExpect(jsonPath("$.roles.length()").value(2));
         doGet("/api/students/profile", leo).andExpect(status().isOk());
         doGet("/api/bookings/" + booked, leo).andExpect(jsonPath("$.status").value("BOOKED"));
@@ -132,7 +132,7 @@ class DualRoleApiTest extends IntegrationTest {
 
         doPut("/api/mentors/profile", newcomer, PEER).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Save your student profile before applying to tutor"));
-        doPost("/api/auth/login", null, Map.of("email", newcomer.email(), "password", "password123"))
+        doPost("/api/auth/login", null, Map.of("email", newcomer.email(), "password", PASSWORD))
                 .andExpect(jsonPath("$.roles.length()").value(1));
     }
 

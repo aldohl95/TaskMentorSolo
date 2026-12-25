@@ -6,8 +6,8 @@ import SignInFrame from '../components/SignInFrame';
 import { SIDES } from '../utils/addresses';
 import getErrorMessage from '../utils/errorMessage';
 import { INPUT_CLASS } from '../utils/inputClass';
-import newPasswordProblem from '../utils/newPassword';
-import { BAD_NOTICE, LINK, MAIN_BUTTON } from '../utils/styles';
+import newPasswordProblem, { PASSWORD_HINT } from '../utils/newPassword';
+import { BAD_NOTICE, HINT, LINK, MAIN_BUTTON } from '../utils/styles';
 import type { Role } from '../api/schemas.ts';
 
 function Register() {
@@ -77,6 +77,7 @@ function Register() {
         <Field label="Email address">
           <input
             name="email"
+            aria-describedby="email-hint"
             type="email"
             autoComplete="email"
             required
@@ -86,18 +87,20 @@ function Register() {
             placeholder="you@example.com"
           />
         </Field>
+        <p id="email-hint" className={HINT}>Use your college email.</p>
         <Field label="Password">
           <input
             name="password"
+            aria-describedby="password-hint"
             type="password"
             autoComplete="new-password"
             required
             value={formData.password}
             onChange={handleChange}
             className={INPUT_CLASS}
-            placeholder="At least 6 characters"
           />
         </Field>
+        <p id="password-hint" className={HINT}>{PASSWORD_HINT}</p>
         <Field label="Confirm password">
           <input
             name="confirmPassword"

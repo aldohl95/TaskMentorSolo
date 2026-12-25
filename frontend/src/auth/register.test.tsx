@@ -17,7 +17,7 @@ test('sign-up refuses mismatched or short passwords before asking the server', a
   await user.type(screen.getByLabelText('Confirm password'), 'short');
   await user.click(screen.getByRole('button', { name: 'Create account' }));
 
-  await screen.findByText('Password must be at least 6 characters');
+  await screen.findByText('Password must be at least 12 characters');
   expect(server.requests('POST /auth/register')).toEqual([]);
 });
 
@@ -44,4 +44,16 @@ test.each([
 test('sign-up starts as a student, so nobody becomes a mentor by accident', async () => {
   openAppAt('/register');
   expect(await screen.findByRole<HTMLInputElement>('radio', { name: 'Student' })).toHaveProperty('checked', true);
+});
+
+test('an address from outside the college is told how to ask', async () => {
+  const message = 'Sign up with your college email, ending in @college.edu. To join with another address, email help@college.edu.';
+  server.on('POST /auth/register', { status: 400, body: { status: 400, detail: 'Validation failed', errors: { email: message } } });
+  const user = openAppAt('/register');
+  await user.type(await screen.findByLabelText('Email address'), 'kim@elsewhere.org');
+  await user.type(screen.getByLabelText('Password'), 'a-new-password');
+  await user.type(screen.getByLabelText('Confirm password'), 'a-new-password');
+  await user.click(screen.getByRole('button', { name: 'Create account' }));
+
+  expect((await screen.findByRole('alert')).textContent).toBe(message);
 });

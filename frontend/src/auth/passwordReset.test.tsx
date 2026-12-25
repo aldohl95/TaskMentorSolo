@@ -38,7 +38,7 @@ test('the reset page takes the token out of the address bar, checks the password
   await fillIn(user, 'a-new-password', 'a-different-one');
   await screen.findByText('Passwords do not match');
   await fillIn(user, 'short');
-  await screen.findByText('Password must be at least 6 characters');
+  await screen.findByText('Password must be at least 12 characters');
   expect(server.requests('POST /auth/reset-password')).toEqual([]);
 
   await fillIn(user, 'a-new-password');

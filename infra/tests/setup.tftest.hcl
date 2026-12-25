@@ -2,7 +2,8 @@ mock_provider "aws" {}
 mock_provider "random" {}
 
 variables {
-  alert_email = "owner@example.com"
+  alert_email   = "owner@example.com"
+  support_email = "help@example.com"
 }
 
 override_resource {
@@ -115,5 +116,23 @@ run "only_the_release_button_can_change_the_app" {
       }
     }
     error_message = "Only this repository's production environment may release."
+  }
+}
+
+run "only_the_college_can_sign_up" {
+  command = plan
+
+  assert {
+    condition     = local.settings.SIGN_UP_EMAIL_DOMAINS == "mysvc.skagit.edu,skagit.edu"
+    error_message = "Only Skagit's students and staff may sign up by themselves."
+  }
+}
+
+run "nobody_can_open_sign_up_to_everyone" {
+  command         = plan
+  expect_failures = [var.college_email_domains]
+
+  variables {
+    college_email_domains = ["*"]
   }
 }

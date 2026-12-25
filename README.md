@@ -22,6 +22,9 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   that page scripts can't read. It ends after 24 hours, or when the browser closes.
 - **Email verification:** signing up emails a link that works once, for 24 hours. Until it's opened while logged in to that
   account, the account sees only a "Check your email" page, and the API refuses everything that needs a login.
+- **Who can join:** people with a college email sign up by themselves. Anyone else is told which address to write to, and an admin
+  adds them on the Students page. Taking an address off the list doesn't end an account it already has.
+- **Passwords:** at least 12 characters, with no rules about symbols. Common passwords, and your own email address, are refused.
 - **Password reset:** "Forgot password?" emails a link that works once, for 60 minutes. Setting a new password signs out
   logins from before it, emails a note that the password was changed, and counts as verifying the email.
 - **Login limit:** five wrong passwords for one email within 15 minutes of the first, and logging in to it is refused for
@@ -136,7 +139,8 @@ Next:
 - [x] Limit on login attempts
 - [x] Login kept in a cookie that page scripts can't read
 - [x] Frontend error reports, emailed to the owner
-- [ ] Sign-up limited to college emails, and a limit by network address
+- [x] Sign-up limited to college emails and approved addresses, with longer passwords
+- [ ] A limit by network address
 - [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
 
 ---
@@ -184,6 +188,8 @@ Edit `.env` and set:
 | `LOGIN_COOKIE_SECURE` | no | Send the login cookie only over HTTPS (default `true`). `.env.example` sets `false`, because Safari may refuse the cookie on `http://localhost`. Never turn it off in production |
 | `SHOW_SQL` | no | Log SQL statements (default `false`) |
 | `CAMPUS_TIMEZONE` | no | Timezone for published slots (default `America/Los_Angeles`) |
+| `SIGN_UP_EMAIL_DOMAINS` | **yes** | Who can sign up: the part of college emails after the `@`, comma-separated and in lowercase, such as `college.edu,students.college.edu`. `*` lets anyone in; never use it in production |
+| `SUPPORT_EMAIL` | **yes** | Where people write for help, or to ask to join with another address. Shown in the app |
 | `BOOKING_MAX_UPCOMING` | no | Upcoming bookings one student can hold (default `8`) |
 | `BOOKING_CANCEL_NOTICE_IN_PERSON` | no | Notice needed to cancel an in-person booking (default `2h`) |
 | `BOOKING_CANCEL_NOTICE_ONLINE` | no | Notice needed to cancel an online booking (default `1h`) |
@@ -197,7 +203,7 @@ Edit `.env` and set:
 | `EMAIL_JOB_ENABLED` | no | Every 30 seconds, queue reminders that are due, send queued emails, and delete old emailed links, login counts and error reports (default `true`) |
 | `ERROR_REPORTS_EMAIL` | no | Who is emailed about each new frontend error. Empty by default: errors are saved, but nobody is emailed |
 
-The backend refuses to start if `JWT_SECRET` is missing or too short.
+The backend refuses to start if `JWT_SECRET` is missing or too short, or if `SIGN_UP_EMAIL_DOMAINS` or `SUPPORT_EMAIL` is missing.
 
 ```bash
 ./mvnw spring-boot:run      # API on http://localhost:8080
@@ -217,16 +223,20 @@ When deployed, whatever serves the site must route `/api` to the backend. [`infr
 Admins approve mentors, so nobody can mentor until there is one. The app has no way to make someone an admin; it's done
 once, by hand, in the database:
 
-1. Sign up in the app with a new account for this, and open the link it emails you. An admin account shows only the admin
+1. If your address isn't in `SIGN_UP_EMAIL_DOMAINS`, let it sign up first, in lowercase:
+   ```sql
+   INSERT INTO allowed_emails (email, added_at) VALUES ('you@example.com', now());
+   ```
+2. Sign up in the app with a new account for this, and open the link it emails you. An admin account shows only the admin
    page.
-2. Run this against the database, with that account's email in lowercase (emails are stored that way):
+3. Run this against the database, with that account's email in lowercase (emails are stored that way):
    ```sql
    INSERT INTO user_roles (user_id, role)
    SELECT user_id, 'ADMIN' FROM users WHERE email = 'you@example.com'
    ON CONFLICT DO NOTHING;
    ```
    It should report one row added (`INSERT 0 1`). `INSERT 0 0` means the email wasn't found, or is already an admin.
-3. Sign out and sign in again.
+4. Sign out and sign in again.
 
 ### 5. Checks
 ```bash
@@ -285,12 +295,17 @@ password." Emails with no account answer the same way. A successful login clears
 ends the wait, and logins that are already open keep working. The emails tried are kept for about a day after the last
 try.
 
+Only the domains in `SIGN_UP_EMAIL_DOMAINS`, matched exactly, and the addresses an admin allowed can sign up. Any other address is a 400
+that says so and names `SUPPORT_EMAIL`. A new password, at sign-up or reset, needs 12 characters and at most 72 bytes (an accented letter
+takes two). It can't be the account's email or in
+[`common-passwords.txt`](backend/taskmentor/src/main/resources/common-passwords.txt), ignoring capitals.
+
 Password reset needs no login:
 
 | Endpoint | Body | Notes |
 |---|---|---|
 | `POST /api/auth/forgot-password` | `{"email": "..."}` | 202 with no body for any well-formed email, so it never says whether an account exists (a malformed email is a 400 with field errors). A real account gets a link to `APP_URL/reset-password#token=...`; at most 3 links per account per hour |
-| `POST /api/auth/reset-password` | `{"token": "...", "password": "..."}` | 204. The password follows sign-up's rules (6–72 characters). A link that is expired, used or unknown is a 400 "This link has expired or was already used." A reset uses up the account's other reset links, and every login from before the second of the reset gets a 401. The reply also clears the login cookie |
+| `POST /api/auth/reset-password` | `{"token": "...", "password": "..."}` | 204. The password follows sign-up's rules. A link that is expired, used or unknown is a 400 "This link has expired or was already used." A reset uses up the account's other reset links, and every login from before the second of the reset gets a 401. The reply also clears the login cookie |
 
 A new account is logged in but unverified: `"emailVerified": false` in the sign-up and login replies. Until its email is
 verified, every endpoint that needs a login is a 403 "Verify your email first", except these three:
@@ -438,6 +453,8 @@ Hours for tutoring sessions:
 | `GET /api/reports/hours?from=2026-12-01&to=2026-12-31` | Mentor | | Your report: one row per student at your logged sessions in those dates (campus time, both ends included), lines for sessions nobody came to and for walk-ins, and the two totals. Without dates it covers this month so far on campus, and the response says which dates it used. 400 if `from` is after `to`, or the dates are a year or more apart |
 | `GET /api/reports/hours.csv?from=&to=` | Mentor | | The same as a CSV file |
 | `GET /api/admin/reports/hours?from=&to=&mentorId=` and `.csv` | Admin | | Everyone's report with the tutor's name, or one tutor's with `mentorId` |
+| `GET`, `POST /api/admin/allowed-emails` | Admin | `{"email": "..."}` | Lists the other addresses that can sign up, with whether each has, or allows one more. Allowing one twice is harmless |
+| `DELETE /api/admin/allowed-emails/{allowedEmailId}` | Admin | | Takes it off the list. An account it already has keeps working |
 | `PUT /api/admin/students/{studentId}/college-id` | Admin | `{"collegeId": "012345678", "reason": "..."}` | Changes a college ID and records the old and new ID, who and when |
 
 ## 🗄️ Database migrations

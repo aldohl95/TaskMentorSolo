@@ -34,13 +34,13 @@ class LoginCookieApiTest extends IntegrationTest {
         String email = uniqueEmail();
 
         assertSetsTheLoginCookie(signUp(email).andExpect(status().isCreated()));
-        assertSetsTheLoginCookie(login(email, "password123").andExpect(status().isOk()));
+        assertSetsTheLoginCookie(login(email, PASSWORD).andExpect(status().isOk()));
     }
 
     @Test
     void theReplySaysWhenTheLoginRunsOut_becauseThePageCannotReadTheCookie() throws Exception {
         String email = uniqueEmail();
-        for (ResultActions reply : List.of(signUp(email), login(email, "password123"))) {
+        for (ResultActions reply : List.of(signUp(email), login(email, PASSWORD))) {
             String payload = new String(Base64.getUrlDecoder().decode(tokenIn(reply).split("\\.")[1]), StandardCharsets.UTF_8);
             Instant runsOut = Instant.ofEpochSecond(objectMapper.readTree(payload).get("exp").asLong());
 
@@ -69,7 +69,7 @@ class LoginCookieApiTest extends IntegrationTest {
         String email = uniqueEmail();
         signUp(email).andExpect(status().isCreated());
 
-        doPost("/api/auth/login", new Session("not.a.jwt", 0, "x"), Map.of("email", email, "password", "password123"))
+        doPost("/api/auth/login", new Session("not.a.jwt", 0, "x"), Map.of("email", email, "password", PASSWORD))
                 .andExpect(status().isOk());
     }
 

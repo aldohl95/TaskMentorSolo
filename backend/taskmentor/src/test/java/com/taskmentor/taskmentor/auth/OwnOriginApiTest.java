@@ -54,7 +54,7 @@ class OwnOriginApiTest extends IntegrationTest {
     @Test
     void signingUpLoggingInOrOutAndErrorReports_followTheSameRule() throws Exception {
         Map<String, Object> maya = Map.of("email", "origin." + UUID.randomUUID() + "@example.com",
-                "password", "password123", "role", "STUDENT");
+                "password", PASSWORD, "role", "STUDENT");
 
         send(POST, "/api/auth/register", NONE, null, maya).andExpect(status().isForbidden());
         send(POST, "/api/auth/register", OUR_ORIGIN, null, maya).andExpect(status().isCreated());
@@ -68,7 +68,7 @@ class OwnOriginApiTest extends IntegrationTest {
 
     @Test
     void aRefusal_saysWhy_soAWrongSettingDoesNotLookLikeAWrongPassword() throws Exception {
-        send(POST, "/api/auth/login", NONE, null, Map.of("email", "maya@example.com", "password", "password123"))
+        send(POST, "/api/auth/login", NONE, null, Map.of("email", "maya@example.com", "password", PASSWORD))
                 .andExpect(status().isForbidden())
                 .andExpect(content().contentType("application/problem+json"))
                 .andExpect(jsonPath("$.detail").value("TaskMentor can't accept changes from this address."));

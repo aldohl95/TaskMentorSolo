@@ -92,7 +92,8 @@ jobs:
         run: |
           docker run -d --name server --network host \
             -e DB_URL=jdbc:postgresql://localhost:5432/taskmentor -e DB_PASSWORD=ci-only \
-            -e JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')" taskmentor-server
+            -e JWT_SECRET="$(openssl rand -base64 64 | tr -d '\n')" \
+            -e SIGN_UP_EMAIL_DOMAINS=example.com -e SUPPORT_EMAIL=help@example.com taskmentor-server
           if ! curl -fsS --retry 60 --retry-delay 1 --retry-all-errors http://localhost:8080/api/health; then
             docker logs server
             exit 1

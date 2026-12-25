@@ -1,16 +1,18 @@
 locals {
   settings = {
-    DB_URL              = "jdbc:postgresql://${aws_db_instance.app.address}:5432/${local.app}?sslmode=require"
-    DB_USERNAME         = local.app
-    ALLOWED_ORIGINS     = local.site
-    APP_URL             = local.site
-    CAMPUS_TIMEZONE     = "America/Los_Angeles"
-    ERROR_REPORTS_EMAIL = var.alert_email
-    MAIL_HOST           = "email-smtp.${local.region}.amazonaws.com"
-    MAIL_PORT           = "587"
-    MAIL_SMTP_AUTH      = "true"
-    MAIL_STARTTLS       = "true"
-    MAIL_FROM           = local.mail_from
+    DB_URL                = "jdbc:postgresql://${aws_db_instance.app.address}:5432/${local.app}?sslmode=require"
+    DB_USERNAME           = local.app
+    ALLOWED_ORIGINS       = local.site
+    APP_URL               = local.site
+    CAMPUS_TIMEZONE       = "America/Los_Angeles"
+    SIGN_UP_EMAIL_DOMAINS = join(",", var.college_email_domains)
+    SUPPORT_EMAIL         = var.support_email
+    ERROR_REPORTS_EMAIL   = var.alert_email
+    MAIL_HOST             = "email-smtp.${local.region}.amazonaws.com"
+    MAIL_PORT             = "587"
+    MAIL_SMTP_AUTH        = "true"
+    MAIL_STARTTLS         = "true"
+    MAIL_FROM             = local.mail_from
   }
 
   secrets = {

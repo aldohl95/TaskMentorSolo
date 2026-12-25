@@ -38,7 +38,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @ExtendWith(OutputCaptureExtension.class)
 class LoginLimitApiTest extends IntegrationTest {
 
-    private static final String RIGHT = "password123";
+    private static final String RIGHT = PASSWORD;
     private static final String WRONG = "not-the-password";
 
     @Autowired

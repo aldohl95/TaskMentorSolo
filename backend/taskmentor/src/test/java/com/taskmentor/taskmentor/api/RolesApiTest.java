@@ -36,7 +36,7 @@ class RolesApiTest extends IntegrationTest {
         doPut("/api/students/profile", user, STUDENT_PROFILE).andExpect(status().isCreated());
         doPut("/api/mentors/profile", user, PEER).andExpect(status().isCreated());
 
-        doPost("/api/auth/login", null, Map.of("email", user.email(), "password", "password123"))
+        doPost("/api/auth/login", null, Map.of("email", user.email(), "password", PASSWORD))
                 .andExpect(jsonPath("$.roles.length()").value(2));
     }
 
@@ -63,7 +63,7 @@ class RolesApiTest extends IntegrationTest {
     @Test
     void login_reportsTheHighestRoleInTheSingleRoleField() throws Exception {
         Session user = register("STUDENT");
-        Map<String, String> credentials = Map.of("email", user.email(), "password", "password123");
+        Map<String, String> credentials = Map.of("email", user.email(), "password", PASSWORD);
         doPost("/api/auth/login", null, credentials).andExpect(jsonPath("$.role").value("STUDENT"));
 
         grant(user, "MENTOR");
@@ -78,7 +78,7 @@ class RolesApiTest extends IntegrationTest {
         Session user = register("STUDENT");
         jdbc.update("DELETE FROM user_roles WHERE user_id = ?", user.userId());
 
-        doPost("/api/auth/login", null, Map.of("email", user.email(), "password", "password123"))
+        doPost("/api/auth/login", null, Map.of("email", user.email(), "password", PASSWORD))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.roles.length()").value(0));
     }

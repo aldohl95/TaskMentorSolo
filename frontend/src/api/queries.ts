@@ -1,5 +1,6 @@
 import { queryOptions } from '@tanstack/react-query';
 import { isAxiosError } from 'axios';
+import allowedEmailService from '../services/allowedEmailService';
 import adminMentorService from '../services/adminMentorService';
 import authService from '../services/authService';
 import availabilityService from '../services/availabilityService';
@@ -42,6 +43,7 @@ export const KEYS = {
   slots: ['slots'],
   sessionChanges: ['sessionChanges'],
   adminMentors: ['adminMentors'],
+  allowedEmails: ['allowedEmails'],
   subjects: ['subjects'],
   tutored: ['tutored'],
   courses: ['courses'],
@@ -101,6 +103,11 @@ export const myCoursesQuery = queryOptions({
 export const courseRequestsQuery = queryOptions({
   queryKey: KEYS.adminCourses,
   queryFn: courseService.listRequests
+});
+
+export const allowedEmailsQuery = queryOptions({
+  queryKey: KEYS.allowedEmails,
+  queryFn: allowedEmailService.list
 });
 
 export const studentBookingsQuery = queryOptions({
