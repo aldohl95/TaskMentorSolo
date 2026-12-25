@@ -26,7 +26,7 @@ class EndpointRolesTest extends IntegrationTest {
             "GET /api/auth/email-verification",
             "POST /api/auth/email-verification",
             "POST /api/error-reports",
-            "GET /api/mentors/search",
+            "GET /api/help",
             "GET /api/mentors/{mentorId}/profile",
             "GET /api/subjects/tutored",
             "GET /api/tasks",

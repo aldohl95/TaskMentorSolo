@@ -174,7 +174,7 @@ class RemoveMentorApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$[?(@.mentorId == " + mentor.mentorId() + ")].refusalReason").value(REASON));
         for (String url : List.of("/api/bookings/student", "/api/bookings/" + bookingId, "/api/tasks/" + taskId,
                 "/api/mentors/" + mentor.mentorId() + "/slots", "/api/mentors/" + mentor.mentorId() + "/profile",
-                "/api/mentors/search")) {
+                "/api/mentors/directory?size=500")) {
             doGet(url, student).andExpect(content().string(not(containsString(REASON))));
         }
         doPost("/api/bookings/" + bookingId + "/cancel", student, Map.of())
@@ -185,8 +185,8 @@ class RemoveMentorApiTest extends IntegrationTest {
     void aRemovedMentor_isFoundByNoRoute() throws Exception {
         Session student = studentWithProfile();
         long taskId = createTask(mentor.session());
-        String listed = "$[?(@.mentorId == " + mentor.mentorId() + ")]";
-        List<String> lists = List.of("/api/mentors/search", "/api/mentors/search?keyword=acme", "/api/tasks",
+        String listed = "$..[?(@.mentorId == " + mentor.mentorId() + ")]";
+        List<String> lists = List.of("/api/mentors/directory?size=500", "/api/mentors/directory?keyword=acme&size=500", "/api/tasks",
                 "/api/tasks/category/RESUME_REVIEW", "/api/tasks/mentor/" + mentor.mentorId());
         List<String> pages = List.of("/api/mentors/" + mentor.mentorId() + "/profile",
                 "/api/mentors/" + mentor.mentorId() + "/slots", "/api/tasks/" + taskId);
@@ -318,7 +318,7 @@ class RemoveMentorApiTest extends IntegrationTest {
 
         assertEquals(otherAdmin.userId(), jdbc.queryForObject("SELECT reviewed_by FROM mentors WHERE mentor_id = ?",
                 Long.class, mentor.mentorId()));
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null).andExpect(status().isOk())
+        doGet("/api/mentors/" + mentor.mentorId() + "/profile", studentWithProfile()).andExpect(status().isOk())
                 .andExpect(jsonPath("$.standing").value("PROFESSIONAL"))
                 .andExpect(jsonPath("$.tasks[0].taskId").value(taskId));
         assertSlot(slotId, "CANCELLED", 0);

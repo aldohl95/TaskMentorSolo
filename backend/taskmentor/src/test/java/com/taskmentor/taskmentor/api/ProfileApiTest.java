@@ -8,6 +8,7 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Map;
 
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -70,13 +71,20 @@ class ProfileApiTest extends IntegrationTest {
     // ---- visibility ---------------------------------------------------------------------------
 
     @Test
-    void mentorProfiles_arePublic() throws Exception {
+    void anyoneCanSeeWhereToWriteForHelp() throws Exception {
+        doGet("/api/help", null).andExpect(status().isOk()).andExpect(jsonPath("$.supportEmail").value("help@college.edu"));
+    }
+
+    @Test
+    void aTutorsPage_needsALogin_andSoDoTheTutoredSubjects() throws Exception {
         Mentor mentor = mentorWithProfile();
 
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null)
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.firstName").value("Mia"));
-        doGet("/api/mentors/search", null).andExpect(status().isOk());
+        Session student = studentWithProfile();
+
+        for (String url : List.of("/api/mentors/" + mentor.mentorId() + "/profile", "/api/subjects/tutored")) {
+            doGet(url, null).andExpect(status().isUnauthorized());
+            doGet(url, student).andExpect(status().isOk());
+        }
     }
 
     @Test

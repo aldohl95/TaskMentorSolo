@@ -13,7 +13,7 @@ const mentorService = {
     api.put('/mentors/profile', profile, OwnMentorProfileResponseSchema),
   getMyProfile: () => api.get('/mentors/profile', OwnMentorProfileResponseSchema),
   getMentorProfile: (mentorId: MentorId) =>
-    api.get(`/mentors/${mentorId}/profile`, MentorProfileResponseSchema, { needsLogin: false }),
+    api.get(`/mentors/${mentorId}/profile`, MentorProfileResponseSchema),
   findTutors: (filters: TutorFilters, size: number) =>
     api.get('/mentors/directory', TutorDirectoryResponseSchema, { params: { ...filters, size } })
 };

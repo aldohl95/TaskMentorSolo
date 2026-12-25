@@ -47,7 +47,6 @@ class FieldLengthApiTest extends IntegrationTest {
         profile.put("yrsExp", chars(50));
         profile.put("industries", chars(1000));
         profile.put("expertise", chars(1000));
-        profile.put("photoUrl", chars(500));
 
         doPut("/api/mentors/profile", register("MENTOR"), profile).andExpect(status().isCreated());
     }
