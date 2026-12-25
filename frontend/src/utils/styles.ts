@@ -12,6 +12,7 @@ export const DANGER_BUTTON = `${BUTTON} min-h-11 px-5 py-2 border-[1.5px] border
 export const CHIP = `${BUTTON} min-h-11 px-4.5 py-2 border-[1.5px] border-line bg-white text-ink hover:border-plum aria-pressed:bg-ink aria-pressed:border-ink aria-pressed:text-white`;
 
 export const LINK = 'text-plum font-semibold underline underline-offset-2 hover:text-ink';
+export const HINT = '-mt-3 text-sm text-mauve';
 export const CARD = 'bg-white rounded-3xl p-5 sm:p-7';
 export const PEACH_CARD = 'bg-peach-soft rounded-3xl p-5 sm:p-7';
 export const LIST_CARD = 'bg-white rounded-3xl px-5 sm:px-7 py-1 sm:py-2';

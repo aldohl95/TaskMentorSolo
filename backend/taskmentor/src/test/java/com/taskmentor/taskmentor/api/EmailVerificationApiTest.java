@@ -54,7 +54,7 @@ class EmailVerificationApiTest extends IntegrationTest {
 
         signUp(email).andExpect(status().isCreated()).andExpect(jsonPath("$.emailVerified").value(false));
 
-        login(email, "password123").andExpect(status().isOk()).andExpect(jsonPath("$.emailVerified").value(false));
+        login(email, PASSWORD).andExpect(status().isOk()).andExpect(jsonPath("$.emailVerified").value(false));
         List<Email> emails = verificationEmailsTo(email);
         assertEquals(1, emails.size());
         linkIn(emails.get(0));
@@ -169,7 +169,7 @@ class EmailVerificationApiTest extends IntegrationTest {
         refused(reset(verifyLink, "a-new-password"));
         refused(verify(maya, resetLink));
 
-        login(maya.email(), "password123").andExpect(status().isOk());
+        login(maya.email(), PASSWORD).andExpect(status().isOk());
         verify(maya, verifyLink).andExpect(jsonPath("$.result").value("VERIFIED"));
         reset(resetLink, "a-new-password").andExpect(status().isNoContent());
     }
@@ -275,7 +275,7 @@ class EmailVerificationApiTest extends IntegrationTest {
         reset(resetLink, "anas-password").andExpect(status().isNoContent());
 
         doGet("/api/bookings/student", leosLogin).andExpect(status().isUnauthorized());
-        login(leosLogin.email(), "password123").andExpect(status().isUnauthorized());
+        login(leosLogin.email(), PASSWORD).andExpect(status().isUnauthorized());
         doGet("/api/bookings/student", logIn(leosLogin, "anas-password")).andExpect(status().isOk());
     }
 
@@ -302,7 +302,7 @@ class EmailVerificationApiTest extends IntegrationTest {
                         passwordEncoder.encode("a-new-password"), maya.userId())).join();
 
         login(maya.email(), "a-new-password").andExpect(status().isOk());
-        login(maya.email(), "password123").andExpect(status().isUnauthorized());
+        login(maya.email(), PASSWORD).andExpect(status().isUnauthorized());
         doGet("/api/auth/email-verification", maya).andExpect(status().isUnauthorized());
     }
 
@@ -344,7 +344,7 @@ class EmailVerificationApiTest extends IntegrationTest {
     }
 
     private void assertVerified(Session user, boolean expected) throws Exception {
-        login(user.email(), "password123").andExpect(jsonPath("$.emailVerified").value(expected));
+        login(user.email(), PASSWORD).andExpect(jsonPath("$.emailVerified").value(expected));
     }
 
     private String linkSentTo(Session user) {

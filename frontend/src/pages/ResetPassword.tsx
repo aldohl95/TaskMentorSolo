@@ -6,9 +6,9 @@ import SignInFrame from '../components/SignInFrame';
 import authService from '../services/authService';
 import getErrorMessage from '../utils/errorMessage';
 import { INPUT_CLASS } from '../utils/inputClass';
-import newPasswordProblem from '../utils/newPassword';
+import newPasswordProblem, { PASSWORD_HINT } from '../utils/newPassword';
 import { isRefusedLink } from '../utils/refused';
-import { BAD_NOTICE, LINK, MAIN_BUTTON } from '../utils/styles';
+import { BAD_NOTICE, HINT, LINK, MAIN_BUTTON } from '../utils/styles';
 import { removeTokenFromAddress, tokenInAddress } from '../utils/tokenInAddress';
 
 function ResetPassword() {
@@ -50,6 +50,7 @@ function ResetPassword() {
     <Field label={label}>
       <input
         name={id}
+        aria-describedby={id === 'password' ? 'password-hint' : undefined}
         type="password"
         autoComplete="new-password"
         required
@@ -73,6 +74,7 @@ function ResetPassword() {
         <form className="space-y-5" onSubmit={handleSubmit}>
           {error && <div role="alert" className={BAD_NOTICE}>{error}</div>}
           {field('password', 'New password', password, setPassword)}
+          <p id="password-hint" className={HINT}>{PASSWORD_HINT}</p>
           {field('confirmPassword', 'Confirm new password', confirmPassword, setConfirmPassword)}
           <button type="submit" disabled={loading} className={`${MAIN_BUTTON} w-full`}>
             {loading ? 'Saving...' : 'Set new password'}

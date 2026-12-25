@@ -3,7 +3,6 @@ package com.taskmentor.taskmentor.service;
 import com.taskmentor.taskmentor.enums.LinkPurpose;
 import com.taskmentor.taskmentor.model.User;
 import com.taskmentor.taskmentor.repository.UserRepository;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -16,16 +15,16 @@ public class PasswordReset {
     private final OneTimeLinks links;
     private final AccountEmails emails;
     private final EmailOutbox outbox;
-    private final PasswordEncoder passwordEncoder;
+    private final NewPasswords newPasswords;
     private final LoginAttempts loginAttempts;
 
     PasswordReset(UserRepository userRepository, OneTimeLinks links, AccountEmails emails, EmailOutbox outbox,
-                  PasswordEncoder passwordEncoder, LoginAttempts loginAttempts) {
+                  NewPasswords newPasswords, LoginAttempts loginAttempts) {
         this.userRepository = userRepository;
         this.links = links;
         this.emails = emails;
         this.outbox = outbox;
-        this.passwordEncoder = passwordEncoder;
+        this.newPasswords = newPasswords;
         this.loginAttempts = loginAttempts;
     }
 
@@ -39,7 +38,7 @@ public class PasswordReset {
     public void reset(String token, String newPassword, Instant now) {
         User user = links.use(LinkPurpose.PASSWORD_RESET, token, now)
                 .orElseThrow(OneTimeLinks::refused);
-        user.changePassword(passwordEncoder.encode(newPassword), now);
+        user.changePassword(newPasswords.hash(newPassword, user.getEmail()), now);
         user.verifyEmail(now);
         loginAttempts.clear(user.getEmail());
         outbox.add(emails.passwordChanged(user.getEmail(), now), now);

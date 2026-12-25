@@ -12,7 +12,6 @@ import com.taskmentor.taskmentor.util.JwtUtil;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,17 +23,19 @@ import java.util.stream.Stream;
 public class AuthService {
 
     private final UserRepository userRepository;
-    private final PasswordEncoder passwordEncoder;
+    private final SignUpAccess signUpAccess;
+    private final NewPasswords newPasswords;
     private final JwtUtil jwtUtil;
     private final AuthenticationManager authenticationManager;
     private final EmailVerification emailVerification;
     private final LoginAttempts loginAttempts;
 
-    public AuthService(UserRepository userRepository, PasswordEncoder passwordEncoder,
+    public AuthService(UserRepository userRepository, SignUpAccess signUpAccess, NewPasswords newPasswords,
                        JwtUtil jwtUtil, AuthenticationManager authenticationManager,
                        EmailVerification emailVerification, LoginAttempts loginAttempts) {
         this.userRepository = userRepository;
-        this.passwordEncoder = passwordEncoder;
+        this.signUpAccess = signUpAccess;
+        this.newPasswords = newPasswords;
         this.jwtUtil = jwtUtil;
         this.authenticationManager = authenticationManager;
         this.emailVerification = emailVerification;
@@ -43,13 +44,14 @@ public class AuthService {
 
     @Transactional
     public NewLogin register(RegisterRequest request, Instant now) {
+        signUpAccess.check(request.getEmail());
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new ConflictException("Email already registered. Log in or reset your password.");
         }
 
         User user = new User();
         user.setEmail(request.getEmail());
-        user.setPassword(passwordEncoder.encode(request.getPassword()));
+        user.setPassword(newPasswords.hash(request.getPassword(), request.getEmail()));
         user.addRole(Role.valueOf(request.getRole().toUpperCase()));
         user = userRepository.save(user);
         emailVerification.sendLink(user.getUserId(), now);

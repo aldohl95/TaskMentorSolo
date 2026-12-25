@@ -51,7 +51,7 @@ class PasswordResetApiTest extends IntegrationTest {
         reset(linkIn(emails.get(0)), "a-new-password").andExpect(status().isNoContent());
 
         login(maya.email(), "a-new-password").andExpect(status().isOk());
-        login(maya.email(), "password123").andExpect(status().isUnauthorized());
+        login(maya.email(), PASSWORD).andExpect(status().isUnauthorized());
     }
 
     @Test
@@ -164,7 +164,7 @@ class PasswordResetApiTest extends IntegrationTest {
                 new Sql("UPDATE one_time_links SET used_at = now() WHERE user_id = ?", maya.userId())).join();
 
         assertEquals(400, second.getStatus());
-        login(maya.email(), "password123").andExpect(status().isOk());
+        login(maya.email(), PASSWORD).andExpect(status().isOk());
     }
 
     @Test

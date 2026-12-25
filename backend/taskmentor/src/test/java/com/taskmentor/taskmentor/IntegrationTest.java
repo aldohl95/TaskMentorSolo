@@ -92,6 +92,8 @@ public abstract class IntegrationTest {
     @Autowired
     private RecordingEmailSender sentEmails;
 
+    protected static final String PASSWORD = "a-test-password";
+
     protected static final String OUR_ORIGIN = "http://localhost:5173";
 
     public record Session(String token, long userId, String email) {
@@ -137,7 +139,7 @@ public abstract class IntegrationTest {
     }
 
     protected ResultActions signUp(String email) throws Exception {
-        return doPost("/api/auth/register", null, Map.of("email", email, "password", "password123", "role", "STUDENT"));
+        return doPost("/api/auth/register", null, Map.of("email", email, "password", PASSWORD, "role", "STUDENT"));
     }
 
     protected ResultActions login(String email, String password) throws Exception {
@@ -171,7 +173,7 @@ public abstract class IntegrationTest {
     protected Session registerUnverified(String role) throws Exception {
         String email = role.toLowerCase() + "." + UUID.randomUUID() + "@example.com";
         ResultActions signUp = doPost("/api/auth/register", null,
-                Map.of("email", email, "password", "password123", "role", role))
+                Map.of("email", email, "password", PASSWORD, "role", role))
                 .andExpect(status().isCreated());
         return new Session(tokenIn(signUp), body(signUp).get("userId").asLong(), email);
     }

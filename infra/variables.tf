@@ -8,6 +8,22 @@ variable "alert_email" {
   description = "Who is emailed about problems, new frontend errors included."
 }
 
+variable "support_email" {
+  type        = string
+  description = "Where people write for help, or to ask to join with an address from outside the college. The app shows it."
+}
+
+variable "college_email_domains" {
+  type        = list(string)
+  default     = ["mysvc.skagit.edu", "skagit.edu"]
+  description = "Who can sign up: the part of the email after the @. Admins can allow other addresses in the app."
+
+  validation {
+    condition     = length(var.college_email_domains) > 0 && !contains(var.college_email_domains, "*")
+    error_message = "List the college's domains. An asterisk would let anyone join."
+  }
+}
+
 variable "server_cpu" {
   type        = number
   default     = 1024

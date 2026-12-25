@@ -24,8 +24,8 @@ test('signing up opens the waiting page, which names the address and loads nothi
   server.on('POST /auth/register', { status: 201, body: maya() });
   const user = openAppAt('/register');
   await user.type(await screen.findByLabelText('Email address'), 'maya@college.edu');
-  await user.type(screen.getByLabelText('Password'), 'password123');
-  await user.type(screen.getByLabelText('Confirm password'), 'password123');
+  await user.type(screen.getByLabelText('Password'), 'a-test-password');
+  await user.type(screen.getByLabelText('Confirm password'), 'a-test-password');
   await user.click(screen.getByRole('button', { name: 'Create account' }));
 
   await waitingPage();
@@ -39,7 +39,7 @@ test('logging in before verifying opens the waiting page', async () => {
   server.on('POST /auth/login', ok(maya()));
   const user = openAppAt('/login');
   await user.type(await screen.findByLabelText('Email address'), 'maya@college.edu');
-  await user.type(screen.getByLabelText('Password'), 'password123');
+  await user.type(screen.getByLabelText('Password'), 'a-test-password');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
   await waitingPage();
@@ -191,7 +191,7 @@ test('a link opened while logged out is finished by logging in', async () => {
   await screen.findByText('Log in to finish verifying your email.');
   expect(requested('POST /auth/verify-email')).toBe(0);
   await user.type(screen.getByLabelText('Email address'), 'maya@college.edu');
-  await user.type(screen.getByLabelText('Password'), 'password123');
+  await user.type(screen.getByLabelText('Password'), 'a-test-password');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
   await screen.findByText('Your email is verified');
@@ -338,7 +338,7 @@ test('a reply that arrives after someone else logs in does not mark them verifie
   await user.click(await screen.findByRole('button', { name: 'Send another email' }));
   await user.click(screen.getByRole('button', { name: 'Log out' }));
   await user.type(await screen.findByLabelText('Email address'), 'leo@college.edu');
-  await user.type(screen.getByLabelText('Password'), 'password123');
+  await user.type(screen.getByLabelText('Password'), 'a-test-password');
   await user.click(screen.getByRole('button', { name: 'Sign in' }));
   await screen.findByText('leo@college.edu');
 

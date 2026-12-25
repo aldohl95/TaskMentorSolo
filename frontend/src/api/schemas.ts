@@ -12,6 +12,7 @@ export const TaskIdSchema = id<'TaskId'>();
 export const SlotIdSchema = id<'SlotId'>();
 export const BookingIdSchema = id<'BookingId'>();
 export const RuleIdSchema = id<'RuleId'>();
+export const AllowedEmailIdSchema = id<'AllowedEmailId'>();
 export const SubjectIdSchema = id<'SubjectId'>();
 export const CourseIdSchema = id<'CourseId'>();
 
@@ -405,6 +406,13 @@ export const HoursReportResponseSchema = z.object({
   tutorMinutes: z.number()
 });
 
+export const AllowedEmailResponseSchema = z.object({
+  allowedEmailId: AllowedEmailIdSchema,
+  email: z.string(),
+  addedAt: z.string(),
+  signedUp: z.boolean()
+});
+
 export const AdminStudentResponseSchema = z.object({
   studentId: StudentIdSchema,
   firstName: z.string().nullable(),
@@ -484,6 +492,8 @@ export type LoggableSessionResponse = z.infer<typeof LoggableSessionResponseSche
 export type MyAttendanceResponse = z.infer<typeof MyAttendanceResponseSchema>;
 export type AdminAttendanceResponse = z.infer<typeof AdminAttendanceResponseSchema>;
 export type AdminSessionResponse = z.infer<typeof AdminSessionResponseSchema>;
+export type AllowedEmailResponse = z.infer<typeof AllowedEmailResponseSchema>;
+export type AllowedEmailId = z.infer<typeof AllowedEmailIdSchema>;
 export type AdminStudentResponse = z.infer<typeof AdminStudentResponseSchema>;
 export type HoursReportResponse = z.infer<typeof HoursReportResponseSchema>;
 export type HoursReportRow = z.infer<typeof HoursReportRowSchema>;

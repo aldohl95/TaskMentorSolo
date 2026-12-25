@@ -27,9 +27,10 @@ brew install hashicorp/tap/terraform awscli
    aws s3api put-bucket-versioning --bucket $BUCKET --versioning-configuration Status=Enabled
    aws s3api put-public-access-block --bucket $BUCKET --public-access-block-configuration BlockPublicAcls=true,IgnorePublicAcls=true,BlockPublicPolicy=true,RestrictPublicBuckets=true
    ```
-4. **Say who gets alerts,** in `infra/terraform.tfvars`, which git ignores:
+4. **Say who gets alerts, and where people write for help,** in `infra/terraform.tfvars`, which git ignores:
    ```hcl
-   alert_email = "you@example.com"
+   alert_email   = "you@example.com"
+   support_email = "help@example.com"
    ```
 5. **Create everything.** Read the plan before typing `yes`. It takes 15 to 30 minutes. If AWS says something isn't ready yet, run
    `terraform apply` again.
@@ -103,7 +104,8 @@ Do this once, after testing and before inviting anyone. **It deletes everything 
    DROP DATABASE taskmentor WITH (FORCE);
    CREATE DATABASE taskmentor TEMPLATE template0 ENCODING 'UTF8' LOCALE 'en_US.UTF-8';
    ```
-3. Start it again with `--desired-count 1`. It creates its tables. Then make the first admin, as in the main README.
+3. Start it again with `--desired-count 1`. It creates its tables. Then make the first admin, as in the main README. If your address isn't a
+   college one, its first step lets it sign up.
 
 ## Restoring a backup
 
