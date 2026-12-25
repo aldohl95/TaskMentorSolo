@@ -81,8 +81,8 @@ class CourseEndApiTest extends IntegrationTest {
         long slotId = createSlot(mentor, Duration.ofDays(20), "ONLINE", 1);
         doPost("/api/bookings", studentWithProfile(), Map.of("slotId", slotId, "taskId", taskId))
                 .andExpect(status().isConflict());
-        doGet("/api/mentors/search?subjectId=" + subjectId, null).andExpect(jsonPath("$").isEmpty());
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null)
+        doGet("/api/mentors/directory?subjectId=" + subjectId, studentWithProfile()).andExpect(jsonPath("$.tutors").isEmpty());
+        doGet("/api/mentors/" + mentor.mentorId() + "/profile", studentWithProfile())
                 .andExpect(jsonPath("$.tasks[?(@.taskId == " + taskId + ")]").isEmpty());
     }
 
@@ -138,7 +138,7 @@ class CourseEndApiTest extends IntegrationTest {
 
         withdraw(admin, REASON).andExpect(status().isOk());
 
-        for (String url : List.of("/api/bookings/student", "/api/bookings/" + bookingId, "/api/mentors/search",
+        for (String url : List.of("/api/bookings/student", "/api/bookings/" + bookingId, "/api/mentors/directory?subjectId=" + subjectId,
                 "/api/mentors/" + mentor.mentorId() + "/profile", "/api/subjects/tutored", "/api/tasks")) {
             doGet(url, student).andExpect(status().isOk()).andExpect(content().string(not(containsString(REASON))));
         }
@@ -273,10 +273,10 @@ class CourseEndApiTest extends IntegrationTest {
                 .andExpect(status().isOk());
 
         drop(mentor.session(), null).andExpect(status().isConflict());
-        doGet("/api/mentors/search?subjectId=" + subjectId, null).andExpect(jsonPath("$").isEmpty());
+        doGet("/api/mentors/directory?subjectId=" + subjectId, studentWithProfile()).andExpect(jsonPath("$.tutors").isEmpty());
         doPost("/api/admin/mentors/" + mentor.mentorId() + "/restore", admin, Map.of()).andExpect(status().isOk());
 
-        doGet("/api/mentors/search?subjectId=" + subjectId, null)
-                .andExpect(jsonPath("$[0].tasks[0].taskId").value(taskId));
+        doGet("/api/mentors/directory?subjectId=" + subjectId, studentWithProfile())
+                .andExpect(jsonPath("$.tutors[0].mentor.tasks[0].taskId").value(taskId));
     }
 }

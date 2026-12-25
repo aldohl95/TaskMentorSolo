@@ -91,12 +91,12 @@ class MentorApprovalApiTest extends IntegrationTest {
                 "expertise", unique));
         setApproval(mentor, approvalStatus, reason);
 
-        for (String search : new String[]{"", "?keyword=" + unique, "?industry=" + unique, "?expertise=" + unique}) {
-            doGet("/api/mentors/search" + search, null)
+        for (String search : new String[]{"?size=500", "?keyword=" + unique}) {
+            doGet("/api/mentors/directory" + search, studentWithProfile())
                     .andExpect(status().isOk())
-                    .andExpect(jsonPath("$[?(@.mentorId == " + mentor.mentorId() + ")]").isEmpty());
+                    .andExpect(jsonPath("$.tutors[?(@.mentor.mentorId == " + mentor.mentorId() + ")]").isEmpty());
         }
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null).andExpect(status().isNotFound());
+        doGet("/api/mentors/" + mentor.mentorId() + "/profile", studentWithProfile()).andExpect(status().isNotFound());
         doGet("/api/mentors/" + mentor.mentorId() + "/slots", studentWithProfile()).andExpect(status().isNotFound());
         addTask(mentor).andExpect(status().isConflict()).andExpect(jsonPath("$.detail", containsString("approved")));
         publishHours(mentor).andExpect(status().isConflict())
@@ -111,19 +111,20 @@ class MentorApprovalApiTest extends IntegrationTest {
 
         addTask(mentor).andExpect(status().isCreated());
         publishHours(mentor).andExpect(status().isCreated());
-        doGet("/api/mentors/search?keyword=" + unique, null)
-                .andExpect(jsonPath("$.length()").value(1))
-                .andExpect(jsonPath("$[0].standing").value("STUDENT"))
-                .andExpect(jsonPath("$[0].gradYear").value(2027));
+        doGet("/api/mentors/directory?keyword=" + unique, studentWithProfile())
+                .andExpect(jsonPath("$.tutors.length()").value(1))
+                .andExpect(jsonPath("$.tutors[0].mentor.standing").value("STUDENT"))
+                .andExpect(jsonPath("$.tutors[0].mentor.gradYear").value(2027));
     }
 
     @Test
-    void searchingByDepartment_findsAProfessor() throws Exception {
-        String unique = "x" + UUID.randomUUID().toString().replace("-", "");
-        Mentor mentor = waitingMentor(with(PROFESSOR, "department", unique));
-        setApproval(mentor, "APPROVED", null);
+    void searchingByDepartmentIndustryOrExpertise_findsTheTutor() throws Exception {
+        for (String field : new String[]{"department", "industries", "expertise"}) {
+            String unique = "x" + UUID.randomUUID().toString().replace("-", "");
+            setApproval(waitingMentor(with(PROFESSOR, field, unique)), "APPROVED", null);
 
-        doGet("/api/mentors/search?keyword=" + unique, null).andExpect(jsonPath("$.length()").value(1));
+            doGet("/api/mentors/directory?keyword=" + unique, studentWithProfile()).andExpect(jsonPath("$.tutors.length()").value(1));
+        }
     }
 
     @Test
@@ -166,12 +167,12 @@ class MentorApprovalApiTest extends IntegrationTest {
         Session student = studentWithProfile();
         createBooking(student, createSlot(mentor, Duration.ofDays(7), "ONLINE", 1));
 
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null)
+        doGet("/api/mentors/" + mentor.mentorId() + "/profile", studentWithProfile())
                 .andExpect(jsonPath("$.approvalStatus").doesNotExist())
                 .andExpect(jsonPath("$.refusalReason").doesNotExist());
-        doGet("/api/mentors/search", null)
-                .andExpect(jsonPath("$[*].approvalStatus").isEmpty())
-                .andExpect(jsonPath("$[*].refusalReason").isEmpty());
+        doGet("/api/mentors/directory?size=500", student)
+                .andExpect(jsonPath("$.tutors[*].mentor.approvalStatus").isEmpty())
+                .andExpect(jsonPath("$.tutors[*].mentor.refusalReason").isEmpty());
         doGet("/api/bookings/student", student)
                 .andExpect(jsonPath("$[0].mentor.standing").value("PROFESSIONAL"))
                 .andExpect(jsonPath("$[0].mentor.approvalStatus").doesNotExist())

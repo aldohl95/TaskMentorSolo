@@ -54,23 +54,6 @@ class QueryCountTest extends HoursTest {
     }
 
     @Test
-    void searchingMentors_takesOneQuery_howeverManyThereAre() throws Exception {
-        for (int tasks = 0; tasks < 5; tasks++) {
-            mentorNamed("Querycount", tasks);
-        }
-
-        Session admin = admin();
-        long subjectId = createSubject(admin, uniqueSubject());
-        for (String number : new String[]{"101", "151"}) {
-            approvedCourse(admin, mentorNamed("Querycount", 1), subjectId, number);
-        }
-
-        assertEquals(1, queriesFor("/api/mentors/search", null));
-        assertEquals(1, queriesFor("/api/mentors/search?keyword=querycount", null));
-        assertEquals(1, queriesFor("/api/mentors/search?subjectId=" + subjectId, null));
-    }
-
-    @Test
     void theTutorDirectory_takesNoExtraQueriesForMoreTutorsSessionsOrCourses() throws Exception {
         Session admin = admin();
         Session student = studentWithProfile();
@@ -93,14 +76,14 @@ class QueryCountTest extends HoursTest {
     }
 
     @Test
-    void searchingMentors_listsEachOnce_withTheirTasks_evenWithoutAny() throws Exception {
+    void theTutorDirectory_listsEachOnce_withTheirTasks_evenWithoutAny() throws Exception {
         mentorNamed("Listedonce", 0);
         mentorNamed("Listedonce", 3);
 
-        doGet("/api/mentors/search?keyword=listedonce", null)
-                .andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[?(@.tasks.length() == 0)]").isNotEmpty())
-                .andExpect(jsonPath("$[?(@.tasks.length() == 3)]").isNotEmpty());
+        doGet("/api/mentors/directory?keyword=listedonce", studentWithProfile())
+                .andExpect(jsonPath("$.tutors.length()").value(2))
+                .andExpect(jsonPath("$.tutors[?(@.mentor.tasks.length() == 0)]").isNotEmpty())
+                .andExpect(jsonPath("$.tutors[?(@.mentor.tasks.length() == 3)]").isNotEmpty());
     }
 
     @Test

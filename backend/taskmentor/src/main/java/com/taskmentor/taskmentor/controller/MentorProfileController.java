@@ -15,7 +15,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
 
 @RestController
 @RequestMapping("/api/mentors")
@@ -57,20 +56,5 @@ public class MentorProfileController {
                                              @RequestParam(defaultValue = "20") int size,
                                              @AuthenticationPrincipal AuthUser me) {
         return tutorDirectory.find(me.userId(), keyword, subjectId, courseNumber, size);
-    }
-
-    @GetMapping("/search")
-    public List<MentorProfileResponse> searchMentors(@RequestParam(required = false) String keyword,
-                                                     @RequestParam(required = false) String industry,
-                                                     @RequestParam(required = false) String expertise,
-                                                     @RequestParam(required = false) Long subjectId,
-                                                     @RequestParam(required = false) String courseNumber) {
-        boolean searching = subjectId != null || (keyword != null && !keyword.isEmpty());
-        if (!searching && industry != null && !industry.isEmpty()) {
-            return mentorProfileService.filterByIndustry(industry);
-        } else if (!searching && expertise != null && !expertise.isEmpty()) {
-            return mentorProfileService.filterByExpertise(expertise);
-        }
-        return mentorProfileService.searchMentors(keyword, subjectId, courseNumber);
     }
 }

@@ -64,13 +64,6 @@ public interface MentorProfileRepository extends JpaRepository<MentorProfile, Lo
 
     boolean existsByMentorIdAndApprovalStatus(Long mentorId, ApprovalStatus approvalStatus);
 
-    // Search mentors by various criteria
-    @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
-    @Query("SELECT m FROM MentorProfile m WHERE " + APPROVED + " AND " + HAS_KEYWORD +
-            " AND " + TEACHES_CHOICE)
-    List<MentorProfile> search(@Param("keyword") String keyword, @Param("subjectId") Long subjectId,
-                               @Param("courseNumber") String courseNumber);
-
     @Query("SELECT m.mentorId AS mentorId, o.slotId AS nextOpenId, d.slotId AS nextDropInId FROM MentorProfile m "
             + "LEFT JOIN LATERAL (SELECT s.slotId AS slotId, s.startsAt AS startsAt FROM Slot s WHERE s.mentor.mentorId = m.mentorId AND "
             + SlotRepository.BOOKABLE + " AND " + SlotRepository.COVERS_CHOICE + " ORDER BY s.startsAt LIMIT 1) o "
@@ -86,16 +79,4 @@ public interface MentorProfileRepository extends JpaRepository<MentorProfile, Lo
     @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
     @Query("SELECT m FROM MentorProfile m WHERE m.mentorId IN :mentorIds")
     List<MentorProfile> findAllWithTasks(@Param("mentorIds") Collection<Long> mentorIds);
-
-    // Filter by industry
-    @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
-    @Query("SELECT m FROM MentorProfile m WHERE " + APPROVED
-            + " AND LOWER(m.industries) LIKE LOWER(CONCAT('%', :industry, '%'))")
-    List<MentorProfile> findByIndustry(@Param("industry") String industry);
-
-    // Filter by expertise
-    @EntityGraph(attributePaths = {TASKS, TASK_COURSES, TASK_SUBJECTS})
-    @Query("SELECT m FROM MentorProfile m WHERE " + APPROVED
-            + " AND LOWER(m.expertise) LIKE LOWER(CONCAT('%', :expertise, '%'))")
-    List<MentorProfile> findByExpertise(@Param("expertise") String expertise);
 }

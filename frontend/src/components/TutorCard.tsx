@@ -31,7 +31,7 @@ function TutorCard({ card, courseChosen, now, nameRef, onSeeTimes }: TutorCardPr
   return (
     <article className={`${CARD} flex flex-col gap-3.5 min-w-0`}>
       <div className="flex items-center gap-4">
-        <Avatar person={mentor} photoUrl={mentor.photoUrl} large />
+        <Avatar person={mentor} large />
         <div className="min-w-0">
           <h2 ref={nameRef} tabIndex={-1} className="text-xl font-bold leading-snug break-words">
             {mentor.firstName} {mentor.lastName}

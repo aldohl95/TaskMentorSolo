@@ -50,9 +50,6 @@ public class MentorProfile {
     private String industries;
     private String expertise;
 
-    @Column(name = "photo_url")
-    private String photoUrl;
-
     @Enumerated(EnumType.STRING)
     private Standing standing;
 
@@ -174,14 +171,6 @@ public class MentorProfile {
 
     public void setExpertise(String expertise) {
         this.expertise = expertise;
-    }
-
-    public String getPhotoUrl() {
-        return photoUrl;
-    }
-
-    public void setPhotoUrl(String photoUrl) {
-        this.photoUrl = photoUrl;
     }
 
     public Standing getStanding() {

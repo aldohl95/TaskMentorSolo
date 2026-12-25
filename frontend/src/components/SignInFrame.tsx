@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import HelpLink from './HelpLink';
 import Sunrise from './Sunrise';
 
 function SignInFrame({ title, children }: { title: string; children: ReactNode }) {
@@ -10,6 +11,7 @@ function SignInFrame({ title, children }: { title: string; children: ReactNode }
         <h1 className="text-[2rem] leading-tight font-extrabold tracking-tight">{title}</h1>
         {children}
       </main>
+      <p className="relative"><HelpLink /></p>
     </div>
   );
 }

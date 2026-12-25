@@ -24,7 +24,6 @@ function MentorProfilePage({ onNotice }: { onNotice: Notify }) {
                 <p>{describeStanding(data)}</p>
               </div>
             </div>
-            {data.photoUrl && <p className="text-mauve">Your photo shows in Find a tutor.</p>}
             {data.bio && <p className="text-mauve break-words">{data.bio}</p>}
           </section>
         )}

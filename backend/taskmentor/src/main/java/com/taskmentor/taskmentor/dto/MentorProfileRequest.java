@@ -24,6 +24,5 @@ public record MentorProfileRequest(
         @Size(max = 50, message = "Years of experience must be at most 50 characters") String yrsExp,
         @Size(max = 1000, message = "Industries must be at most 1000 characters") String industries,
         @Size(max = 1000, message = "Expertise must be at most 1000 characters") String expertise,
-        @Size(max = 500, message = "Photo URL must be at most 500 characters") String photoUrl,
         String refusalReasonSeen) {
 }

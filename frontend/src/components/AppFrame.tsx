@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router-dom';
 import type { AuthResponse, Role } from '../api/schemas.ts';
 import { MENU, PROFILE, SIDES } from '../utils/addresses';
+import HelpLink from './HelpLink';
 import LogoutButton from './LogoutButton';
 import MenuIcon from './MenuIcon';
 import Sunrise from './Sunrise';
@@ -72,6 +73,7 @@ function AppFrame({ user, side, onSwitch, children }: AppFrameProps) {
         </div>
       </header>
       <main className="relative max-w-6xl mx-auto px-4 sm:px-8 pt-4 lg:pt-10">{children}</main>
+      <footer className="relative max-w-6xl mx-auto px-4 sm:px-8 pt-10"><HelpLink /></footer>
     </div>
   );
 }
