@@ -1,5 +1,8 @@
 import { execFileSync } from 'node:child_process';
 import { createHmac } from 'node:crypto';
+import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
 const REGION = 'us-west-2';
@@ -13,14 +16,29 @@ export const smtpPassword = (secretKey, region) => {
   return Buffer.concat([Buffer.from([4]), signed]).toString('base64');
 };
 
-const aws = (args, input) => execFileSync('aws', [...args, '--region', REGION], { encoding: 'utf8', input });
+const aws = (...args) => execFileSync('aws', [...args, '--region', REGION, '--output', 'json'], { encoding: 'utf8' });
 
-const store = (name, value) => aws(['ssm', 'put-parameter', '--cli-input-json', 'file:///dev/stdin'],
-  JSON.stringify({ Name: `/taskmentor/${name}`, Type: 'SecureString', Value: value, Overwrite: true }));
+const store = (name, value) => {
+  const folder = mkdtempSync(join(tmpdir(), 'email-password-'));
+  const file = join(folder, 'parameter.json');
+  try {
+    writeFileSync(file, JSON.stringify({ Name: `/taskmentor/${name}`, Type: 'SecureString', Value: value, Overwrite: true }), { mode: 0o600 });
+    aws('ssm', 'put-parameter', '--cli-input-json', `file://${file}`);
+  } finally {
+    rmSync(folder, { recursive: true });
+  }
+};
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const key = JSON.parse(aws(['iam', 'create-access-key', '--user-name', 'taskmentor-email', '--output', 'json'])).AccessKey;
-  store('email-username', key.AccessKeyId);
-  store('email-password', smtpPassword(key.SecretAccessKey, REGION));
-  console.log('Saved. The server uses it from the next release.');
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const user = ['--user-name', 'taskmentor-email'];
+  const { AccessKeyId, SecretAccessKey } = JSON.parse(aws('iam', 'create-access-key', ...user)).AccessKey;
+  try {
+    store('email-username', AccessKeyId);
+    store('email-password', smtpPassword(SecretAccessKey, REGION));
+    console.log('Saved. The server uses it from the next release.');
+  } catch {
+    aws('iam', 'delete-access-key', ...user, '--access-key-id', AccessKeyId);
+    console.error('Could not save the password, so the new key was removed. Nothing changed.');
+    process.exitCode = 1;
+  }
 }
