@@ -136,3 +136,12 @@ run "nobody_can_open_sign_up_to_everyone" {
     college_email_domains = ["*"]
   }
 }
+
+run "a_missing_server_raises_the_alarm" {
+  command = plan
+
+  assert {
+    condition     = contains([for query in aws_cloudwatch_metric_alarm.server_down.metric_query : query.expression], "FILL(healthy, 0)")
+    error_message = "With no server, AWS sends no number. It must count as 0, or the alarm waits."
+  }
+}

@@ -11,6 +11,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.doReturn;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.head;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -24,6 +25,12 @@ class HealthApiTest extends IntegrationTest {
     void anyoneCanSeeThatTheAppIsUp() throws Exception {
         doGet("/api/health", null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
         doGet("/api/health/liveness", null).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UP"));
+    }
+
+    @Test
+    void anUptimeCheckThatAsksOnlyForTheStatus_isAnswered() throws Exception {
+        mockMvc.perform(head("/api/health")).andExpect(status().isOk());
+        mockMvc.perform(head("/api/subjects/tutored")).andExpect(status().isUnauthorized());
     }
 
     @Test

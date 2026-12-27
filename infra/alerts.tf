@@ -27,15 +27,6 @@ locals {
       namespace = local.app, metric = "Errors", statistic = "Sum", minutes = 5
       above     = 0, below = null, missing = "notBreaching", dimensions = {}
     }
-    server-down = {
-      about     = "No healthy server for 5 minutes."
-      namespace = "AWS/ApplicationELB", metric = "HealthyHostCount", statistic = "Maximum", minutes = 5
-      above     = null, below = 1, missing = "breaching"
-      dimensions = {
-        LoadBalancer = aws_lb.app.arn_suffix
-        TargetGroup  = aws_lb_target_group.server.arn_suffix
-      }
-    }
     database-space = {
       about      = "The database has less than 4 GB free."
       namespace  = "AWS/RDS", metric = "FreeStorageSpace", statistic = "Minimum", minutes = 5
@@ -70,4 +61,43 @@ resource "aws_cloudwatch_metric_alarm" "alerts" {
   treat_missing_data  = each.value.missing
   alarm_actions       = [aws_sns_topic.alerts.arn]
   ok_actions          = [aws_sns_topic.alerts.arn]
+}
+
+# With no server at all, AWS sends no number instead of 0, and an ordinary alarm waits. FILL counts the silence as 0.
+resource "aws_cloudwatch_metric_alarm" "server_down" {
+  alarm_name          = "${local.app}-server-down"
+  alarm_description   = "No healthy server for 5 minutes."
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+  evaluation_periods  = 5
+  treat_missing_data  = "breaching"
+  alarm_actions       = [aws_sns_topic.alerts.arn]
+  ok_actions          = [aws_sns_topic.alerts.arn]
+
+  metric_query {
+    id          = "healthy_or_zero"
+    expression  = "FILL(healthy, 0)"
+    label       = "Healthy servers"
+    return_data = true
+  }
+
+  metric_query {
+    id = "healthy"
+
+    metric {
+      namespace   = "AWS/ApplicationELB"
+      metric_name = "HealthyHostCount"
+      stat        = "Maximum"
+      period      = 60
+      dimensions = {
+        LoadBalancer = aws_lb.app.arn_suffix
+        TargetGroup  = aws_lb_target_group.server.arn_suffix
+      }
+    }
+  }
+}
+
+moved {
+  from = aws_cloudwatch_metric_alarm.alerts["server-down"]
+  to   = aws_cloudwatch_metric_alarm.server_down
 }

@@ -91,6 +91,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/email-verification", "/api/auth/verify-email").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/health", "/api/health/liveness", "/api/help").permitAll()
+                        .requestMatchers(HttpMethod.HEAD, "/api/health").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/error-reports").permitAll()
                         .anyRequest().access((authentication, request) -> new AuthorizationDecision(
                                 authentication.get().getPrincipal() instanceof AuthUser user && user.emailVerified()))
