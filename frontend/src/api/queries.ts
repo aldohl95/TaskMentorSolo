@@ -5,6 +5,7 @@ import adminMentorService from '../services/adminMentorService';
 import authService from '../services/authService';
 import availabilityService from '../services/availabilityService';
 import bookingService from '../services/bookingService';
+import helpService from '../services/helpService';
 import mentorService from '../services/mentorService';
 import studentService from '../services/studentService';
 import subjectService from '../services/subjectService';
@@ -44,6 +45,7 @@ export const KEYS = {
   sessionChanges: ['sessionChanges'],
   adminMentors: ['adminMentors'],
   allowedEmails: ['allowedEmails'],
+  help: ['help'],
   subjects: ['subjects'],
   tutored: ['tutored'],
   courses: ['courses'],
@@ -103,6 +105,11 @@ export const myCoursesQuery = queryOptions({
 export const courseRequestsQuery = queryOptions({
   queryKey: KEYS.adminCourses,
   queryFn: courseService.listRequests
+});
+
+export const helpQuery = queryOptions({
+  queryKey: KEYS.help,
+  queryFn: helpService.get
 });
 
 export const allowedEmailsQuery = queryOptions({

@@ -32,7 +32,7 @@ export const REPORTS_URL = '/error-reports';
 const MOST_LISTED = 10;
 
 const PAGES = [
-  '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/check-in', '/dashboard',
+  '/login', '/register', '/forgot-password', '/reset-password', '/verify-email', '/check-in', '/dashboard', '/help',
   '/home', '/find', '/bookings', '/profile',
   '/mentor/today', '/mentor/schedule', '/mentor/courses', '/mentor/hours', '/mentor/profile',
   '/admin/mentors', '/admin/courses', '/admin/hours', '/admin/reports', '/admin/students'

@@ -29,8 +29,7 @@ const toForm = (profile: OwnMentorProfileResponse | null): ProfileForm => ({
   company: profile?.company ?? '',
   yrsExp: profile?.yrsExp ?? '',
   industries: profile?.industries ?? '',
-  expertise: profile?.expertise ?? '',
-  photoUrl: profile?.photoUrl ?? ''
+  expertise: profile?.expertise ?? ''
 });
 
 const toRequest = (
@@ -210,15 +209,6 @@ export function MentorProfileForm({ profile, mode, onNotice, onApplied }: Profil
             value={form.expertise}
             onChange={(e) => setForm({ ...form, expertise: e.target.value })}
             placeholder="e.g., Backend Development, System Design"
-            className={INPUT_CLASS}
-          />
-        </Field>
-        <Field label="Photo link">
-          <input
-            type="url"
-            value={form.photoUrl}
-            onChange={(e) => setForm({ ...form, photoUrl: e.target.value })}
-            placeholder="https://example.com/photo.jpg"
             className={INPUT_CLASS}
           />
         </Field>

@@ -118,7 +118,6 @@ export const MentorProfileResponseSchema = z.object({
   yrsExp: z.string().nullable(),
   industries: z.string().nullable(),
   expertise: z.string().nullable(),
-  photoUrl: z.string().nullable(),
   tasks: z.array(TaskResponseSchema).nullable()
 });
 
@@ -406,6 +405,8 @@ export const HoursReportResponseSchema = z.object({
   tutorMinutes: z.number()
 });
 
+export const HelpResponseSchema = z.object({ supportEmail: z.string() });
+
 export const AllowedEmailResponseSchema = z.object({
   allowedEmailId: AllowedEmailIdSchema,
   email: z.string(),
@@ -518,7 +519,6 @@ export interface MentorProfileRequest {
   yrsExp: string;
   industries: string;
   expertise: string;
-  photoUrl: string;
   refusalReasonSeen: string | null;
 }
 

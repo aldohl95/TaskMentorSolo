@@ -239,7 +239,7 @@ class CourseApprovalApiTest extends IntegrationTest {
         refuse(admin, courseId, REASON).andExpect(status().isOk());
 
         assertMyCourse(mentor, courseId, "REFUSED", REASON);
-        for (String url : List.of("/api/mentors/search", "/api/mentors/" + mentor.mentorId() + "/profile",
+        for (String url : List.of("/api/mentors/directory?size=500", "/api/mentors/" + mentor.mentorId() + "/profile",
                 "/api/subjects/tutored")) {
             doGet(url, studentWithProfile()).andExpect(status().isOk())
                     .andExpect(content().string(not(containsString(REASON))));

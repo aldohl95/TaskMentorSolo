@@ -90,9 +90,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/email-verification", "/api/auth/verify-email").authenticated()
                         .requestMatchers("/api/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/mentors/search", "/api/mentors/*/profile",
-                                "/api/subjects/tutored").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/health/liveness").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/health", "/api/health/liveness", "/api/help").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/error-reports").permitAll()
                         .anyRequest().access((authentication, request) -> new AuthorizationDecision(
                                 authentication.get().getPrincipal() instanceof AuthUser user && user.emailVerified()))

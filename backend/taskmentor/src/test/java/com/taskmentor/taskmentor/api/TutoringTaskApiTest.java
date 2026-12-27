@@ -43,7 +43,7 @@ class TutoringTaskApiTest extends IntegrationTest {
     }
 
     private ResultActions search(String filter) throws Exception {
-        return doGet("/api/mentors/search" + filter, null).andExpect(status().isOk());
+        return doGet("/api/mentors/directory" + filter, studentWithProfile()).andExpect(status().isOk());
     }
 
     private static Integer[] ids(Mentor... mentors) {
@@ -65,9 +65,9 @@ class TutoringTaskApiTest extends IntegrationTest {
         }
         doGet("/api/tasks/" + taskId, student).andExpect(status().isNotFound());
         doGet("/api/mentors/profile", mentor.session()).andExpect(jsonPath("$.tasks").isEmpty());
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null).andExpect(jsonPath("$.tasks").isEmpty());
-        search("?keyword=acme").andExpect(
-                jsonPath("$[?(@.mentorId == " + mentor.mentorId() + ")].tasks[*]").isEmpty());
+        doGet("/api/mentors/" + mentor.mentorId() + "/profile", studentWithProfile()).andExpect(jsonPath("$.tasks").isEmpty());
+        search("?keyword=acme&size=500").andExpect(
+                jsonPath("$.tutors[?(@.mentor.mentorId == " + mentor.mentorId() + ")].mentor.tasks[*]").isEmpty());
         doPut("/api/tasks/" + taskId, mentor.session(), task("Back", "RESUME_REVIEW")).andExpect(status().isNotFound());
         doGet("/api/bookings/" + bookingId, student).andExpect(jsonPath("$.status").value("BOOKED"))
                 .andExpect(jsonPath("$.task.title").value("Resume Review"));
@@ -83,7 +83,7 @@ class TutoringTaskApiTest extends IntegrationTest {
         long courseId = approvedCourse(admin, mentor, subjectId, "151");
         doPost("/api/admin/courses/" + courseId + "/approve", admin, Map.of()).andExpect(status().isOk());
 
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null)
+        doGet("/api/mentors/" + mentor.mentorId() + "/profile", studentWithProfile())
                 .andExpect(jsonPath("$.tasks.length()").value(1))
                 .andExpect(jsonPath("$.tasks[0].title").value("Tutoring: " + subject + " 151"))
                 .andExpect(jsonPath("$.tasks[0].description").value("Help with " + subject + " 151"))
@@ -129,7 +129,7 @@ class TutoringTaskApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.task.title").value("Tutoring: " + renamed + " 151"));
         assertEquals(otherTitle, jdbc.queryForObject("SELECT title FROM tasks WHERE task_id = ?", String.class,
                 otherTask));
-        search("?subjectId=" + subjectId).andExpect(jsonPath("$.length()").value(1));
+        search("?subjectId=" + subjectId).andExpect(jsonPath("$.tutors.length()").value(1));
     }
 
     @Test
@@ -147,16 +147,16 @@ class TutoringTaskApiTest extends IntegrationTest {
         setApproval(majorsInIt, "APPROVED", null);
 
         search("?subjectId=" + subjectId)
-                .andExpect(jsonPath("$[*].mentorId", containsInAnyOrder(ids(tutors151, mentor))));
+                .andExpect(jsonPath("$.tutors[*].mentor.mentorId", containsInAnyOrder(ids(tutors151, mentor))));
         search("?subjectId=" + subjectId + "&courseNumber=151")
-                .andExpect(jsonPath("$[*].mentorId", containsInAnyOrder(ids(tutors151))));
+                .andExpect(jsonPath("$.tutors[*].mentor.mentorId", containsInAnyOrder(ids(tutors151))));
         search("?subjectId=" + subjectId + "&courseNumber=101&keyword=acme")
-                .andExpect(jsonPath("$[*].mentorId", containsInAnyOrder(ids(mentor))));
-        search("?subjectId=" + subjectId + "&keyword=nobodyhasthis").andExpect(jsonPath("$").isEmpty());
-        search("?subjectId=" + subjectId + "&courseNumber=999").andExpect(jsonPath("$").isEmpty());
-        search("?subjectId=" + subjectId + "&courseNumber=1-51").andExpect(jsonPath("$.length()").value(1));
-        search("?subjectId=" + subjectId + "&courseNumber=").andExpect(jsonPath("$.length()").value(2));
-        doGet("/api/mentors/search?courseNumber=151", null).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.tutors[*].mentor.mentorId", containsInAnyOrder(ids(mentor))));
+        search("?subjectId=" + subjectId + "&keyword=nobodyhasthis").andExpect(jsonPath("$.tutors").isEmpty());
+        search("?subjectId=" + subjectId + "&courseNumber=999").andExpect(jsonPath("$.tutors").isEmpty());
+        search("?subjectId=" + subjectId + "&courseNumber=1-51").andExpect(jsonPath("$.tutors.length()").value(1));
+        search("?subjectId=" + subjectId + "&courseNumber=").andExpect(jsonPath("$.tutors.length()").value(2));
+        doGet("/api/mentors/directory?courseNumber=151", studentWithProfile()).andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Choose a subject for that course number"));
     }
 
@@ -175,14 +175,14 @@ class TutoringTaskApiTest extends IntegrationTest {
         approvedCourse(admin, removed, removedOnly, "300");
         setApproval(removed, "REMOVED", "Complaints");
 
-        doGet("/api/subjects/tutored", null).andExpect(status().isOk())
+        doGet("/api/subjects/tutored", studentWithProfile()).andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.subjectId == " + subjectId + ")].name").value(subject))
                 .andExpect(jsonPath("$[?(@.subjectId == " + subjectId + ")].courseNumbers[*]",
                         contains("9", "101", "101L", "151", "B2")))
                 .andExpect(jsonPath("$[?(@.subjectId == " + removedOnly + ")]").isEmpty());
-        search("?subjectId=" + removedOnly).andExpect(jsonPath("$").isEmpty());
+        search("?subjectId=" + removedOnly).andExpect(jsonPath("$.tutors").isEmpty());
 
         setApproval(removed, "APPROVED", null);
-        search("?subjectId=" + removedOnly).andExpect(jsonPath("$[0].tasks.length()").value(2));
+        search("?subjectId=" + removedOnly).andExpect(jsonPath("$.tutors[0].mentor.tasks.length()").value(2));
     }
 }

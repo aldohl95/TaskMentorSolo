@@ -2,7 +2,7 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import type { AuthResponse } from '../api/schemas.ts';
 import { openAppAt, openTab } from '../test/app.tsx';
-import { approvedMentor, booking, directory, loginAs, mentor, ownStudent, waitingMentor } from '../test/data.ts';
+import { approvedMentor, directory, loginAs, mentor, ownStudent } from '../test/data.ts';
 import { ok, server, type Reply } from '../test/fakeServer.ts';
 
 const maya = loginAs('STUDENT', { userId: 30 });
@@ -206,23 +206,4 @@ test('"Your email is verified" is said once, not again after switching sides', a
   await user.click(await screen.findByRole('button', { name: 'Student' }));
   await current('Home');
   expect(screen.queryByText('Your email is verified')).toBeNull();
-});
-
-test('a mentor’s photo link is only loaded in Find a tutor, never on an admin’s or student’s other pages', async () => {
-  const photoUrl = 'https://elsewhere.example/photo.jpg';
-  const photos = () => document.querySelectorAll('img').length;
-  server.on('GET /admin/mentors', ok([{ ...waitingMentor, photoUrl }]));
-  openAppAt('/admin/mentors', admin);
-  await screen.findByText('Grace Hopper');
-  expect(photos()).toBe(0);
-  cleanup();
-
-  server.on('GET /bookings/student', ok([{ ...booking, mentor: { ...mentor, photoUrl } }]));
-  server.on('GET /mentors/directory', ok(directory({ ...mentor, photoUrl })));
-  const user = openAppAt('/bookings', maya);
-  await screen.findByText('Grace Hopper');
-  expect(photos()).toBe(0);
-  await openTab(user, 'Find a tutor');
-  await screen.findByRole('button', { name: /^See times/ });
-  expect(photos()).toBe(1);
 });

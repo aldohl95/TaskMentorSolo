@@ -82,7 +82,6 @@ export const mentor = MentorProfileResponseSchema.parse({
   yrsExp: '10',
   industries: 'Tech',
   expertise: 'COBOL',
-  photoUrl: null,
   tasks: [task]
 });
 

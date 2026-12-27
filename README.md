@@ -25,6 +25,8 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Who can join:** people with a college email sign up by themselves. Anyone else is told which address to write to, and an admin
   adds them on the Students page. Taking an address off the list doesn't end an account it already has.
 - **Passwords:** at least 12 characters, with no rules about symbols. Common passwords, and your own email address, are refused.
+- **Help and privacy:** one page, open to anyone and linked from every other, with the support address, the rules, and what is kept about
+  people and for how long.
 - **Password reset:** "Forgot password?" emails a link that works once, for 60 minutes. Setting a new password signs out
   logins from before it, emails a note that the password was changed, and counts as verifying the email.
 - **Login limit:** five wrong passwords for one email within 15 minutes of the first, and logging in to it is refused for
@@ -318,6 +320,8 @@ verified, every endpoint that needs a login is a 403 "Verify your email first", 
 
 Only a SHA-256 hash of each link's secret is stored, and links are deleted 30 days after they expire.
 
+`GET /api/help` needs no login and gives the support address: `{"supportEmail": "..."}`.
+
 Two addresses say whether the server is working. They need no login and never say why something failed:
 
 | Endpoint | Notes |
@@ -422,14 +426,13 @@ booking. In a student's list, `overlapsBookingIds` names their other active book
 
 A session whose `coursesOnly` is true and whose `courses` is empty is paused. Students can't see or book it.
 
-Anyone can find tutors with `GET /api/subjects/tutored`, then
-`GET /api/mentors/search?subjectId=1&courseNumber=151`, which also takes `keyword`, or `industry` or `expertise`, and shows no times.
 Deleting a task hides it, so bookings already made keep its name.
 
-The app itself uses `GET /api/mentors/directory?keyword=&subjectId=1&courseNumber=151&size=20`, for students only. It sorts tutors by their
+Students find tutors with `GET /api/mentors/directory?keyword=&subjectId=1&courseNumber=151&size=20`. It sorts them by their
 `nextOpen` time or `nextDropIn`, whichever is sooner, and `more` says whether there are others. `size` is 1 to 500, 20 if left out.
 `GET /api/mentors/{mentorId}/drop-ins`, also for students, lists a tutor's next five drop-ins. Neither returns a check-in code, and a
-meeting link is there only for drop-ins.
+meeting link is there only for drop-ins. Anyone logged in can list the subjects and courses to choose from with `GET /api/subjects/tutored`, and
+open one tutor's details with `GET /api/mentors/{mentorId}/profile`. Nothing about tutors is public.
 
 Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, which leaves out times that clash with their
 own sessions, book one with `POST /api/bookings`, and cancel with `POST /api/bookings/{bookingId}/cancel`. Booking a topic

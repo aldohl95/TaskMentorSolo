@@ -243,7 +243,5 @@ class TutorDirectoryApiTest extends IntegrationTest {
         String reply = directory(student, "").toString();
         assertFalse(reply.contains("https://meet.example.com/abc"), reply);
         assertFalse(reply.contains("checkInCode"), reply);
-        String search = doGet("/api/mentors/search?keyword=" + company, null).andReturn().getResponse().getContentAsString();
-        assertFalse(search.contains("startsAt"), search);
     }
 }

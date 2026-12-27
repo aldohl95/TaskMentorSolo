@@ -13,7 +13,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AllowedOriginsApiTest extends IntegrationTest {
 
     private ResultActions preflightFrom(String origin) throws Exception {
-        return mockMvc.perform(options("/api/mentors/search")
+        return mockMvc.perform(options("/api/mentors/directory")
                 .header("Origin", origin)
                 .header("Access-Control-Request-Method", "GET"));
     }

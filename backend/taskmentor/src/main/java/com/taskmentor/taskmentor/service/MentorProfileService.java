@@ -19,7 +19,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
-import java.util.List;
 import java.util.Optional;
 
 @Service
@@ -63,7 +62,6 @@ public class MentorProfileService {
         profile.setYrsExp(request.yrsExp());
         profile.setIndustries(request.industries());
         profile.setExpertise(request.expertise());
-        profile.setPhotoUrl(request.photoUrl());
         profile.submit(request.standing(), request.refusalReasonSeen(), Instant.now());
 
         return new SaveResult<>(toOwnResponse(mentorProfileRepository.save(profile)), existing.isEmpty());
@@ -80,25 +78,8 @@ public class MentorProfileService {
         return MentorProfileResponse.withOfferedTasks(mentor);
     }
 
-    public List<MentorProfileResponse> searchMentors(String keyword, Long subjectId, String courseNumber) {
-        TutorFilter filter = TutorFilter.of(keyword, subjectId, courseNumber);
-        return toResponses(mentorProfileRepository.search(filter.keyword(), filter.subjectId(), filter.courseNumber()));
-    }
-
-    public List<MentorProfileResponse> filterByIndustry(String industry) {
-        return toResponses(mentorProfileRepository.findByIndustry(industry));
-    }
-
-    public List<MentorProfileResponse> filterByExpertise(String expertise) {
-        return toResponses(mentorProfileRepository.findByExpertise(expertise));
-    }
-
     private static NotFoundException profileNotFound() {
         return new NotFoundException("Mentor profile not found");
-    }
-
-    private List<MentorProfileResponse> toResponses(List<MentorProfile> profiles) {
-        return profiles.stream().map(MentorProfileResponse::withOfferedTasks).toList();
     }
 
     private OwnMentorProfileResponse toOwnResponse(MentorProfile profile) {

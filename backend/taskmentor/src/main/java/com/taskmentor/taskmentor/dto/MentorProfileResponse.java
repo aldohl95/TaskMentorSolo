@@ -20,7 +20,6 @@ public record MentorProfileResponse(
         String yrsExp,
         String industries,
         String expertise,
-        String photoUrl,
         List<TaskResponse> tasks) {
 
     public static MentorProfileResponse withOfferedTasks(MentorProfile mentor) {
@@ -43,7 +42,6 @@ public record MentorProfileResponse(
                 mentor.getYrsExp(),
                 mentor.getIndustries(),
                 mentor.getExpertise(),
-                mentor.getPhotoUrl(),
                 tasks);
     }
 }

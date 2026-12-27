@@ -116,6 +116,7 @@ function Register() {
         <button type="submit" disabled={loading} className={`${MAIN_BUTTON} w-full`}>
           {loading ? 'Creating account...' : 'Create account'}
         </button>
+        <p className="text-sm text-mauve">By creating an account, you agree to the rules and how we use your information, in Help and privacy below.</p>
         <Link to="/login" className={LINK}>Already have an account? Sign in</Link>
       </form>
     </SignInFrame>

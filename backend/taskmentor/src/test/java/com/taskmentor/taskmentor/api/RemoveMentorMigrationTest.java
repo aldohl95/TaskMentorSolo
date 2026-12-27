@@ -36,7 +36,7 @@ class RemoveMentorMigrationTest extends MigrationTest {
         List<Map<String, Object>> bookings = rows("bookings", "booking_id");
         List<Map<String, Object>> mentors = rows("mentors", "mentor_id");
 
-        migrateToLatest();
+        migrateTo("7");
 
         assertEquals(bookings, rows("bookings", "booking_id"));
         assertEquals(mentors, rows("mentors", "mentor_id"));

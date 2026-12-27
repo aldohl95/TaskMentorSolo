@@ -24,7 +24,6 @@ const mentor = {
   yrsExp: null,
   industries: null,
   expertise: null,
-  photoUrl: null,
   tasks: [
     { taskId: 5, title: 'Resume Review', description: 'I will review your resume', duration: 30,
       category: 'RESUME_REVIEW', mentorId: 3, course: null }

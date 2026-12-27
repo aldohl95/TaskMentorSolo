@@ -92,7 +92,7 @@ class AdminMentorApiTest extends IntegrationTest {
         approve(admin, mentor, "STUDENT").andExpect(status().isOk())
                 .andExpect(jsonPath("$.approvalStatus").value("APPROVED"));
 
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null).andExpect(status().isOk());
+        doGet("/api/mentors/" + mentor.mentorId() + "/profile", studentWithProfile()).andExpect(status().isOk());
         Map<String, Object> review = jdbc.queryForMap(
                 "SELECT reviewed_by, reviewed_at FROM mentors WHERE mentor_id = ?", mentor.mentorId());
         assertEquals(admin.userId(), review.get("reviewed_by"));
@@ -189,10 +189,10 @@ class AdminMentorApiTest extends IntegrationTest {
 
         changeStanding(admin, mentor, "PROFESSOR").andExpect(status().isOk());
 
-        doGet("/api/mentors/" + mentor.mentorId() + "/profile", null)
+        doGet("/api/mentors/" + mentor.mentorId() + "/profile", studentWithProfile())
                 .andExpect(jsonPath("$.company").isEmpty())
                 .andExpect(jsonPath("$.roleTitle").isEmpty());
-        doGet("/api/mentors/search?keyword=" + company, null).andExpect(jsonPath("$").isEmpty());
+        doGet("/api/mentors/directory?keyword=" + company, studentWithProfile()).andExpect(jsonPath("$.tutors").isEmpty());
     }
 
     @Test
