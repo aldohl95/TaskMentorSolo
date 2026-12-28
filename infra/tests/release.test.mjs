@@ -16,6 +16,14 @@ const call = args.slice(0, 2).join(' ');
 fs.appendFileSync(process.env.CALLS, JSON.stringify(args) + '\\n');
 const plan = JSON.parse(process.env.PLAN);
 if (plan.fails === call) process.exit(1);
+if (call === 'ecs update-service') {
+  const { maximumPercent } = JSON.parse(args[args.indexOf('--deployment-configuration') + 1]);
+  const spreadsServers = args[args.indexOf('--availability-zone-rebalancing') + 1] !== 'DISABLED';
+  if (maximumPercent <= 100 && spreadsServers) {
+    console.error('Availability Zone Rebalancing does not support maximumPercent <= 100 %');
+    process.exit(1);
+  }
+}
 const running = plan.rolledBack ? 'arn:old' : 'arn:new';
 const replies = {
   'rds describe-db-snapshots': { DBSnapshots: plan.copies ?? [] },
@@ -85,7 +93,8 @@ test('leaves the server alone when the database copy fails', async () => {
 
 test('starts the new server first, unless told to stop the old one first', async () => {
   const limits = async (env) => {
-    const { calls } = await release({}, env);
+    const { code, output, calls } = await release({}, env);
+    assert.equal(code, 0, output);
     const { minimumHealthyPercent, maximumPercent } = JSON.parse(option(find(calls, 'ecs update-service'), '--deployment-configuration'));
     return [minimumHealthyPercent, maximumPercent];
   };
