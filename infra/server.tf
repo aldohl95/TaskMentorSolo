@@ -139,7 +139,9 @@ resource "aws_ecs_service" "server" {
 
   # Set by the release script.
   lifecycle {
-    ignore_changes = [task_definition, desired_count, deployment_minimum_healthy_percent, deployment_maximum_percent]
+    ignore_changes = [
+      task_definition, desired_count, deployment_minimum_healthy_percent, deployment_maximum_percent, availability_zone_rebalancing
+    ]
   }
 
   depends_on = [aws_lb_listener.app]

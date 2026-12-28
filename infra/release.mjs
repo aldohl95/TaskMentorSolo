@@ -45,7 +45,7 @@ const changeServer = async (version) => {
   const [minimumHealthyPercent, maximumPercent] = STOP_FIRST === 'true' ? [0, 100] : [100, 200];
   console.log(`Starting ${version}`);
   aws('ecs', 'update-service', '--cluster', APP, '--service', APP, '--task-definition', version, '--desired-count', '1',
-    '--deployment-configuration', JSON.stringify({
+    '--availability-zone-rebalancing', 'DISABLED', '--deployment-configuration', JSON.stringify({
       deploymentCircuitBreaker: { enable: true, rollback: true }, minimumHealthyPercent, maximumPercent
     }));
   await until(() => {
