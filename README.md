@@ -56,15 +56,13 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
   time and next drop-in for the chosen course. Times that clash with the student's own sessions are left out.
 - **Availability:** mentors publish weekly hours, in person or online, split into slots with a seat limit.
 - **Drop-in sessions:** a mentor can publish group hours as drop-in. Students don't book; they turn up and check in with the
-  session's code, which the tutor shows. Checking in needs a signed-in student with a college ID. Students see a tutor's next
+  session's code, which the tutor shows. Checking in needs a signed-in student with a profile. Students see a tutor's next
   five drop-ins, with the room or meeting link.
-- **College IDs:** students add their 9-digit college ID, needed only for tutoring. Other people never see it in the app.
-  Once it's on confirmed hours, only an admin can change it, with a reason that is recorded.
 - **Tutoring hours:** after a tutoring session, its tutor logs the minutes and who came, within 7 days. Each student
   confirms their own hours or says they weren't there. An admin settles disputed rows, rows unanswered after 3 days, and
   sessions nobody came to. Confirmed and settled hours can't change, and every change is recorded.
 - **Hours reports:** tutors see their own report for any dates, and admins see everyone's with a filter by tutor. Each row is
-  one student at one session, with their name and college ID, plus a line for unverified walk-ins. Two totals: student-minutes
+  one student at one session, with their name, plus a line for unverified walk-ins. Two totals: student-minutes
   (each confirmed row) and tutor-minutes (each session once). Both download as a CSV that spreadsheets can't run as formulas.
 - **Courses per group session:** a mentor can limit a group session to chosen courses, and change that week by week. If that
   leaves out someone who already booked, the mentor chooses whether to keep or cancel those bookings.
@@ -288,7 +286,7 @@ login. It ends the login in that browser only; a password reset ends every login
 Every `POST`, `PUT` and `DELETE` must carry an `Origin` header from `ALLOWED_ORIGINS`, or it is a 403 "TaskMentor can't accept changes from
 this address." Browsers add the header themselves; scripts and tools such as `curl` must set it.
 
-Emails are stored trimmed and in lowercase, so sign-up, login and the admin's student search ignore capitals and
+Emails are stored trimmed and in lowercase, so sign-up and login ignore capitals and
 surrounding spaces: `Maya@College.edu` and `maya@college.edu` are the same account.
 
 Five wrong passwords for one email within 15 minutes of the first block logging in to it for 15 minutes from the fifth,
@@ -436,7 +434,7 @@ open one tutor's details with `GET /api/mentors/{mentorId}/profile`. Nothing abo
 
 Students list a mentor's open slots with `GET /api/mentors/{mentorId}/slots`, which leaves out times that clash with their
 own sessions, book one with `POST /api/bookings`, and cancel with `POST /api/bookings/{bookingId}/cancel`. Booking a topic
-the session doesn't allow is a 409, and so is booking a drop-in, or tutoring without a college ID. Students check in to a
+the session doesn't allow is a 409, and so is booking a drop-in. Students check in to a
 drop-in with `POST /api/check-ins` and `{"code": "..."}`; a wrong code is a 404, and outside the window from 15 minutes
 before to 15 minutes after the session it's a 409. Repeating a cancel is safe: it returns the cancelled booking and frees the
 seat only once.
@@ -452,13 +450,11 @@ Hours for tutoring sessions:
 | `GET /api/admin/attendance` | Admin | | Disputed rows, rows unanswered after 3 days, and sessions nobody came to |
 | `POST /api/admin/attendance/{attendanceId}/confirm`, `/reject` | Admin | `{"reason": "..."}` to reject | Settles a row for good; the tutor and student read the reason |
 | `POST /api/admin/hours/{hourLogId}/confirm`, `/reject` | Admin | `{"reason": "..."}` to reject | Settles a session nobody came to. An empty drop-in waits until check-in closes |
-| `POST /api/admin/students/search` | Admin | `{"email": "..."}` | Finds a student by their whole email, never part of it; a blank email is a 400. The email goes in the body so it stays out of URLs and logs |
 | `GET /api/reports/hours?from=2026-12-01&to=2026-12-31` | Mentor | | Your report: one row per student at your logged sessions in those dates (campus time, both ends included), lines for sessions nobody came to and for walk-ins, and the two totals. Without dates it covers this month so far on campus, and the response says which dates it used. 400 if `from` is after `to`, or the dates are a year or more apart |
 | `GET /api/reports/hours.csv?from=&to=` | Mentor | | The same as a CSV file |
 | `GET /api/admin/reports/hours?from=&to=&mentorId=` and `.csv` | Admin | | Everyone's report with the tutor's name, or one tutor's with `mentorId` |
 | `GET`, `POST /api/admin/allowed-emails` | Admin | `{"email": "..."}` | Lists the other addresses that can sign up, with whether each has, or allows one more. Allowing one twice is harmless |
 | `DELETE /api/admin/allowed-emails/{allowedEmailId}` | Admin | | Takes it off the list. An account it already has keeps working |
-| `PUT /api/admin/students/{studentId}/college-id` | Admin | `{"collegeId": "012345678", "reason": "..."}` | Changes a college ID and records the old and new ID, who and when |
 
 ## 🗄️ Database migrations
 

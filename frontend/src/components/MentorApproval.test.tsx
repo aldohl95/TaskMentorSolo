@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { answerDialog, openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
-import { approvedMentor, booking, cancelledBooking, directory, mentor, openSlot, slot, ownStudent } from '../test/data.ts';
+import { approvedMentor, booking, cancelledBooking, directory, mentor, openSlot, slot, student } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const waiting = { ...approvedMentor, approvalStatus: 'WAITING', tasks: [] };
@@ -126,7 +126,7 @@ test('a standing changed by an admin is the one saved, even if the page was alre
 });
 
 test('students see each mentor’s standing with what fits it', async () => {
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /mentors/directory', ok(directory(
     { ...mentor, mentorId: 1 },
     { ...mentor, ...professor, mentorId: 2 },
@@ -181,7 +181,7 @@ test('a mentor removed while editing their profile is shown why', async () => {
 });
 
 test('a student whose mentor was removed is told only that they are no longer available', async () => {
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /bookings/student', ok([cancelledBooking('ADMIN')]));
   const user = openAppAsStudent();
   await openTab(user, 'My bookings');
@@ -228,7 +228,7 @@ test('a mentor removed while publishing hours is told, and Availability closes',
 });
 
 test('a student booking a mentor who was just removed stops being offered their times', async () => {
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /mentors/directory', ok(directory(mentor)));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/2/slots', ok([openSlot]));

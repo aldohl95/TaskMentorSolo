@@ -2,7 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useState, type FormEvent, type InputHTMLAttributes } from 'react';
 import { KEYS, studentProfileQuery } from '../api/queries.ts';
 import useSave from '../api/useSave.ts';
-import type { OwnStudentProfileResponse, StudentProfileRequest } from '../api/schemas.ts';
+import type { StudentProfileResponse, StudentProfileRequest } from '../api/schemas.ts';
 import studentService from '../services/studentService';
 import type { Notify } from '../utils/notice';
 import withNotice from '../utils/withNotice';
@@ -11,18 +11,17 @@ import { CARD, MAIN_BUTTON } from '../utils/styles';
 import Field from './Field';
 import Loaded from './Loaded';
 
-const toForm = (profile: OwnStudentProfileResponse | null): StudentProfileRequest => ({
+const toForm = (profile: StudentProfileResponse | null): StudentProfileRequest => ({
   firstName: profile?.firstName ?? '',
   lastName: profile?.lastName ?? '',
   bio: profile?.bio ?? '',
   major: profile?.major ?? '',
   gradYear: profile?.gradYear ?? '',
-  interests: profile?.interests ?? '',
-  collegeId: profile?.collegeId ?? ''
+  interests: profile?.interests ?? ''
 });
 
 interface ProfileFormProps {
-  profile: OwnStudentProfileResponse | null;
+  profile: StudentProfileResponse | null;
   onNotice: Notify;
 }
 
@@ -76,22 +75,6 @@ function ProfileForm({ profile, onNotice }: ProfileFormProps) {
         </Field>
       </div>
       {text('interests', 'Career interests', { placeholder: 'e.g., Software Engineering, Data Science' })}
-      <div className="space-y-1.5">
-        <Field label="College ID (for tutoring)">
-          <input
-            inputMode="numeric"
-            pattern="[0-9]{9}"
-            maxLength={9}
-            title="Exactly 9 digits"
-            value={form.collegeId}
-            onChange={(e) => setForm({ ...form, collegeId: e.target.value.trim() })}
-            className={INPUT_CLASS}
-          />
-        </Field>
-        <p className="text-[0.9375rem] text-mauve">
-          Needed to book tutoring or check in at a drop-in. Only you, staff and your tutors' hours reports show it.
-        </p>
-      </div>
       <button type="submit" disabled={save.isPending} className={MAIN_BUTTON}>
         {save.isPending ? 'Saving...' : 'Save Profile'}
       </button>

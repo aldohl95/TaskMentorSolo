@@ -5,6 +5,6 @@ import com.taskmentor.taskmentor.enums.AttendanceStatus;
 import java.time.OffsetDateTime;
 
 public record AdminAttendanceResponse(Long attendanceId, Long slotId, OffsetDateTime startsAt, OffsetDateTime endsAt,
-                                      String mentorName, String studentName, String collegeId, Integer minutes,
+                                      String mentorName, String studentName, Integer minutes,
                                       AttendanceStatus status, String reason) {
 }

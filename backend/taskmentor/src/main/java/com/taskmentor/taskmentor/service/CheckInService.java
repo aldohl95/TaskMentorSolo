@@ -45,9 +45,6 @@ public class CheckInService {
         Instant now = Instant.now();
         StudentProfile student = studentProfileRepository.findByUserIdForUpdate(userId)
                 .orElseThrow(() -> new ConflictException("Complete your student profile before checking in"));
-        if (student.getCollegeId() == null) {
-            throw new ConflictException("Add your college ID to your profile before checking in");
-        }
         Long slotId = slotRepository.findIdByCheckInCode(CheckInCode.tidy(typedCode))
                 .orElseThrow(() -> new NotFoundException("No drop-in session has that code"));
         Slot slot = slotRepository.findAllByIdForUpdate(List.of(slotId)).get(0);

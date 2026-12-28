@@ -38,9 +38,7 @@ function DropInHours({ mentorId }: { mentorId: MentorId }) {
               ))}
             </ul>
             {query.data?.more && <p className="text-mauve">Showing the next {shown.length}.</p>}
-            <p className="text-mauve">
-              To check in, you need your college ID on your profile and the code your tutor shows.
-            </p>
+            <p className="text-mauve">To check in, you need the code your tutor shows.</p>
           </>
         )}
       </Loaded>

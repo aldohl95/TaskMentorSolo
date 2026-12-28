@@ -144,24 +144,24 @@ public class HoursReport {
     private HoursReportRow studentRow(HourLog log, String course, Attendance student, ReportRowStatus status,
                                       boolean counted) {
         return row(log, ReportRowKind.STUDENT, course, student.getStudent().getFullName(),
-                student.getStudent().getCollegeId(), null, status, counted);
+                null, status, counted);
     }
 
     private HoursReportRow emptyRow(HourLog log, String course, boolean counted) {
         return row(log, log.getSlot().isDropIn() ? ReportRowKind.NO_CHECK_INS : ReportRowKind.NOBODY_CAME, course,
-                null, null, null, statusOf(log.getStatus()), counted);
+                null, null, statusOf(log.getStatus()), counted);
     }
 
     private HoursReportRow walkInsRow(HourLog log, String course) {
-        return row(log, ReportRowKind.WALK_INS, course, null, null, log.getWalkIns(), ReportRowStatus.UNVERIFIED, false);
+        return row(log, ReportRowKind.WALK_INS, course, null, log.getWalkIns(), ReportRowStatus.UNVERIFIED, false);
     }
 
-    private HoursReportRow row(HourLog log, ReportRowKind kind, String course, String studentName, String collegeId,
+    private HoursReportRow row(HourLog log, ReportRowKind kind, String course, String studentName,
                                Integer walkIns, ReportRowStatus status, boolean counted) {
         Slot slot = log.getSlot();
         return new HoursReportRow(slot.getSlotId(), kind, CampusTime.at(slot.getStartsAt(), campusZone),
                 CampusTime.at(slot.getEndsAt(), campusZone), slot.getMentor().getFullName(), course, studentName,
-                collegeId, log.getMinutes(), walkIns, status, counted);
+                log.getMinutes(), walkIns, status, counted);
     }
 
     private static String listedCourses(Slot dropIn) {

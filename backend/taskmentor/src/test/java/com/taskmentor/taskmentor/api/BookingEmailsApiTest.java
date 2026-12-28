@@ -217,7 +217,6 @@ class BookingEmailsApiTest extends IntegrationTest {
     @Test
     void booking_emailsTheStudentAConfirmation_andTheMentorWhoBookedAndWhy() throws Exception {
         Session maya = studentWithProfile();
-        String collegeId = body(doGet("/api/students/profile", maya)).get("collegeId").asText();
         long slotId = createSlot(mentor, NEXT_WEEK, "ONLINE", 1);
 
         book(maya, slotId, Map.of("taskId", createTask(mentor.session()), "studentMsg", "It's two pages"));
@@ -235,7 +234,6 @@ class BookingEmailsApiTest extends IntegrationTest {
         for (String line : List.of("Topic: Resume Review", "Sam's email: " + maya.email(), "Sam's message: It's two pages")) {
             assertTrue(booked.contains(line), booked);
         }
-        assertFalse((confirmation + booked).contains(collegeId), "a college ID was emailed");
     }
 
     @Test

@@ -4,7 +4,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.Max;
-import jakarta.validation.constraints.Pattern;
 
 public class StudentProfileRequest {
 
@@ -25,9 +24,6 @@ public class StudentProfileRequest {
     private Integer gradYear;
     @Size(max = 1000, message = "Interests must be at most 1000 characters")
     private String interests;
-
-    @Pattern(regexp = "([0-9]{9})?", message = "College ID must be exactly 9 digits")
-    private String collegeId;
 
     // Constructors
     public StudentProfileRequest() {}
@@ -81,14 +77,6 @@ public class StudentProfileRequest {
 
     public void setGradYear(Integer gradYear) {
         this.gradYear = gradYear;
-    }
-
-    public String getCollegeId() {
-        return collegeId == null || collegeId.isEmpty() ? null : collegeId;
-    }
-
-    public void setCollegeId(String collegeId) {
-        this.collegeId = collegeId;
     }
 
     public String getInterests() {

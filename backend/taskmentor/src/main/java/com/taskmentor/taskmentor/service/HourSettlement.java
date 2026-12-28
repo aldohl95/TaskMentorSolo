@@ -101,7 +101,7 @@ public class HourSettlement {
         Slot slot = row.getSlot();
         return new AdminAttendanceResponse(row.getAttendanceId(), slot.getSlotId(), campus(slot.getStartsAt()),
                 campus(slot.getEndsAt()), slot.getMentor().getFullName(), row.getStudent().getFullName(),
-                row.getStudent().getCollegeId(), minutes, row.getStatus(), row.getReason());
+                minutes, row.getStatus(), row.getReason());
     }
 
     private AdminSessionResponse toResponse(HourLog log) {

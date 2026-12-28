@@ -1,7 +1,6 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { HoursReportResponse, HoursReportRow, ReportRange } from '../api/schemas.ts';
 import { campusDate, campusTimeRange } from '../utils/campusTime';
-import { collegeIdOrNoId } from '../utils/collegeId';
 import { INPUT_CLASS } from '../utils/inputClass';
 import type { Notify } from '../utils/notice';
 import saveFile from '../utils/saveFile';
@@ -81,7 +80,6 @@ function HoursReport({ what, withTutor, report, range, onRangeChange, csv, onNot
                       {withTutor && <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Tutor</th>}
                       <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Course</th>
                       <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Student</th>
-                      <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">College ID</th>
                       <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Minutes</th>
                       <th scope="col" className="py-2.5 pr-4 font-semibold text-mauve whitespace-nowrap">Status</th>
                       <th scope="col" className="py-2.5 font-semibold text-mauve">Counted</th>
@@ -95,7 +93,6 @@ function HoursReport({ what, withTutor, report, range, onRangeChange, csv, onNot
                         {withTutor && <td className="py-3 pr-4">{row.tutorName}</td>}
                         <td className="py-3 pr-4">{row.course}</td>
                         <td className="py-3 pr-4">{WHO[row.kind](row)}</td>
-                        <td className="py-3 pr-4">{row.kind === 'STUDENT' ? collegeIdOrNoId(row.collegeId) : ''}</td>
                         <td className="py-3 pr-4">{row.minutes}</td>
                         <td className="py-3 pr-4">{STATUS[row.status]}</td>
                         <td className="py-3">{row.counted ? 'Yes' : 'No'}</td>

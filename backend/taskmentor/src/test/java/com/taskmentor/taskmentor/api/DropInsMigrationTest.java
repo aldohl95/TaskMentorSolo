@@ -9,7 +9,7 @@ import java.util.Map;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
-class CollegeIdsAndDropInsMigrationTest extends MigrationTest {
+class DropInsMigrationTest extends MigrationTest {
 
     @Test
     void existingStudentsAndSessionsStay_andTheDatabaseGuardsTheNewRules() {
@@ -33,16 +33,8 @@ class CollegeIdsAndDropInsMigrationTest extends MigrationTest {
         migrateToLatest();
 
         List<Map<String, Object>> migrated = rows("students", "student_id");
-        for (int i = 0; i < students.size(); i++) {
-            Map<String, Object> expected = new java.util.HashMap<>(students.get(i));
-            expected.put("college_id", null);
-            assertEquals(expected, migrated.get(i));
-        }
+        assertEquals(students, migrated);
         assertEquals(Map.of("drop_in", false), jdbc.queryForMap("SELECT drop_in FROM " + schema + ".slots"));
-        String setId = "UPDATE " + schema + ".students SET college_id = ? WHERE student_id = ?";
-        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(setId, "12345678", 1));
-        assertEquals(1, jdbc.update(setId, "012345678", 1));
-        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(setId, "012345678", 2));
         String slots = "UPDATE " + schema + ".slots SET ";
         assertThrows(DataIntegrityViolationException.class,
                 () -> jdbc.update(slots + "drop_in = TRUE, courses_only = TRUE WHERE slot_id = 1"));

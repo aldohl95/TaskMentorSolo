@@ -33,6 +33,17 @@ class ProfileApiTest extends IntegrationTest {
     }
 
     @Test
+    void aCollegeIdFromAnOldOpenPage_isIgnored() throws Exception {
+        Session student = register("STUDENT");
+
+        doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student", "collegeId", "012345678"))
+                .andExpect(status().isCreated());
+
+        doGet("/api/students/profile", student).andExpect(jsonPath("$.firstName").value("Sam"))
+                .andExpect(jsonPath("$.collegeId").doesNotExist());
+    }
+
+    @Test
     void getOwnProfile_beforeSavingOne_returns404() throws Exception {
         doGet("/api/students/profile", register("STUDENT")).andExpect(status().isNotFound());
         doGet("/api/mentors/profile", register("MENTOR")).andExpect(status().isNotFound());

@@ -1,7 +1,7 @@
 import { screen, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { openApp, openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
-import { approvedMentor, directory, loginAs, ownStudent } from '../test/data.ts';
+import { approvedMentor, directory, loginAs, student } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const times = { startsAt: '2026-12-20T10:00:00-08:00', endsAt: '2026-12-20T10:30:00-08:00' };
@@ -81,7 +81,7 @@ const waiting = { attendanceId: 70, slotId: 8, ...times, mentorName: 'Grace Hopp
   status: 'WAITING', waitingForAdmin: false, reason: null };
 
 const openBookings = async (rows: unknown[]) => {
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/directory', ok(directory()));
   server.on('GET /attendance/mine', ok(rows));
@@ -114,7 +114,7 @@ test('a student says they were not there, and sees why rows were rejected, with 
 });
 
 const disputedRow = { attendanceId: 70, slotId: 8, ...times, mentorName: 'Grace Hopper', studentName: 'Ana Lopez',
-  collegeId: '012345678', minutes: 25, status: 'DISPUTED', reason: null };
+  minutes: 25, status: 'DISPUTED', reason: null };
 const emptySession = { hourLogId: 5, slotId: 9, ...times, mentorName: 'Grace Hopper', dropIn: true, minutes: 30, walkIns: 4,
   status: 'LOGGED', reason: null };
 
@@ -130,7 +130,7 @@ test('an admin rejects a disputed row with a reason, and confirms a session nobo
   server.on('POST /admin/attendance/70/reject', ok({ ...disputedRow, status: 'REJECTED', reason: 'Not on the sheet' }));
   server.on('POST /admin/hours/5/confirm', ok({ ...emptySession, status: 'ADMIN_CONFIRMED' }));
   const user = await openAdmin('Hours');
-  const row = (await screen.findByText('Ana Lopez (012345678)')).closest('li') as HTMLElement;
+  const row = (await screen.findByRole('heading', { name: 'Ana Lopez' })).closest('li') as HTMLElement;
   expect(within(row).getByText('Ana Lopez said they weren’t there')).toBeTruthy();
   await user.click(within(row).getByRole('button', { name: 'Reject' }));
   await user.type(within(row).getByRole('textbox', { name: 'Reason (the tutor and student will read this) *' }), 'Not on the sheet');
@@ -143,47 +143,6 @@ test('an admin rejects a disputed row with a reason, and confirms a session nobo
   await user.click(within(session).getByRole('button', { name: 'Confirm' }));
   expect(await screen.findByText('Confirmed.')).toBeTruthy();
   expect(server.requests('POST /admin/hours/5/confirm')).toHaveLength(1);
-});
-
-const ana = { studentId: 3, firstName: 'Ana', lastName: 'Lopez', email: 'ana@test.example', collegeId: '012345678',
-  changes: [] };
-
-test('an admin finds a student by their whole email and changes their college ID with a reason', async () => {
-  server.on('POST /admin/students/search', ({ body }) =>
-    (body as { email: string }).email === 'ana@test.example' ? ok(ana) : fails(404, 'No student has that email'));
-  server.on('PUT /admin/students/3/college-id', ok({ ...ana, collegeId: '123456789',
-    changes: [{ oldId: '012345678', newId: '123456789', reason: 'Typo', changedAt: '2026-12-21T09:00:00-08:00' }] }));
-  const user = await openAdmin('Students');
-  const email = screen.getByRole('textbox', { name: 'Student email' });
-  await user.type(email, 'ana@test');
-  await user.click(screen.getByRole('button', { name: 'Find' }));
-  expect(await screen.findByText('No student has that email')).toBeTruthy();
-
-  await user.clear(email);
-  await user.type(email, 'ana@test.example');
-  await user.click(screen.getByRole('button', { name: 'Find' }));
-  expect(await screen.findByText('College ID: 012345678')).toBeTruthy();
-  await user.type(screen.getByRole('textbox', { name: 'New college ID *' }), '123456789');
-  await user.type(screen.getByRole('textbox', { name: 'Reason *' }), 'Typo');
-  await user.click(screen.getByRole('button', { name: 'Change college ID' }));
-
-  expect(await screen.findByText("Ana Lopez's college ID is now 123456789.")).toBeTruthy();
-  expect(server.requests('PUT /admin/students/3/college-id')[0]?.body).toEqual({ collegeId: '123456789', reason: 'Typo' });
-  expect(screen.getByText('012345678 → 123456789: Typo')).toBeTruthy();
-});
-
-test('a student with no name on their profile is still shown by email', async () => {
-  server.on('POST /admin/students/search', ok({ ...ana, firstName: null, lastName: null }));
-  server.on('PUT /admin/students/3/college-id', ok({ ...ana, firstName: null, lastName: null, collegeId: '123456789' }));
-  const user = await openAdmin('Students');
-  await user.type(screen.getByRole('textbox', { name: 'Student email' }), 'ana@test.example');
-  await user.click(screen.getByRole('button', { name: 'Find' }));
-  await user.type(await screen.findByRole('textbox', { name: 'New college ID *' }), '123456789');
-  await user.type(screen.getByRole('textbox', { name: 'Reason *' }), 'Typo');
-  await user.click(screen.getByRole('button', { name: 'Change college ID' }));
-
-  expect(await screen.findByText("ana@test.example's college ID is now 123456789.")).toBeTruthy();
-  expect(screen.queryByText(/null/)).toBeNull();
 });
 
 beforeEach(() => {
@@ -201,7 +160,7 @@ test('a session whose logging has closed shows its log and reason, with nothing 
 });
 
 test('a student is told when their hours could not load', async () => {
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/directory', ok(directory()));
   server.on('GET /attendance/mine', fails(500));

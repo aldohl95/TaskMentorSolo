@@ -34,8 +34,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.ThreadLocalRandom;
-import java.util.concurrent.atomic.AtomicLong;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -57,7 +55,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Import(TestEmailConfig.class)
 public abstract class IntegrationTest {
 
-    private static final AtomicLong COLLEGE_IDS = new AtomicLong(ThreadLocalRandom.current().nextLong(100_000_000L, 900_000_000L));
 
     private static final Pattern RESET_LINK = Pattern.compile("/reset-password#token=([A-Za-z0-9_-]+)\n");
 
@@ -181,20 +178,9 @@ public abstract class IntegrationTest {
     /** Registers a student and saves their profile. Returns the session. */
     protected Session studentWithProfile() throws Exception {
         Session student = register("STUDENT");
-        doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student",
-                "collegeId", uniqueCollegeId())).andExpect(status().isCreated());
-        return student;
-    }
-
-    protected Session studentWithoutCollegeId() throws Exception {
-        Session student = register("STUDENT");
         doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student"))
                 .andExpect(status().isCreated());
         return student;
-    }
-
-    protected static String uniqueCollegeId() {
-        return String.format("%09d", COLLEGE_IDS.incrementAndGet());
     }
 
     protected Session admin() throws Exception {

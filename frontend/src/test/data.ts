@@ -6,7 +6,6 @@ import {
   OpenSlotResponseSchema,
   OwnMentorProfileResponseSchema,
   OwnCourseResponseSchema,
-  OwnStudentProfileResponseSchema,
   SlotResponseSchema,
   StudentProfileResponseSchema,
   SubjectResponseSchema,
@@ -134,8 +133,6 @@ export const openSlot = OpenSlotResponseSchema.parse({
   coursesOnly: false,
   courses: []
 });
-
-export const ownStudent = OwnStudentProfileResponseSchema.parse({ ...student, collegeId: null });
 
 export const booking = BookingResponseSchema.parse({
   ...session,

@@ -41,11 +41,11 @@ public final class HoursCsv {
 
     private static String write(HoursReportResponse report, boolean withTutor) {
         List<String> lines = new ArrayList<>();
-        lines.add(line(columns(withTutor, "Date", "Start", "End", "Tutor", "Course", "Student", "College ID", "Minutes",
+        lines.add(line(columns(withTutor, "Date", "Start", "End", "Tutor", "Course", "Student", "Minutes",
                 "Status", "Counted")));
         for (HoursReportRow row : report.rows()) {
             lines.add(line(columns(withTutor, row.startsAt().toLocalDate().toString(), TIME.format(row.startsAt()), TIME.format(row.endsAt()),
-                    row.tutorName(), row.course(), who(row), collegeId(row), String.valueOf(row.minutes()),
+                    row.tutorName(), row.course(), who(row), String.valueOf(row.minutes()),
                     status(row), row.counted() ? "Yes" : "No")));
         }
         lines.add("");
@@ -66,13 +66,6 @@ public final class HoursCsv {
             case NOBODY_CAME -> "Nobody came";
             case NO_CHECK_INS -> "No check-ins";
             case WALK_INS -> "Unverified walk-ins: " + row.walkIns();
-        };
-    }
-
-    private static String collegeId(HoursReportRow row) {
-        return switch (row.kind()) {
-            case STUDENT -> row.collegeId() == null ? "No ID" : row.collegeId();
-            case NOBODY_CAME, NO_CHECK_INS, WALK_INS -> "";
         };
     }
 
