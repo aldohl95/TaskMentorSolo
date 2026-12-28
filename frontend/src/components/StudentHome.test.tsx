@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { openAppAsStudent, openTab } from '../test/app.tsx';
-import { booking, cancelledBooking, directory, mentor, ownStudent } from '../test/data.ts';
+import { booking, cancelledBooking, directory, mentor, student } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 const at = (now: string) => vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(now) });
@@ -11,7 +11,7 @@ const waiting = { attendanceId: 70, slotId: 8, startsAt: '2099-02-26T10:00:00-08
 
 beforeEach(() => {
   at('2099-03-01T12:00:00-08:00');
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/directory', ok(directory(mentor)));
 });

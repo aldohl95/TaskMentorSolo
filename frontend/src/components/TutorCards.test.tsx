@@ -2,7 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { z } from 'zod';
 import { answerDialog, openAppAsStudent, openTab } from '../test/app.tsx';
-import { booking, cancelledBooking, directory, mentor, openSlot, ownStudent } from '../test/data.ts';
+import { booking, cancelledBooking, directory, mentor, openSlot, student } from '../test/data.ts';
 import { fails, neverReplies, ok, server } from '../test/fakeServer.ts';
 
 const at = (now: string) => vi.useFakeTimers({ shouldAdvanceTime: true, now: new Date(now) });
@@ -29,7 +29,7 @@ const requests = () => server.requests('GET /mentors/directory');
 
 beforeEach(() => {
   at('2099-03-02T12:00:00-08:00');
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /subjects/tutored', ok([{ subjectId: 40, name: 'Math', courseNumbers: ['151'] }]));
 });

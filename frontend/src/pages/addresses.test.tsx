@@ -2,7 +2,7 @@ import { act, cleanup, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import type { AuthResponse } from '../api/schemas.ts';
 import { openAppAt, openTab } from '../test/app.tsx';
-import { approvedMentor, directory, loginAs, mentor, ownStudent } from '../test/data.ts';
+import { approvedMentor, directory, loginAs, mentor, student } from '../test/data.ts';
 import { ok, server, type Reply } from '../test/fakeServer.ts';
 
 const maya = loginAs('STUDENT', { userId: 30 });
@@ -12,7 +12,7 @@ const admin = loginAs('ADMIN', { userId: 1 });
 const people = { student: maya, mentor: mia, admin };
 
 beforeEach(() => {
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /mentors/profile', ok(approvedMentor));
   server.on('GET /mentors/directory', ok(directory(mentor)));
   server.on('GET /bookings/student', ok([]));
@@ -44,7 +44,7 @@ test.each([
   ['admin', '/admin/courses', 'Courses', 'Courses'],
   ['admin', '/admin/hours', 'Hours', 'Hours to settle'],
   ['admin', '/admin/reports', 'Reports', 'Tutoring hours'],
-  ['admin', '/admin/students', 'Students', 'Find a student']
+  ['admin', '/admin/students', 'Students', 'Students']
 ] as const)('for the %s the address %s opens %s and marks it in the menu', async (who, address, name, heading) => {
   openAppAt(address, people[who]);
   await current(name);
@@ -149,7 +149,7 @@ test('a waiting check-in code decides the start page, even for someone who last 
 });
 
 test('a message belongs to its page: it goes when you leave, and does not come back', async () => {
-  server.on('PUT /students/profile', ok(ownStudent));
+  server.on('PUT /students/profile', ok(student));
   const user = openAppAt('/profile', maya);
   await user.click(await screen.findByRole('button', { name: 'Save Profile' }));
   await screen.findByText('Profile updated successfully!');
@@ -165,7 +165,7 @@ test('a save that finishes after you left tells you on its own page, not on the 
   const user = openAppAt('/profile', maya);
   await user.click(await screen.findByRole('button', { name: 'Save Profile' }));
   await openTab(user, 'Find a tutor');
-  await act(async () => finish(ok(ownStudent)));
+  await act(async () => finish(ok(student)));
   expect(screen.queryByText('Profile updated successfully!')).toBeNull();
   await openTab(user, 'My profile');
   expect(await screen.findByText('Profile updated successfully!')).toBeTruthy();
@@ -190,12 +190,12 @@ test('messages for two pages wait for their own page, and neither replaces the o
   await user.type(await screen.findByLabelText('Check-in code'), 'K7MQ2XPA');
   await user.click(screen.getByRole('button', { name: 'Check in' }));
   await screen.findByText('Wrong code');
-  await act(async () => refuse({ status: 400, body: { status: 400, detail: 'That college ID is taken' } }));
+  await act(async () => refuse({ status: 400, body: { status: 400, detail: 'That year is out of range' } }));
   expect(screen.getByText('Wrong code')).toBeTruthy();
 
   await openTab(user, 'Find a tutor');
   await openTab(user, 'My profile');
-  expect(await screen.findByText('That college ID is taken')).toBeTruthy();
+  expect(await screen.findByText('That year is out of range')).toBeTruthy();
 });
 
 test('"Your email is verified" is said once, not again after switching sides', async () => {

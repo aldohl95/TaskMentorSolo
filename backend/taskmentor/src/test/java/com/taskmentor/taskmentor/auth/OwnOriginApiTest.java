@@ -53,8 +53,7 @@ class OwnOriginApiTest extends IntegrationTest {
 
     @Test
     void signingUpLoggingInOrOutAndErrorReports_followTheSameRule() throws Exception {
-        Map<String, Object> maya = Map.of("email", "origin." + UUID.randomUUID() + "@example.com",
-                "password", PASSWORD, "role", "STUDENT");
+        Map<String, Object> maya = newAccount("origin." + UUID.randomUUID() + "@example.com", PASSWORD, "STUDENT");
 
         send(POST, "/api/auth/register", NONE, null, maya).andExpect(status().isForbidden());
         send(POST, "/api/auth/register", OUR_ORIGIN, null, maya).andExpect(status().isCreated());

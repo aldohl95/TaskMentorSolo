@@ -1,11 +1,11 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { openAppAsStudent } from '../test/app.tsx';
-import { booking, cancelledBooking, ownStudent } from '../test/data.ts';
+import { booking, cancelledBooking, student } from '../test/data.ts';
 import { fails, ok, server, type Reply } from '../test/fakeServer.ts';
 
 beforeEach(() => {
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /bookings/student', ok([booking]));
 });
 

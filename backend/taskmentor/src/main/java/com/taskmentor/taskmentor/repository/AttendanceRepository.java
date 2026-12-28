@@ -12,11 +12,6 @@ import java.util.Optional;
 
 public interface AttendanceRepository extends JpaRepository<Attendance, Long> {
 
-    @Query("SELECT COUNT(a) > 0 FROM Attendance a WHERE a.student.studentId = :studentId "
-            + "AND a.status IN (com.taskmentor.taskmentor.enums.AttendanceStatus.CONFIRMED, "
-            + "com.taskmentor.taskmentor.enums.AttendanceStatus.ADMIN_CONFIRMED)")
-    boolean hasConfirmed(@Param("studentId") Long studentId);
-
     @Query("SELECT a FROM Attendance a JOIN FETCH a.student WHERE a.slot.slotId IN :slotIds ORDER BY a.attendanceId")
     List<Attendance> findForSlots(@Param("slotIds") Collection<Long> slotIds);
 

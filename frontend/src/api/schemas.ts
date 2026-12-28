@@ -173,8 +173,6 @@ export const StudentProfileResponseSchema = z.object({
   interests: z.string().nullable()
 });
 
-export const OwnStudentProfileResponseSchema = StudentProfileResponseSchema.extend({ collegeId: z.string().nullable() });
-
 const ClockTimeSchema = z.string().regex(/^\d{2}:\d{2}$/);
 
 const WeeklyHoursSchema = z.object({
@@ -356,7 +354,6 @@ export const AdminAttendanceResponseSchema = z.object({
   endsAt: z.string(),
   mentorName: z.string(),
   studentName: z.string(),
-  collegeId: z.string().nullable(),
   minutes: z.number().nullable(),
   status: AttendanceStatusSchema,
   reason: z.string().nullable()
@@ -390,7 +387,6 @@ export const HoursReportRowSchema = z.object({
   tutorName: z.string(),
   course: z.string().nullable(),
   studentName: z.string().nullable(),
-  collegeId: z.string().nullable(),
   minutes: z.number(),
   walkIns: z.number().nullable(),
   status: ReportRowStatusSchema,
@@ -412,20 +408,6 @@ export const AllowedEmailResponseSchema = z.object({
   email: z.string(),
   addedAt: z.string(),
   signedUp: z.boolean()
-});
-
-export const AdminStudentResponseSchema = z.object({
-  studentId: StudentIdSchema,
-  firstName: z.string().nullable(),
-  lastName: z.string().nullable(),
-  email: z.string(),
-  collegeId: z.string().nullable(),
-  changes: z.array(z.object({
-    oldId: z.string().nullable(),
-    newId: z.string(),
-    reason: z.string(),
-    changedAt: z.string()
-  }))
 });
 
 export const AvailabilityRuleResponseSchema = z.object({
@@ -474,7 +456,6 @@ export type OwnCourseResponse = z.infer<typeof OwnCourseResponseSchema>;
 export type AdminCourseResponse = z.infer<typeof AdminCourseResponseSchema>;
 export type DroppedCourseResponse = z.infer<typeof DroppedCourseResponseSchema>;
 export type StudentProfileResponse = z.infer<typeof StudentProfileResponseSchema>;
-export type OwnStudentProfileResponse = z.infer<typeof OwnStudentProfileResponseSchema>;
 export type SlotResponse = z.infer<typeof SlotResponseSchema>;
 export type WeeklyHours = z.infer<typeof WeeklyHoursSchema>;
 export type SessionChangePreview = z.infer<typeof SessionChangePreviewSchema>;
@@ -495,7 +476,6 @@ export type AdminAttendanceResponse = z.infer<typeof AdminAttendanceResponseSche
 export type AdminSessionResponse = z.infer<typeof AdminSessionResponseSchema>;
 export type AllowedEmailResponse = z.infer<typeof AllowedEmailResponseSchema>;
 export type AllowedEmailId = z.infer<typeof AllowedEmailIdSchema>;
-export type AdminStudentResponse = z.infer<typeof AdminStudentResponseSchema>;
 export type HoursReportResponse = z.infer<typeof HoursReportResponseSchema>;
 export type HoursReportRow = z.infer<typeof HoursReportRowSchema>;
 
@@ -529,7 +509,6 @@ export interface StudentProfileRequest {
   major: string;
   gradYear: number | string;
   interests: string;
-  collegeId: string;
 }
 
 export interface AvailabilityRuleRequest {

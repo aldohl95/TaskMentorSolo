@@ -2,14 +2,14 @@ import { act, screen, waitFor } from '@testing-library/react';
 import { beforeEach, expect, test } from 'vitest';
 import { readLogin } from '../api/session.ts';
 import { openAppAsStudent, openAppAt } from '../test/app.tsx';
-import { directory, loginAs, ownStudent } from '../test/data.ts';
+import { directory, loginAs, student } from '../test/data.ts';
 import { fails, neverReplies, ok, server, type Reply } from '../test/fakeServer.ts';
 
 const LOGOUT = 'POST /auth/logout';
 const FAILED = "Couldn't log you out. Check your connection and try again.";
 
 beforeEach(() => {
-  server.on('GET /students/profile', ok(ownStudent));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /mentors/directory', ok(directory()));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /auth/email-verification', ok({ verified: false }));

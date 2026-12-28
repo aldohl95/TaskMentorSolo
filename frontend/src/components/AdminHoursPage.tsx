@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query';
 import { KEYS, toSettleQuery } from '../api/queries.ts';
 import hoursService from '../services/hoursService';
 import type { Notify } from '../utils/notice';
-import { collegeIdOrNoId } from '../utils/collegeId';
 import { sessionTime } from '../utils/sessionTime';
 import Loaded from './Loaded';
 import Review from './Review';
@@ -30,9 +29,7 @@ function AdminHoursPage({ onNotice }: { onNotice: Notify }) {
             <ul className="space-y-4">
               {rows.map((row) => (
                 <li key={`row-${row.attendanceId}`} className={`${CARD} space-y-1`}>
-                  <h2 className="text-lg font-bold break-words">
-                    {row.studentName} ({collegeIdOrNoId(row.collegeId)})
-                  </h2>
+                  <h2 className="text-lg font-bold break-words">{row.studentName}</h2>
                   <p>{sessionTime(row)} with {row.mentorName}, {row.minutes} minutes logged</p>
                   <p className="font-semibold">
                     {row.status === 'DISPUTED'

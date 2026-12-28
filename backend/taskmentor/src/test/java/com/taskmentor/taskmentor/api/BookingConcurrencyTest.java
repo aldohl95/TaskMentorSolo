@@ -359,33 +359,11 @@ class BookingConcurrencyTest extends IntegrationTest {
     }
 
     @Test
-    void twoStudentsClaimingTheSameCollegeIdAtOnce_leaveOneOwner_andKeepItOutOfTheLogs(CapturedOutput output)
-            throws Exception {
-        for (int round = 0; round < ROUNDS; round++) {
-            String id = uniqueCollegeId();
-            List<Callable<String>> claims = new ArrayList<>();
-            for (int i = 0; i < 2; i++) {
-                Session student = studentWithoutCollegeId();
-                claims.add(() -> {
-                    var response = doPut("/api/students/profile", student, Map.of("firstName", "Sam", "lastName", "Student",
-                            "collegeId", id)).andReturn().getResponse();
-                    return response.getStatus() + (response.getStatus() == 409 ? " " + objectMapper
-                            .readTree(response.getContentAsString()).get("detail").asText() : "");
-                });
-            }
-            List<String> results = allAtOnce(claims);
-
-            assertEquals(List.of("200", "409 Another student already has that college ID"), results);
-            org.junit.jupiter.api.Assertions.assertFalse(output.getAll().contains(id), "the college ID reached the logs");
-        }
-    }
-
-    @Test
     void twoRegistrationsWithTheSameEmailAtOnce_keepTheEmailOutOfTheLogs(CapturedOutput output) throws Exception {
         for (int round = 0; round < ROUNDS; round++) {
             String email = "race." + java.util.UUID.randomUUID() + "@example.com";
             Callable<Integer> register = () -> doPost("/api/auth/register", null,
-                    Map.of("email", email, "password", PASSWORD, "role", "STUDENT")).andReturn().getResponse().getStatus();
+                    newAccount(email, PASSWORD, "STUDENT")).andReturn().getResponse().getStatus();
 
             assertEquals(List.of(201, 409), allAtOnce(List.of(register, register)));
             org.junit.jupiter.api.Assertions.assertFalse(output.getAll().contains(email), "the email reached the logs");

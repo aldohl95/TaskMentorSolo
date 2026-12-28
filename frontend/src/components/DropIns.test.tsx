@@ -5,27 +5,13 @@ import App from '../App';
 import { createQueryClient } from '../api/queryClient.ts';
 import { beforeEach, expect, test, vi } from 'vitest';
 import { openApp, openAppAsMentor, openAppAsStudent, openTab } from '../test/app.tsx';
-import { approvedMentor, cancelledBooking, directory, loginAs, mentor, openSlot, slot, student, task, tutoringTask, ownStudent } from '../test/data.ts';
+import { approvedMentor, cancelledBooking, directory, loginAs, mentor, openSlot, slot, student, task, tutoringTask } from '../test/data.ts';
 import { fails, ok, server } from '../test/fakeServer.ts';
 
 beforeEach(() => {
-  server.on('GET /students/profile', ok({ ...ownStudent, collegeId: '012345678' }));
+  server.on('GET /students/profile', ok(student));
   server.on('GET /bookings/student', ok([]));
   server.on('GET /mentors/directory', ok(directory()));
-});
-
-test('a student sees their college ID, leading zero and all, and can change it', async () => {
-  server.on('PUT /students/profile', ({ body }) => ok({ ...student, ...(body as object) }));
-  const user = openAppAsStudent('/profile');
-  const field = await screen.findByLabelText('College ID (for tutoring)');
-  expect((field as HTMLInputElement).value).toBe('012345678');
-
-  await user.clear(field);
-  await user.type(field, '987654321');
-  await user.click(screen.getByRole('button', { name: 'Save Profile' }));
-
-  await screen.findByText('Profile updated successfully!');
-  expect(server.requests('PUT /students/profile')[0]?.body).toMatchObject({ collegeId: '987654321' });
 });
 
 const math151 = { courseId: 50, subjectId: 40, subject: 'Math', number: '151' };
@@ -197,7 +183,7 @@ test('the booking window lists the tutor’s next drop-ins, with the room or lin
   expect(within(now).queryByRole('link')).toBeNull();
   expect(within(later).getByText('Thursday, Mar 5, 4:00 PM to 5:00 PM')).toBeTruthy();
   expect(within(later).getByRole('link', { name: 'Join online' }).getAttribute('href')).toBe('https://meet.example/grace');
-  expect(dialog.getByText('To check in, you need your college ID on your profile and the code your tutor shows.')).toBeTruthy();
+  expect(dialog.getByText('To check in, you need the code your tutor shows.')).toBeTruthy();
   expect(dialog.getByText('Showing the next 2.')).toBeTruthy();
 
   await vi.advanceTimersByTimeAsync(91 * 60_000);

@@ -6,16 +6,16 @@ import { fails, ok, server } from '../test/fakeServer.ts';
 
 const row = { slotId: 8, kind: 'STUDENT', startsAt: '2026-12-20T10:00:00-08:00',
   endsAt: '2026-12-20T10:30:00-08:00', tutorName: 'Grace Hopper', course: 'Math 151', studentName: 'Ana Lopez',
-  collegeId: '012345678', minutes: 25, walkIns: null, status: 'CONFIRMED', counted: true };
+  minutes: 25, walkIns: null, status: 'CONFIRMED', counted: true };
 const report = {
   from: '2026-12-01',
   to: '2026-12-21',
   rows: [
     row,
-    { ...row, slotId: 9, studentName: 'Leo Park', collegeId: null, status: 'WAITING', counted: false },
-    { ...row, slotId: 10, kind: 'WALK_INS', studentName: null, collegeId: null, walkIns: 4, status: 'UNVERIFIED', counted: false },
-    { ...row, slotId: 11, kind: 'NOBODY_CAME', studentName: null, collegeId: null, status: 'WAITING', counted: false },
-    { ...row, slotId: 12, kind: 'NO_CHECK_INS', studentName: null, collegeId: null, status: 'ADMIN_CONFIRMED', counted: true }
+    { ...row, slotId: 9, studentName: 'Leo Park', status: 'WAITING', counted: false },
+    { ...row, slotId: 10, kind: 'WALK_INS', studentName: null, walkIns: 4, status: 'UNVERIFIED', counted: false },
+    { ...row, slotId: 11, kind: 'NOBODY_CAME', studentName: null, status: 'WAITING', counted: false },
+    { ...row, slotId: 12, kind: 'NO_CHECK_INS', studentName: null, status: 'ADMIN_CONFIRMED', counted: true }
   ],
   studentMinutes: 25,
   tutorMinutes: 50
@@ -51,8 +51,10 @@ test('a tutor first sees the dates the server chose, one row per student, walk-i
   expect(await screen.findByText('Student-minutes: 25')).toBeTruthy();
   expect(screen.getByText('Tutor-minutes: 50')).toBeTruthy();
   const table = screen.getByRole('table');
-  expect(within(table).getByText('Ana Lopez')).toBeTruthy();
-  expect(within(table).getByText('No ID')).toBeTruthy();
+  expect(within(table).getAllByRole('columnheader').map((heading) => heading.textContent))
+    .toEqual(['Date', 'Time', 'Course', 'Student', 'Minutes', 'Status', 'Counted']);
+  expect(within(table).getAllByRole('row')[1]?.textContent)
+    .toBe('Sunday, Dec 20, 202610:00 AM to 10:30 AMMath 151Ana Lopez25ConfirmedYes');
   expect(within(table).getByText('Unverified walk-ins: 4')).toBeTruthy();
   expect(within(table).getByText('Nobody came')).toBeTruthy();
   expect(within(table).getByText('No check-ins')).toBeTruthy();

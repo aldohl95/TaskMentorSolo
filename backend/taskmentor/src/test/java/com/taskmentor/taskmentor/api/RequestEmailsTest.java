@@ -28,7 +28,7 @@ class RequestEmailsTest extends IntegrationTest {
             emailByType.put(type.getSimpleName(), email.get(request));
         }
 
-        assertTrue(emailByType.keySet().containsAll(Set.of("LoginRequest", "RegisterRequest", "StudentSearchRequest")),
+        assertTrue(emailByType.keySet().containsAll(Set.of("LoginRequest", "RegisterRequest")),
                 "the scan missed a request type: " + emailByType.keySet());
         emailByType.forEach((type, email) -> assertEquals("maya@college.edu", email, type));
     }

@@ -7,7 +7,7 @@ import { onLoginChangedInAnotherTab, saveLogin } from '../api/session.ts';
 import { forgetCheckInCode } from '../utils/pendingCheckIn';
 import { forgetVerification } from '../utils/pendingVerification';
 import { AuthContext } from './authContext';
-import type { Credentials } from '../services/authService';
+import type { Credentials, SignUp } from '../services/authService';
 import type { AuthResponse, Role, UserId } from '../api/schemas.ts';
 
 export default function AuthProvider({ children }: { children: ReactNode }) {
@@ -49,7 +49,7 @@ export default function AuthProvider({ children }: { children: ReactNode }) {
     return loggedIn;
   }, []);
 
-  const register = useCallback(async (details: Credentials & { role: Role }) => {
+  const register = useCallback(async (details: SignUp) => {
     const registered = await authService.register(details);
     setUser(registered);
     setSessionExpired(false);

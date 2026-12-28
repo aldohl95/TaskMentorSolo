@@ -52,11 +52,5 @@ class HoursMigrationTest extends MigrationTest {
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(change, "SOMETHING"));
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("DELETE FROM " + schema + ".slots"));
         assertThrows(DataIntegrityViolationException.class, () -> jdbc.update("DELETE FROM " + schema + ".hour_logs"));
-
-        String idChange = "INSERT INTO " + schema + ".college_id_changes (student_id, old_id, new_id, reason, "
-                + "changed_by, changed_at) VALUES (1, '012345678', ?, ?, 1, now())";
-        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(idChange, "12345678", "Typo"));
-        assertThrows(DataIntegrityViolationException.class, () -> jdbc.update(idChange, "112345678", ""));
-        assertEquals(1, jdbc.update(idChange, "112345678", "Typo"));
     }
 }

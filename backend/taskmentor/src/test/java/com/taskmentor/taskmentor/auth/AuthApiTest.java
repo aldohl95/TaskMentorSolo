@@ -4,19 +4,26 @@ import com.taskmentor.taskmentor.IntegrationTest;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import java.nio.charset.StandardCharsets;
+import java.sql.Timestamp;
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.Date;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
 import static org.hamcrest.Matchers.containsString;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.emptyString;
+import static org.hamcrest.Matchers.not;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.cookie;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -35,7 +42,7 @@ class AuthApiTest extends IntegrationTest {
 
     @Test
     void register_returns201WithTheCookieRoleAndRoles() throws Exception {
-        doPost("/api/auth/register", null, Map.of("email", uniqueEmail(), "password", PASSWORD, "role", "student"))
+        doPost("/api/auth/register", null, newAccount(uniqueEmail(), PASSWORD, "student"))
                 .andExpect(status().isCreated())
                 .andExpect(cookie().value("login", not(emptyString())))
                 .andExpect(jsonPath("$.token").doesNotExist())
@@ -43,6 +50,39 @@ class AuthApiTest extends IntegrationTest {
                 .andExpect(jsonPath("$.roles.length()").value(1))
                 .andExpect(jsonPath("$.roles[0]").value("STUDENT"))
                 .andExpect(jsonPath("$.userId").isNumber());
+    }
+
+    @ParameterizedTest
+    @CsvSource(nullValues = "missing", value = {
+            "false, 1, adult", "missing, 1, adult", "true, missing, noticeVersion", "true, 0, noticeVersion"})
+    void register_needsBothAgreements_orThereIsNoAccount(Boolean adult, Integer noticeVersion, String refused) throws Exception {
+        String email = uniqueEmail();
+        Map<String, Object> request = new HashMap<>(newAccount(email, PASSWORD, "STUDENT"));
+        request.put("adult", adult);
+        request.put("noticeVersion", noticeVersion);
+
+        doPost("/api/auth/register", null, request).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.errors." + refused).exists())
+                .andExpect(jsonPath("$.errors.length()").value(1));
+
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM users WHERE email = ?", Integer.class, email));
+    }
+
+    @Test
+    void register_recordsWhichNoticeWasAgreedToAndWhen_untilTheAccountIsDeleted() throws Exception {
+        String email = uniqueEmail();
+        Map<String, Object> request = new HashMap<>(newAccount(email, PASSWORD, "MENTOR"));
+        request.put("noticeVersion", 3);
+        Instant before = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        long userId = body(doPost("/api/auth/register", null, request).andExpect(status().isCreated())).get("userId").asLong();
+
+        Map<String, Object> agreement = jdbc.queryForMap("SELECT * FROM notice_agreements WHERE user_id = ?", userId);
+        assertEquals(3, agreement.get("notice_version"));
+        Instant agreedAt = ((Timestamp) agreement.get("agreed_at")).toInstant();
+        assertTrue(!agreedAt.isBefore(before) && !agreedAt.isAfter(Instant.now()), agreedAt + " is not when they signed up");
+
+        jdbc.update("DELETE FROM users WHERE user_id = ?", userId);
+        assertEquals(0, jdbc.queryForObject("SELECT count(*) FROM notice_agreements WHERE user_id = ?", Integer.class, userId));
     }
 
     @Test
@@ -57,7 +97,7 @@ class AuthApiTest extends IntegrationTest {
     @Test
     void register_duplicateEmail_returns409ProblemDetail() throws Exception {
         String email = uniqueEmail();
-        Map<String, String> request = Map.of("email", email, "password", PASSWORD, "role", "STUDENT");
+        Map<String, Object> request = newAccount(email, PASSWORD, "STUDENT");
         doPost("/api/auth/register", null, request).andExpect(status().isCreated());
 
         doPost("/api/auth/register", null, request)
@@ -72,7 +112,7 @@ class AuthApiTest extends IntegrationTest {
         String email = uniqueEmail();
 
         doPost("/api/auth/register", null,
-                Map.of("email", " " + email.toUpperCase() + " ", "password", PASSWORD, "role", "STUDENT"))
+                newAccount(" " + email.toUpperCase() + " ", PASSWORD, "STUDENT"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(email));
     }
@@ -80,7 +120,7 @@ class AuthApiTest extends IntegrationTest {
     @Test
     void login_acceptsAnyCapitalsAndSurroundingSpaces() throws Exception {
         String email = uniqueEmail();
-        doPost("/api/auth/register", null, Map.of("email", email, "password", PASSWORD, "role", "STUDENT"))
+        doPost("/api/auth/register", null, newAccount(email, PASSWORD, "STUDENT"))
                 .andExpect(status().isCreated());
 
         doPost("/api/auth/login", null, Map.of("email", " " + email.toUpperCase() + " ", "password", PASSWORD))
@@ -91,11 +131,11 @@ class AuthApiTest extends IntegrationTest {
     @Test
     void register_sameEmailInOtherCapitals_returns409() throws Exception {
         String email = uniqueEmail();
-        doPost("/api/auth/register", null, Map.of("email", email, "password", PASSWORD, "role", "STUDENT"))
+        doPost("/api/auth/register", null, newAccount(email, PASSWORD, "STUDENT"))
                 .andExpect(status().isCreated());
 
         doPost("/api/auth/register", null,
-                Map.of("email", " " + email.toUpperCase() + " ", "password", PASSWORD, "role", "MENTOR"))
+                newAccount(" " + email.toUpperCase() + " ", PASSWORD, "MENTOR"))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("Email already registered. Log in or reset your password."));
     }
@@ -106,7 +146,7 @@ class AuthApiTest extends IntegrationTest {
         String typed = "ZO\u00CB." + id + "@College.edu";
         String stored = "zo\u00EB." + id + "@college.edu";
 
-        doPost("/api/auth/register", null, Map.of("email", typed, "password", PASSWORD, "role", "STUDENT"))
+        doPost("/api/auth/register", null, newAccount(typed, PASSWORD, "STUDENT"))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.email").value(stored));
         doPost("/api/auth/login", null, Map.of("email", typed, "password", PASSWORD))
@@ -115,7 +155,7 @@ class AuthApiTest extends IntegrationTest {
 
     @Test
     void register_invalidBody_returns400WithFieldErrors() throws Exception {
-        doPost("/api/auth/register", null, Map.of("email", "nope", "password", "123", "role", "STUDENT"))
+        doPost("/api/auth/register", null, newAccount("nope", "123", "STUDENT"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Validation failed"))
                 .andExpect(jsonPath("$.errors.email").value("Invalid email format"))
@@ -126,10 +166,10 @@ class AuthApiTest extends IntegrationTest {
     void aNewPassword_needs12Characters_andNotACommonOne_atSignUpAndReset() throws Exception {
         String email = uniqueEmail();
         for (String refused : List.of("elevenchars", "password1234")) {
-            doPost("/api/auth/register", null, Map.of("email", email, "password", refused, "role", "STUDENT"))
+            doPost("/api/auth/register", null, newAccount(email, refused, "STUDENT"))
                     .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.password").exists());
         }
-        doPost("/api/auth/register", null, Map.of("email", email, "password", "twelve chars", "role", "STUDENT"))
+        doPost("/api/auth/register", null, newAccount(email, "twelve chars", "STUDENT"))
                 .andExpect(status().isCreated());
 
         String link = resetLinkSentTo(email);
@@ -141,7 +181,7 @@ class AuthApiTest extends IntegrationTest {
 
     @Test
     void register_cannotChooseAnUnknownRole() throws Exception {
-        doPost("/api/auth/register", null, Map.of("email", uniqueEmail(), "password", PASSWORD, "role", "ADMIN"))
+        doPost("/api/auth/register", null, newAccount(uniqueEmail(), PASSWORD, "ADMIN"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.errors.role").exists());
     }
@@ -172,7 +212,7 @@ class AuthApiTest extends IntegrationTest {
     @Test
     void login_wrongPasswordAndUnknownEmail_bothReturn401WithTheSameMessage() throws Exception {
         String email = uniqueEmail();
-        doPost("/api/auth/register", null, Map.of("email", email, "password", PASSWORD, "role", "STUDENT"))
+        doPost("/api/auth/register", null, newAccount(email, PASSWORD, "STUDENT"))
                 .andExpect(status().isCreated());
 
         doPost("/api/auth/login", null, Map.of("email", email, "password", "wrong-password"))

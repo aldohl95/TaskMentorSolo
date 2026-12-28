@@ -1,8 +1,11 @@
 package com.taskmentor.taskmentor.dto;
 
 import com.taskmentor.taskmentor.model.User;
+import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import jakarta.validation.constraints.Pattern;
 
@@ -20,6 +23,14 @@ public class RegisterRequest {
     @NotBlank(message = "Role is required")
     @Pattern(regexp = "(?i)STUDENT|MENTOR", message = "Role must be STUDENT or MENTOR")
     private String role;
+
+    @NotNull(message = "You must be 18 or older to join")
+    @AssertTrue(message = "You must be 18 or older to join")
+    private Boolean adult;
+
+    @NotNull(message = "Read the tester privacy notice and agree to it first")
+    @Positive(message = "Read the tester privacy notice and agree to it first")
+    private Integer noticeVersion;
 
     public RegisterRequest() {}
 
@@ -45,5 +56,21 @@ public class RegisterRequest {
 
     public void setRole(String role) {
         this.role = role;
+    }
+
+    public Boolean getAdult() {
+        return adult;
+    }
+
+    public void setAdult(Boolean adult) {
+        this.adult = adult;
+    }
+
+    public Integer getNoticeVersion() {
+        return noticeVersion;
+    }
+
+    public void setNoticeVersion(Integer noticeVersion) {
+        this.noticeVersion = noticeVersion;
     }
 }

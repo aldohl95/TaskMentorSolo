@@ -10,10 +10,10 @@ test('anyone can open help and privacy from the sign-in and sign-up pages, witho
   await user.click(await screen.findByRole('link', { name: 'Help and privacy' }));
 
   await screen.findByRole('heading', { name: 'Help and privacy' });
-  expect((await screen.findByRole('link', { name: 'help@college.edu' })).getAttribute('href')).toBe('mailto:help@college.edu');
+  expect((await screen.findAllByRole('link', { name: 'help@college.edu' }))[0]?.getAttribute('href')).toBe('mailto:help@college.edu');
   await user.click(screen.getByRole('link', { name: 'Back to TaskMentor' }));
   await user.click(await screen.findByRole('link', { name: 'Help and privacy' }));
-  await screen.findByRole('heading', { name: 'Your information' });
+  await screen.findByRole('heading', { name: 'Tester privacy notice' });
 });
 
 test('someone logged in finds it on every page, and goes back to their own', async () => {
@@ -35,5 +35,5 @@ test('when the support address does not load, the rules and privacy still show, 
 
   server.on('GET /help', ok({ supportEmail: 'help@college.edu' }));
   await user.click(retry);
-  await screen.findByRole('link', { name: 'help@college.edu' });
+  await screen.findAllByRole('link', { name: 'help@college.edu' });
 });

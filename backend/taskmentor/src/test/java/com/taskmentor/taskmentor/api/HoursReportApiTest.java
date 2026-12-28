@@ -29,10 +29,6 @@ class HoursReportApiTest extends HoursTest {
         return doGet("/api/reports/hours?from=" + from + "&to=" + to, as);
     }
 
-    private String collegeIdOf(Session student) throws Exception {
-        return body(doGet("/api/students/profile", student)).get("collegeId").asText();
-    }
-
     @Test
     void aTutorSeesOneRowPerStudentAtTheirLoggedSessions() throws Exception {
         Session ana = studentWithProfile();
@@ -45,7 +41,6 @@ class HoursReportApiTest extends HoursTest {
         assertEquals(slotId, row.get("slotId").asLong());
         assertEquals("STUDENT", row.get("kind").asText());
         assertEquals("Sam Student", row.get("studentName").asText());
-        assertEquals(collegeIdOf(ana), row.get("collegeId").asText());
         assertEquals(25, row.get("minutes").asInt());
         assertEquals("WAITING", row.get("status").asText());
         assertFalse(row.get("counted").asBoolean());
@@ -148,17 +143,6 @@ class HoursReportApiTest extends HoursTest {
     }
 
     @Test
-    void aStudentWhoseCollegeIdIsGone_showsNoId() throws Exception {
-        Session ana = studentWithProfile();
-        logged(maya, math151Task, 30, ana);
-        jdbc.update("UPDATE students SET college_id = NULL WHERE user_id = ?", ana.userId());
-
-        JsonNode row = body(report(maya.session(), today.minusDays(7), today)).get("rows").get(0);
-
-        assertTrue(row.get("collegeId").isNull());
-    }
-
-    @Test
     void anAdminSeesEveryTutorsRows_withTheirNames_andCanFilterByTutor() throws Exception {
         Mentor sam = mentorWithProfile();
         long mayas = logged(maya, math151Task, 30, studentWithProfile());
@@ -179,7 +163,7 @@ class HoursReportApiTest extends HoursTest {
     @Test
     void theCsv_hasTheSameRowsAndBothTotals_andNoTutorColumnForTheTutor() throws Exception {
         Session ana = studentWithProfile();
-        doPut("/api/students/profile", ana, Map.of("firstName", "Ana", "lastName", "Lopez", "collegeId", collegeIdOf(ana)))
+        doPut("/api/students/profile", ana, Map.of("firstName", "Ana", "lastName", "Lopez"))
                 .andExpect(status().isOk());
         logged(maya, math151Task, 25, ana);
         confirm(ana);
@@ -193,24 +177,20 @@ class HoursReportApiTest extends HoursTest {
         assertTrue(response.getContentType().startsWith("text/csv"));
         assertEquals("attachment; filename=\"hours-" + today.minusDays(7) + "-to-" + today + ".csv\"",
                 response.getHeader("Content-Disposition"));
-        assertEquals("\"Date\",\"Start\",\"End\",\"Course\",\"Student\",\"College ID\",\"Minutes\",\"Status\",\"Counted\"",
+        assertEquals("\"Date\",\"Start\",\"End\",\"Course\",\"Student\",\"Minutes\",\"Status\",\"Counted\"",
                 lines.get(0));
-        String anasId = collegeIdOf(ana);
-        assertTrue(lines.stream().anyMatch(line -> line.contains("\"Ana Lopez\",\"" + anasId
-                + "\",\"25\",\"Confirmed\",\"Yes\"")));
-        assertTrue(lines.stream().anyMatch(line -> line.contains("\"No check-ins\",\"\",\"30\",\"Waiting\",\"No\"")));
-        assertTrue(lines.stream().anyMatch(line -> line.contains("\"Unverified walk-ins: 4\",\"\",\"30\",\"Unverified\",\"No\"")));
+        assertTrue(lines.stream().anyMatch(line -> line.contains("\"Ana Lopez\",\"25\",\"Confirmed\",\"Yes\"")));
+        assertTrue(lines.stream().anyMatch(line -> line.contains("\"No check-ins\",\"30\",\"Waiting\",\"No\"")));
+        assertTrue(lines.stream().anyMatch(line -> line.contains("\"Unverified walk-ins: 4\",\"30\",\"Unverified\",\"No\"")));
         assertEquals(List.of("\"Total student-minutes\",\"25\"", "\"Total tutor-minutes\",\"25\""),
                 lines.subList(lines.size() - 2, lines.size()));
     }
 
     @Test
-    void theCsv_neutralisesFormulas_quotesQuotes_andShowsNoId() throws Exception {
+    void theCsv_neutralisesFormulas_quotesQuotes() throws Exception {
         Session ana = studentWithProfile();
-        doPut("/api/students/profile", ana, Map.of("firstName", "=HYPERLINK(\"http://x\")", "lastName", "@Lopez",
-                "collegeId", collegeIdOf(ana))).andExpect(status().isOk());
+        doPut("/api/students/profile", ana, Map.of("firstName", "=HYPERLINK(\"http://x\")", "lastName", "@Lopez")).andExpect(status().isOk());
         logged(maya, math151Task, 25, ana);
-        jdbc.update("UPDATE students SET college_id = NULL WHERE user_id = ?", ana.userId());
 
         String csv = doGet("/api/admin/reports/hours.csv?from=" + today.minusDays(7) + "&to=" + today + "&mentorId="
                 + maya.mentorId(), admin).andExpect(status().isOk()).andReturn().getResponse()
@@ -218,7 +198,7 @@ class HoursReportApiTest extends HoursTest {
         List<String> lines = csvLines(csv);
 
         assertTrue(lines.get(0).contains("\"Tutor\""));
-        assertTrue(lines.get(1).contains("\"'=HYPERLINK(\"\"http://x\"\") @Lopez\",\"No ID\""), lines.get(1));
+        assertTrue(lines.get(1).contains("\"'=HYPERLINK(\"\"http://x\"\") @Lopez\",\"25\""), lines.get(1));
     }
 
     @Test
@@ -226,8 +206,7 @@ class HoursReportApiTest extends HoursTest {
         List<String> risky = List.of("+1", "-1", "\tTab", "\rReturn");
         for (String name : risky) {
             Session student = studentWithProfile();
-            doPut("/api/students/profile", student, Map.of("firstName", name, "lastName", "X",
-                    "collegeId", collegeIdOf(student))).andExpect(status().isOk());
+            doPut("/api/students/profile", student, Map.of("firstName", name, "lastName", "X")).andExpect(status().isOk());
             logged(maya, math151Task, 25, student);
         }
 

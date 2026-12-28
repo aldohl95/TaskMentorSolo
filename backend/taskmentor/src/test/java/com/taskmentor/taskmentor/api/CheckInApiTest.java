@@ -14,7 +14,6 @@ import java.sql.Timestamp;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -108,13 +107,11 @@ class CheckInApiTest extends IntegrationTest {
     }
 
     @Test
-    void onlySignedInStudentsWithACollegeId_canCheckIn() throws Exception {
+    void onlySignedInStudents_canCheckIn() throws Exception {
         DropIn dropIn = dropInStartingIn(maya, math151, Duration.ofMinutes(10));
 
         checkIn(null, dropIn.code()).andExpect(status().isUnauthorized());
         checkIn(mentorWithProfile().session(), dropIn.code()).andExpect(status().isForbidden());
-        checkIn(studentWithoutCollegeId(), dropIn.code()).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Add your college ID to your profile before checking in"));
     }
 
     @Test
@@ -132,24 +129,6 @@ class CheckInApiTest extends IntegrationTest {
         createBooking(ana, createSlot(mentorWithProfile(), Instant.now().plus(Duration.ofMinutes(20)), "ONLINE", 1));
         checkIn(ana, mayas.code()).andExpect(status().isConflict())
                 .andExpect(jsonPath("$.detail").value("You already have a booking at that time"));
-    }
-
-    @Test
-    void aCollegeId_isFixedOnceItIsOnConfirmedAttendance() throws Exception {
-        Session ana = studentWithProfile();
-        Map<String, Object> changed = new HashMap<>(Map.of("firstName", "Ana", "lastName", "Lopez", "collegeId", uniqueCollegeId()));
-        doPut("/api/students/profile", ana, changed).andExpect(status().isOk());
-        String current = (String) changed.get("collegeId");
-
-        checkIn(ana, dropInStartingIn(maya, math151, Duration.ofMinutes(10)).code()).andExpect(status().isOk());
-
-        changed.put("collegeId", uniqueCollegeId());
-        doPut("/api/students/profile", ana, changed).andExpect(status().isConflict())
-                .andExpect(jsonPath("$.detail").value("Your college ID is on confirmed hours. Ask an admin to change it"));
-        changed.put("collegeId", null);
-        doPut("/api/students/profile", ana, changed).andExpect(status().isConflict());
-        changed.put("collegeId", current);
-        doPut("/api/students/profile", ana, changed).andExpect(status().isOk());
     }
 
     @Test
