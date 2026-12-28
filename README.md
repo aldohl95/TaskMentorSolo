@@ -7,9 +7,8 @@ A web app that connects college students with professionals through **structured
 Instead of an open-ended "will you be my mentor?", mentors publish a **task menu** of specific, time-boxed
 services (for example *Resume Review, 30 min*) and students book exactly the help they need.
 
-> **Status:** work in progress, being prepared for a pilot with a community college career center.
-> Core accounts, profiles, task menus, search, availability, and booking work today; notifications and
-> deployment are still to come (see the Roadmap below).
+> **Status:** live on AWS since December 2026, with no real users yet. It's being prepared for a small test with volunteers at a
+> community college. The Roadmap below lists what is left.
 
 > **About this repository:** TaskMentor began as an idea for a class team project. This repository is a
 > separate, solo project by [Tevita Mathias](https://github.com/aldohl95).
@@ -25,8 +24,10 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 - **Who can join:** people with a college email sign up by themselves. Anyone else is told which address to write to, and an admin
   adds them on the Students page. Taking an address off the list doesn't end an account it already has.
 - **Passwords:** at least 12 characters, with no rules about symbols. Common passwords, and your own email address, are refused.
-- **Help and privacy:** one page, open to anyone and linked from every other, with the support address, the rules, and what is kept about
-  people and for how long.
+- **Privacy notice:** to sign up, people say they're 18 or older and agree to a notice about what is kept and who sees it. The agreement
+  unlocks once the notice is opened, and is saved with the notice's version and the time.
+- **Help and privacy:** one page, open to anyone and linked from every other, with the support address, the rules, and the privacy
+  notice.
 - **Password reset:** "Forgot password?" emails a link that works once, for 60 minutes. Setting a new password signs out
   logins from before it, emails a note that the password was changed, and counts as verifying the email.
 - **Login limit:** five wrong passwords for one email within 15 minutes of the first, and logging in to it is refused for
@@ -101,6 +102,7 @@ services (for example *Resume Review, 30 min*) and students book exactly the hel
 | Backend | Java 21, Spring Boot 3.5, Spring Security (JWT with jjwt), Spring Data JPA |
 | Database | PostgreSQL, Flyway migrations |
 | Frontend | TypeScript, React 19, Vite, Tailwind CSS 4, React Router, Axios, TanStack Query |
+| Hosting | AWS: CloudFront, WAF, Fargate, RDS and SES, set up with Terraform and released from GitHub Actions |
 | Testing | JUnit 5, Spring MockMvc, Testcontainers (real PostgreSQL), Node's built-in test runner, Vitest and Testing Library (screens) |
 
 ```
@@ -123,8 +125,6 @@ Done:
 - [x] Correct HTTP status codes, role and ownership checks, and an automated API test suite
 - [x] Versioned database migrations (Flyway) and a one-command local database (Docker Compose)
 - [x] Continuous integration: lint, tests, and build on every pull request
-
-Next:
 - [x] Shortening and cancelling published slots, and drop-in hours
 - [x] Moving published slots
 - [x] Tutored hours: the tutor logs them, each student confirms, and an admin settles disputes
@@ -133,15 +133,21 @@ Next:
 - [x] Email to mentors about an admin's decisions on their account and courses
 - [x] Booking confirmations, reminders, and email to mentors when a student books or cancels
 - [x] Redesigned pages, with a week calendar for mentors and a menu bar on phones
-- [ ] Calendar invites
 - [x] Password reset by emailed link
 - [x] Email verification by emailed link
 - [x] Limit on login attempts
 - [x] Login kept in a cookie that page scripts can't read
 - [x] Frontend error reports, emailed to the owner
 - [x] Sign-up limited to college emails and approved addresses, with longer passwords
-- [ ] A limit by network address
-- [ ] Deployment to AWS with infrastructure as code, then a pilot with real students and mentors
+- [x] Deployment to AWS as code, with a release button, daily backups and alerts
+- [x] Limits by network address, and a Content-Security-Policy
+- [x] Sign-up for adults only, with a recorded agreement to a privacy notice
+
+Next:
+- [ ] Tests on real phones, in Safari and Firefox, and with a screen reader
+- [ ] Deleting accounts that never verify, and tested steps for deleting a person's data
+- [ ] A small test with volunteers
+- [ ] Calendar invites
 
 ---
 
@@ -160,23 +166,10 @@ Configure secrets first. They are never committed: they are read from environmen
 gitignored `backend/taskmentor/.env` file for local development.
 
 ```bash
-cd backend/taskmentor
-cp .env.example .env
+cp backend/taskmentor/.env.example backend/taskmentor/.env
 ```
 
-Then provide a database, either way:
-
-```bash
-# A) a PostgreSQL you already run on port 5432
-createdb TaskMentorSolo
-
-# B) a throwaway PostgreSQL in Docker (host port 5433); also set DB_URL=jdbc:postgresql://localhost:5433/TaskMentorSolo in .env
-docker compose --env-file backend/taskmentor/.env up -d --wait
-```
-
-The same command starts Mailpit, which catches every email the backend sends: open http://localhost:8025 to read them.
-
-Edit `.env` and set:
+Edit `.env` and set `DB_PASSWORD` and `JWT_SECRET`. The rest already works for development:
 
 | Variable | Required | Description |
 |---|---|---|
@@ -195,6 +188,7 @@ Edit `.env` and set:
 | `BOOKING_CANCEL_NOTICE_ONLINE` | no | Notice needed to cancel an online booking (default `1h`) |
 | `BOOKING_MENTOR_CANCEL_NOTICE` | no | Notice a mentor needs to cancel a session (default `1h`) |
 | `ALLOWED_ORIGINS` | in production | Comma-separated addresses the site is served from (default `http://localhost:5173,http://localhost:3000`). The API refuses every change, logging in included, from any other address, even when the site and API share one |
+| `PORT` | no | Port the API listens on (default `8080`) |
 | `MAIL_HOST`, `MAIL_PORT` | no | SMTP server for email (default `localhost:1025`, the Mailpit inbox from Docker Compose) |
 | `MAIL_USERNAME`, `MAIL_PASSWORD` | no | SMTP login, if the server needs one (empty by default) |
 | `MAIL_SMTP_AUTH`, `MAIL_STARTTLS` | no | Turn on SMTP login and STARTTLS (default `false`); production SMTP such as SES needs both |
@@ -205,11 +199,28 @@ Edit `.env` and set:
 
 The backend refuses to start if `JWT_SECRET` is missing or too short, or if `SIGN_UP_EMAIL_DOMAINS` or `SUPPORT_EMAIL` is missing.
 
+Then provide a database, either way, from the project's root folder:
+
 ```bash
+# A) a PostgreSQL you already run on port 5432
+createdb TaskMentorSolo
+
+# B) a throwaway PostgreSQL in Docker (host port 5433); also set DB_URL=jdbc:postgresql://localhost:5433/TaskMentorSolo in .env
+docker compose --env-file backend/taskmentor/.env up -d --wait
+```
+
+The Docker command also starts Mailpit, which catches every email the backend sends: open http://localhost:8025 to read them.
+
+Start the API:
+
+```bash
+cd backend/taskmentor
 ./mvnw spring-boot:run      # API on http://localhost:8080
 ```
 
 ### 3. Frontend setup (React + Vite)
+In a second terminal, from the project's root folder:
+
 ```bash
 cd frontend
 npm install
@@ -239,12 +250,15 @@ once, by hand, in the database:
 4. Sign out and sign in again.
 
 ### 5. Checks
+From the project's root folder:
+
 ```bash
-cd backend/taskmentor && ./mvnw test     # needs Docker running
-cd frontend && npm run lint && npm test && npm run build
+(cd backend/taskmentor && ./mvnw test)     # needs Docker running
+(cd frontend && npm run lint && npm test && npm run build)
 ```
 
-GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs these same commands on every pull request and on every push to `main`.
+GitHub Actions ([`ci.yml`](.github/workflows/ci.yml)) runs these on every pull request and on every push to `main`. It also builds
+and starts the server package, and checks the AWS setup.
 
 The backend tests call the real HTTP API against a throwaway PostgreSQL 16 container
 ([Testcontainers](https://testcontainers.com)), so they need neither your local database nor `.env`.
@@ -329,7 +343,7 @@ Two addresses say whether the server is working. They need no login and never sa
 
 | Endpoint | Notes |
 |---|---|
-| `GET /api/health` | 200 with `"status": "UP"` when the server and its database work, or 503 with `"DOWN"`. A database that can't be reached takes about 30 seconds to report. For an uptime check |
+| `GET /api/health` | 200 with `"status": "UP"` when the server and its database work, or 503 with `"DOWN"`. A database that can't be reached takes about 30 seconds to report. For an uptime check, so it answers `HEAD` too |
 | `GET /api/health/liveness` | The server alone. For whatever restarts the server, because a restart can't fix the database |
 
 `POST /api/error-reports` takes frontend error reports and needs no login. It answers 202 with no body whether a report was
@@ -348,7 +362,7 @@ deleted 30 days after they were last seen.
 | `403` | Logged in, but the email isn't verified yet, or the role or ownership does not allow it (e.g. a student creating a task). Also any change that doesn't come from an address in `ALLOWED_ORIGINS` |
 | `404` | Not found, or hidden from you (other people's bookings and student profiles) |
 | `409` | Conflicts with current state: duplicate email, session full, overlapping booking, too late to cancel, profile not completed or not approved yet, mentor removed, standing already approved, or something changed since you looked |
-| `429` | Too many wrong passwords for an email, or too many verification emails in an hour; try again later |
+| `429` | Too many wrong passwords for an email, or too many verification emails in an hour; try again later. On the live site, also too many requests from one network address |
 
 Profiles are saved with `PUT /api/students/profile` and `PUT /api/mentors/profile` (201 the first time,
 200 afterwards). A mentor's needs a `standing` and the fields that go with it:
@@ -476,7 +490,7 @@ The schema is managed by [Flyway](https://flywaydb.org). The migrations in
   arrives in Mailpit).
 
 A database created before Flyway was added (by Hibernate's `ddl-auto=update`) cannot be adopted, and startup
-stops with Flyway's "non-empty schema" error. No production data exists yet, so drop and recreate it:
+stops with Flyway's "non-empty schema" error. Drop and recreate your local one:
 
 ```bash
 dropdb TaskMentorSolo && createdb TaskMentorSolo     # local PostgreSQL
