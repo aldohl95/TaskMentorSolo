@@ -136,7 +136,11 @@ public abstract class IntegrationTest {
     }
 
     protected ResultActions signUp(String email) throws Exception {
-        return doPost("/api/auth/register", null, Map.of("email", email, "password", PASSWORD, "role", "STUDENT"));
+        return doPost("/api/auth/register", null, newAccount(email, PASSWORD, "STUDENT"));
+    }
+
+    protected static Map<String, Object> newAccount(String email, String password, String role) {
+        return Map.of("email", email, "password", password, "role", role, "adult", true, "noticeVersion", 1);
     }
 
     protected ResultActions login(String email, String password) throws Exception {
@@ -169,8 +173,7 @@ public abstract class IntegrationTest {
 
     protected Session registerUnverified(String role) throws Exception {
         String email = role.toLowerCase() + "." + UUID.randomUUID() + "@example.com";
-        ResultActions signUp = doPost("/api/auth/register", null,
-                Map.of("email", email, "password", PASSWORD, "role", role))
+        ResultActions signUp = doPost("/api/auth/register", null, newAccount(email, PASSWORD, role))
                 .andExpect(status().isCreated());
         return new Session(tokenIn(signUp), body(signUp).get("userId").asLong(), email);
     }

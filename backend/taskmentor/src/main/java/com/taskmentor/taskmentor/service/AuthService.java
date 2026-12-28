@@ -5,7 +5,9 @@ import com.taskmentor.taskmentor.dto.LoginRequest;
 import com.taskmentor.taskmentor.dto.RegisterRequest;
 import com.taskmentor.taskmentor.enums.Role;
 import com.taskmentor.taskmentor.exception.ConflictException;
+import com.taskmentor.taskmentor.model.NoticeAgreement;
 import com.taskmentor.taskmentor.model.User;
+import com.taskmentor.taskmentor.repository.NoticeAgreementRepository;
 import com.taskmentor.taskmentor.repository.UserRepository;
 import com.taskmentor.taskmentor.security.AuthUser;
 import com.taskmentor.taskmentor.util.JwtUtil;
@@ -23,6 +25,7 @@ import java.util.stream.Stream;
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final NoticeAgreementRepository noticeAgreementRepository;
     private final SignUpAccess signUpAccess;
     private final NewPasswords newPasswords;
     private final JwtUtil jwtUtil;
@@ -30,10 +33,12 @@ public class AuthService {
     private final EmailVerification emailVerification;
     private final LoginAttempts loginAttempts;
 
-    public AuthService(UserRepository userRepository, SignUpAccess signUpAccess, NewPasswords newPasswords,
-                       JwtUtil jwtUtil, AuthenticationManager authenticationManager,
-                       EmailVerification emailVerification, LoginAttempts loginAttempts) {
+    public AuthService(UserRepository userRepository, NoticeAgreementRepository noticeAgreementRepository,
+                       SignUpAccess signUpAccess, NewPasswords newPasswords, JwtUtil jwtUtil,
+                       AuthenticationManager authenticationManager, EmailVerification emailVerification,
+                       LoginAttempts loginAttempts) {
         this.userRepository = userRepository;
+        this.noticeAgreementRepository = noticeAgreementRepository;
         this.signUpAccess = signUpAccess;
         this.newPasswords = newPasswords;
         this.jwtUtil = jwtUtil;
@@ -54,6 +59,7 @@ public class AuthService {
         user.setPassword(newPasswords.hash(request.getPassword(), request.getEmail()));
         user.addRole(Role.valueOf(request.getRole().toUpperCase()));
         user = userRepository.save(user);
+        noticeAgreementRepository.save(new NoticeAgreement(user.getUserId(), request.getNoticeVersion(), now));
         emailVerification.sendLink(user.getUserId(), now);
 
         return newLogin(user.getEmail(), user.getRoles(), user.getUserId(), user.isEmailVerified());

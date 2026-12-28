@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { helpQuery } from '../api/queries.ts';
 import Loaded from '../components/Loaded';
 import Sunrise from '../components/Sunrise';
+import TesterNotice from '../components/TesterNotice';
 import { CARD, LINK, PAGE_TITLE, SECTION_TITLE } from '../utils/styles';
 
 const LIST = 'list-disc pl-5 space-y-2';
@@ -39,33 +40,9 @@ function Help() {
           </ul>
           <p>We can remove anyone who breaks these rules.</p>
         </section>
-        <section aria-labelledby="your-information" className={`${CARD} space-y-3`}>
-          <h2 id="your-information" className={SECTION_TITLE}>Your information</h2>
-          <p>TaskMentor is run by Tevita Mathias, not by the college.</p>
-          <ul className={LIST}>
-            <li>
-              <strong>What we keep:</strong> your email, name, profile, bookings and messages. For tutoring, also your college ID and
-              the hours you attended.
-            </li>
-            <li>
-              <strong>Who sees it:</strong> mentors you book see your name, email, profile and message. Your tutor and administrators
-              see your college ID with your tutoring hours. The department may get a report of those hours. Whoever runs TaskMentor can
-              see everything except your password.
-            </li>
-            <li>
-              <strong>What we don’t do:</strong> we don’t sell your information, show ads or track you. We use one cookie, to keep you
-              logged in.
-            </li>
-            <li>
-              <strong>Where it is:</strong> on Amazon Web Services, in the United States, which also sends our emails.
-            </li>
-            <li>
-              <strong>How long:</strong> we delete it 30 days after the pilot ends. Backups are gone a week later.
-            </li>
-            <li>
-              <strong>To see, fix or delete it sooner:</strong> email us.
-            </li>
-          </ul>
+        <section aria-labelledby="tester-notice" className={`${CARD} space-y-3`}>
+          <h2 id="tester-notice" className={SECTION_TITLE}>Tester privacy notice</h2>
+          <TesterNotice />
         </section>
       </main>
     </div>

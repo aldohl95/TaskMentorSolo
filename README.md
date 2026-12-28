@@ -300,6 +300,11 @@ that says so and names `SUPPORT_EMAIL`. A new password, at sign-up or reset, nee
 takes two). It can't be the account's email or in
 [`common-passwords.txt`](backend/taskmentor/src/main/resources/common-passwords.txt), ignoring capitals.
 
+Sign-up also needs `"adult": true` and `"noticeVersion"`, the version of the tester privacy notice the person was shown; without either
+it's a 400 and no account is made. Each agreement is saved in `notice_agreements` with its version and time, and goes when the account
+does. The page keeps the agreement locked until the notice is opened. The notice's text is in `TesterNotice.tsx`: when it changes,
+raise `NOTICE_VERSION` and its date in `testerNotice.ts`, and email the people who already joined, because only new accounts are asked.
+
 Password reset needs no login:
 
 | Endpoint | Body | Notes |

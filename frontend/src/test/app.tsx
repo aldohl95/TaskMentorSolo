@@ -41,6 +41,13 @@ export const answerDialog = async (user: ReturnType<typeof userEvent.setup>, but
   await user.click(dialog.getByRole('button', { name: button }));
 };
 
+export const agreeToTheNotice = async (user: ReturnType<typeof userEvent.setup>) => {
+  await user.click(screen.getByRole('checkbox', { name: 'I am 18 or older.' }));
+  await user.click(screen.getByRole('button', { name: 'Read the tester privacy notice' }));
+  await answerDialog(user, 'Close');
+  await user.click(screen.getByRole('checkbox', { name: /^I have read the notice and agree/ }));
+};
+
 export const makeTimeSkippable = () => vi.useFakeTimers({ shouldAdvanceTime: true });
 
 export const skipMinutes = (minutes: number) => act(() => vi.advanceTimersByTimeAsync(minutes * 60_000));

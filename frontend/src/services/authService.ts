@@ -7,6 +7,12 @@ export interface Credentials {
   password: string;
 }
 
+export interface SignUp extends Credentials {
+  role: Role;
+  adult: boolean;
+  noticeVersion: number;
+}
+
 const signIn = async (url: string, body: object): Promise<AuthResponse> => {
   const login = await api.post(url, body, AuthResponseSchema, { needsLogin: false });
   saveLogin(login);
@@ -14,7 +20,7 @@ const signIn = async (url: string, body: object): Promise<AuthResponse> => {
 };
 
 const authService = {
-  register: (details: Credentials & { role: Role }) => signIn('/auth/register', details),
+  register: (details: SignUp) => signIn('/auth/register', details),
   login: (credentials: Credentials) => signIn('/auth/login', credentials),
   askForResetLink: async (email: string) => {
     await api.postWithoutReply('/auth/forgot-password', { email }, { needsLogin: false });

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { expect, test } from 'vitest';
 import { readLogin } from '../api/session.ts';
-import { openAppAt } from '../test/app.tsx';
+import { agreeToTheNotice, openAppAt } from '../test/app.tsx';
 import { directory, loginAs } from '../test/data.ts';
 import { pendingVerification } from '../utils/pendingVerification';
 import { fails, neverReplies, ok, server } from '../test/fakeServer.ts';
@@ -21,11 +21,13 @@ const statusIs = (verified: boolean) => server.on('GET /auth/email-verification'
 
 test('signing up opens the waiting page, which names the address and loads nothing else', async () => {
   statusIs(false);
+  server.on('GET /help', ok({ supportEmail: 'help@college.edu' }));
   server.on('POST /auth/register', { status: 201, body: maya() });
   const user = openAppAt('/register');
   await user.type(await screen.findByLabelText('Email address'), 'maya@college.edu');
   await user.type(screen.getByLabelText('Password'), 'a-test-password');
   await user.type(screen.getByLabelText('Confirm password'), 'a-test-password');
+  await agreeToTheNotice(user);
   await user.click(screen.getByRole('button', { name: 'Create account' }));
 
   await waitingPage();
